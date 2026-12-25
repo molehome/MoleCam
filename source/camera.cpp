@@ -1,3 +1,8 @@
+// initguid.h makes the camera ids in ksmedia.h be defined here, not just declared. It has to come after ole2.h.
+#include <windows.h>
+#include <ole2.h>
+#include <initguid.h>
+
 #include "camera.h"
 
 #include <propvarutil.h>
@@ -99,10 +104,10 @@ IFACEMETHODIMP Stream::GetEvent(DWORD flags, IMFMediaEvent** event) {
     return queue->GetEvent(flags, event);
 }
 
-IFACEMETHODIMP Stream::QueueEvent(MediaEventType type, REFGUID extended, HRESULT status, const PROPVARIANT* value) {
+IFACEMETHODIMP Stream::QueueEvent(MediaEventType type, REFGUID extended, HRESULT status, const PROPVARIANT* data) {
     ComPtr<IMFMediaEventQueue> queue;
     WCM_TRY(TakeQueue(lock_, queue_, queue));
-    return queue->QueueEventParamVar(type, extended, status, value);
+    return queue->QueueEventParamVar(type, extended, status, data);
 }
 
 IFACEMETHODIMP Stream::GetMediaSource(IMFMediaSource** source) {
@@ -349,10 +354,10 @@ IFACEMETHODIMP Source::GetEvent(DWORD flags, IMFMediaEvent** event) {
     return queue->GetEvent(flags, event);
 }
 
-IFACEMETHODIMP Source::QueueEvent(MediaEventType type, REFGUID extended, HRESULT status, const PROPVARIANT* value) {
+IFACEMETHODIMP Source::QueueEvent(MediaEventType type, REFGUID extended, HRESULT status, const PROPVARIANT* data) {
     ComPtr<IMFMediaEventQueue> queue;
     WCM_TRY(TakeQueue(lock_, queue_, queue));
-    return queue->QueueEventParamVar(type, extended, status, value);
+    return queue->QueueEventParamVar(type, extended, status, data);
 }
 
 IFACEMETHODIMP Source::CreatePresentationDescriptor(IMFPresentationDescriptor** descriptor) {

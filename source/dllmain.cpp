@@ -1,9 +1,7 @@
 // How Windows finds and creates the camera.
-#include <initguid.h>
+#include "camera.h"
 
 #include <string>
-
-#include "camera.h"
 
 namespace wcm {
 
