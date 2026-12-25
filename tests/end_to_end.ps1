@@ -18,6 +18,10 @@ try {
     Stop-Process $app -Force; Start-Sleep 1; Look card
     Write-Host '--- app back'
     $app = Start-Process "$to\WinCamMotion.exe" '--test-pattern', '--quiet' -PassThru; Start-Sleep 3; Look pattern
+    Write-Host '--- in a browser'
+    $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
+    node (Join-Path $PSScriptRoot 'browser_test.mjs') $edge | Out-Host
+    if ($LASTEXITCODE) { throw 'The browser did not show the camera properly' }
     Write-Host '--- installing over the top'
     & (Join-Path $Package 'install.ps1') -NoStart; Look card
 } finally {

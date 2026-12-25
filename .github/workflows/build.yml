@@ -12,7 +12,7 @@ jobs:
     runs-on: windows-11-arm
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build
         run: |
           cmake -S . -B build -A ARM64
@@ -24,10 +24,12 @@ jobs:
         run: |
           $d = New-Item -ItemType Directory dist/WinCamMotion-arm64
           Copy-Item build/Release/WinCamMotion.exe, build/Release/WinCamMotionSource.dll, build/Release/wcm-probe.exe, scripts/*.ps1, README.md, NOTICE.md $d
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: WinCamMotion-arm64
           path: dist/WinCamMotion-arm64
       - name: Install it and look at it through Windows
         shell: pwsh
-        run: ./tests/end_to_end.ps1 dist/WinCamMotion-arm64
+        run: |
+          npm install --prefix tests --no-save --no-package-lock puppeteer-core@24
+          ./tests/end_to_end.ps1 dist/WinCamMotion-arm64
