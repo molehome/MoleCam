@@ -7,7 +7,7 @@ set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")  # nothi
 enable_testing()
 
 if(MSVC)
-  add_compile_options(/W4 /permissive- /utf-8 /guard:cf /EHsc)
+  add_compile_options(/W4 /wd4324 /permissive- /utf-8 /guard:cf /EHsc)
   add_compile_definitions(UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 NTDDI_VERSION=0x0A00000C)
   add_link_options(/guard:cf)
 endif()

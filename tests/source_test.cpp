@@ -20,7 +20,7 @@ using namespace wcm;
 
 static int failures = 0;
 #define CHECK(x) do { if (!(x)) { std::printf("FAILED line %d: %s\n", __LINE__, #x); ++failures; } } while (0)
-#define OK(x) do { const HRESULT h_ = (x); if (FAILED(h_)) { std::printf("FAILED line %d: %s = 0x%08lX\n", __LINE__, #x, h_); std::exit(1); } } while (0)
+#define OK(x) do { const HRESULT h_ = (x); if (FAILED(h_)) { std::printf("FAILED line %d: %s = 0x%08lX\n", __LINE__, #x, h_); std::fflush(stdout); _exit(1); } } while (0)
 
 struct Token : IUnknown {  // stands in for the one that Windows attaches to a request
     std::atomic<ULONG> refs{1};
@@ -131,6 +131,8 @@ struct FakeApp {  // the app's real pipe, with a plain colour in place of the we
 };
 
 int main(int argc, char** argv) {
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    std::set_terminate([] { std::printf("terminated by an exception\n"); _exit(3); });
     if (argc < 2) return 2;
     OK(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
     OK(MFStartup(MF_VERSION));
