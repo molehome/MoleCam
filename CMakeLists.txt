@@ -91,6 +91,7 @@ if(WIN32)
   # What ONNX Runtime needs beside it. The Visual C++ files are included, so nothing has to be installed first.
   add_custom_target(runtime ALL
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ORT_BIN}/onnxruntime.dll $<TARGET_FILE_DIR:WinCamMotion>)
+  add_dependencies(runtime WinCamMotion)  # which makes the folder
   set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
   set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE)
   include(InstallRequiredSystemLibraries)
