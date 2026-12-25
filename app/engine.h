@@ -4,9 +4,11 @@
 
 #include <atomic>
 #include <mutex>
+#include <memory>
 #include <string>
 #include <thread>
 
+#include "motion.h"
 #include "protocol.h"
 
 namespace wcm {
@@ -24,12 +26,19 @@ public:
     void UseCamera(const std::wstring& id);
     std::wstring Camera() const;
 
+    // Blur and gestures.
+    void Use(const Settings& settings);
+    Settings Chosen() const;
+    Motion* Effects() const { return effects_ready_ ? motion_.get() : nullptr; }  // null if they could not be loaded
+    bool EffectsFailed() const { return effects_failed_; }
+
     bool Watched() const { return watched_; }
     Status Now() const { return status_; }
 
 private:
     void Run(PipeServer& pipe);
     void Serve(PipeServer& pipe);
+    void LoadEffects();
 
     std::thread thread_;
     HANDLE stop_ = nullptr;
@@ -37,8 +46,11 @@ private:
     bool pattern_ = false;
     std::atomic<bool> paused_{false}, watched_{false}, stopping_{false};
     std::atomic<Status> status_{Status::Live};
+    std::unique_ptr<Motion> motion_;  // made on the engine's thread, then left alone until it has stopped
+    std::atomic<bool> effects_ready_{false}, effects_failed_{false};
     mutable std::mutex lock_;
     std::wstring camera_;
+    Settings settings_;
 };
 
 }  // namespace wcm

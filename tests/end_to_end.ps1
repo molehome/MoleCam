@@ -10,6 +10,7 @@ function Look($want) {
 }
 try {
     & (Join-Path $Package 'install.ps1') -NoStart
+    New-Item 'HKCU:\Software\WinCamMotion' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\WinCamMotion' Blur 0 -Type DWord   # the colour bars must arrive untouched
     $app = Start-Process "$to\WinCamMotion.exe" '--test-pattern', '--quiet' -PassThru
     Start-Sleep 5
     if ($app.HasExited) { throw 'The app closed' }

@@ -20,10 +20,11 @@ jobs:
       - name: Test the parts
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Package
-        shell: pwsh
         run: |
-          $d = New-Item -ItemType Directory dist/WinCamMotion-arm64
-          Copy-Item build/Release/WinCamMotion.exe, build/Release/WinCamMotionSource.dll, build/Release/wcm-probe.exe, scripts/*.ps1, README.md, NOTICE.md $d
+          cmake --install build --config Release --prefix dist
+          python tests/no_network.py dist/WinCamMotion-arm64
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem dist/WinCamMotion-arm64 -Recurse -File | Format-Table Length, Name
       - uses: actions/upload-artifact@v6
         with:
           name: WinCamMotion-arm64

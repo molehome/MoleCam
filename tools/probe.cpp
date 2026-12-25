@@ -35,7 +35,7 @@ static bool Bars(const std::vector<BYTE>& p, UINT32 w, UINT32 h, UINT32 left, UI
 static std::string Card(const std::vector<BYTE>& p, UINT32 w, UINT32 h) {
     static std::vector<wcm::Frame> cards;
     if (cards.empty())
-        for (UINT32 i = 1; i <= UINT32(wcm::Status::CameraError); ++i) cards.push_back(wcm::DrawCard(wcm::Status(i), w, h));
+        for (UINT32 i = 1; i <= UINT32(wcm::Status::NoBlur); ++i) cards.push_back(wcm::DrawCard(wcm::Status(i), w, h));
     for (size_t i = 0; i < cards.size(); ++i)
         if (cards[i].nv12.size() <= p.size() && std::equal(p.begin() + size_t{w} * (h / 2), p.begin() + size_t{w} * (h / 2 + 1), cards[i].nv12.begin() + size_t{w} * (h / 2)))
             return std::string("card: ") + wcm::CardText(wcm::Status(i + 1));
@@ -46,6 +46,7 @@ static std::string Shows(const std::vector<BYTE>& p, UINT32 w, UINT32 h) {
     if (p.size() < size_t{w} * h * 3 / 2) return "nothing";
     if (Bars(p, w, h, 0, w)) return "pattern";
     if (Bars(p, w, h, w / 8, w * 3 / 4) && p[size_t{w} * (h / 4) + 10] == 16) return "boxed";
+    if (std::all_of(p.begin(), p.begin() + size_t{w} * h, [](BYTE v) { return v == 16; })) return "black";
     const std::string card = Card(p, w, h);
     return card.empty() ? "live" : card;
 }

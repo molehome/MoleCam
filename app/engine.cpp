@@ -2,6 +2,7 @@
 
 #include <mfapi.h>
 
+#include <chrono>
 #include <memory>
 
 #include "log.h"
@@ -47,14 +48,55 @@ std::wstring Engine::Camera() const {
     return camera_;
 }
 
+void Engine::Use(const Settings& settings) {
+    std::lock_guard hold(lock_);
+    settings_ = settings;
+    if (effects_ready_) motion_->Use(settings);
+}
+
+Settings Engine::Chosen() const {
+    std::lock_guard hold(lock_);
+    return settings_;
+}
+
+void Engine::LoadEffects() {
+    wchar_t path[MAX_PATH];
+    GetModuleFileNameW(nullptr, path, MAX_PATH);
+    std::wstring folder = path;
+    folder.resize(folder.find_last_of(L'\\'));
+    // By its full path, because Windows has an older file of the same name.
+    if (!LoadLibraryExW((folder + L"\\onnxruntime.dll").c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32)) {
+        Log(L"Effects are off: onnxruntime.dll would not load (%lu)", GetLastError());
+        effects_failed_ = true;
+        return;
+    }
+    const auto began = GetTickCount64();
+    try {
+        const unsigned cores = std::thread::hardware_concurrency();
+        motion_ = std::make_unique<Motion>(folder + L"\\models", cores > 4 ? 3 : cores > 2 ? 2 : 1);
+        std::lock_guard hold(lock_);
+        motion_->Use(settings_);
+        effects_ready_ = true;
+        Log(L"Effects ready in %llu ms", GetTickCount64() - began);
+    } catch (const std::exception& e) {
+        Log(L"Effects are off: %hs", e.what());
+        effects_failed_ = true;
+    }
+}
+
 void Engine::Run(PipeServer& pipe) {
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     MFStartup(MF_VERSION);
+    LoadEffects();
     while (pipe.WaitForViewer()) {
         Log(L"An app started watching");
         watched_ = true;
         try { Serve(pipe); } catch (const std::exception&) { Log(L"Out of memory while sending pictures"); }
         watched_ = false;
+        if (effects_ready_) {
+            const Report r = motion_->Now();
+            if (r.picture_ms > 0) Log(L"Effects took %.1f ms a picture, and finding hands %.1f ms", r.picture_ms, r.track_ms);
+        }
         status_ = Status::Live;
         pipe.Disconnect();
         Log(L"Nobody is watching; webcam released");
@@ -97,6 +139,21 @@ void Engine::Serve(PipeServer& pipe) {
         const Status got = source->Next(frame, changed_);
         if (got == Status::Live) {
             if (paused_) continue;  // paused while this one was on its way
+            if (effects_ready_) {
+                try {
+                    motion_->Process(frame, std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
+                } catch (const std::exception& e) {
+                    // Never fall back to the plain picture: it may be one that was meant to be hidden or blurred.
+                    Log(L"An effect failed: %hs", e.what());
+                    if (!tell(Status::CameraError)) return;
+                    continue;
+                }
+            } else if (Chosen().blur) {
+                // Asked to blur the room and unable to, so do not show it.
+                if (!tell(Status::NoBlur)) return;
+                WaitForSingleObject(changed_, 500);
+                continue;
+            }
             ++frame.sequence;
             status_ = Status::Live;
             if (!pipe.Send(frame)) return;

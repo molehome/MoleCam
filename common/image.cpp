@@ -140,6 +140,7 @@ const char* CardText(Status status) {
         case Status::CameraBusy: return "CAMERA IS IN USE";
         case Status::CameraBlocked: return "CAMERA ACCESS IS BLOCKED";
         case Status::Paused: return "VIDEO PAUSED";
+        case Status::NoBlur: return "BLUR IS NOT AVAILABLE";
         default: return "CAMERA STOPPED";
     }
 }

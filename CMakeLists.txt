@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.24)
-project(WinCamMotion VERSION 0.1.0 LANGUAGES CXX)
+project(WinCamMotion VERSION 0.2.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
-set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")  # nothing extra to install
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 enable_testing()
 
 if(MSVC)
@@ -18,8 +18,43 @@ add_executable(image_test tests/image_test.cpp)
 target_link_libraries(image_test common)
 add_test(NAME image COMMAND image_test)
 
+# ONNX Runtime runs the models. 1.26.0 on purpose: later official builds can send usage figures to Microsoft over the network,
+# and this one has no networking in it. Check that again before changing the version (tests/no_network.py).
+set(ORT_VERSION 1.26.0)
+set(ORT_HASH 50cc3772668f04b8373ad65a36793f94699bc4e818f6e691fc68f1578c38ce42)
+set(ORT ${CMAKE_BINARY_DIR}/onnxruntime)
+if(NOT EXISTS ${ORT}/build/native/include/onnxruntime_cxx_api.h)
+  file(DOWNLOAD https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/${ORT_VERSION}/microsoft.ml.onnxruntime.${ORT_VERSION}.nupkg
+       ${CMAKE_BINARY_DIR}/onnxruntime.zip EXPECTED_HASH SHA256=${ORT_HASH})
+  file(ARCHIVE_EXTRACT INPUT ${CMAKE_BINARY_DIR}/onnxruntime.zip DESTINATION ${ORT})
+endif()
+
+add_library(motion STATIC motion/gestures.cpp motion/motion.cpp motion/raster.cpp motion/vision.cpp)
+target_include_directories(motion PUBLIC motion PRIVATE ${ORT}/build/native/include)
+target_link_libraries(motion PUBLIC common)
+if(MSVC)
+  target_compile_options(motion PRIVATE /fp:fast /wd4244 /wd4267 /wd4305)
+  set(ORT_BIN ${ORT}/runtimes/win-arm64/native)
+  target_link_libraries(motion PUBLIC ${ORT_BIN}/onnxruntime.lib)
+else()
+  find_package(Threads REQUIRED)
+  set(ORT_BIN ${ORT}/runtimes/linux-x64/native)
+  file(CREATE_LINK libonnxruntime.so ${ORT_BIN}/libonnxruntime.so.1 SYMBOLIC)
+  target_link_libraries(motion PUBLIC ${ORT_BIN}/libonnxruntime.so Threads::Threads)
+endif()
+
+add_executable(gesture_test tests/gesture_test.cpp)
+target_link_libraries(gesture_test motion)
+add_executable(motion_test tests/motion_test.cpp)
+target_link_libraries(motion_test motion)
+if(MSVC)
+  target_compile_definitions(motion_test PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()
+add_test(NAME gestures COMMAND gesture_test)
+add_test(NAME motion COMMAND motion_test ${CMAKE_SOURCE_DIR}/models ${CMAKE_SOURCE_DIR}/tests/pictures)
+
 if(WIN32)
-  set(MF mfplat mfuuid mf mfreadwrite mfsensorgroup propsys ole32 advapi32 user32 shell32 winmm)
+  set(MF mfplat mfuuid mf mfreadwrite mfsensorgroup propsys ole32 advapi32 user32 gdi32 shell32 winmm)
 
   add_library(WinCamMotionSource SHARED source/dllmain.cpp source/camera.cpp source/feed.cpp source/exports.def)
   target_include_directories(WinCamMotionSource PRIVATE source)
@@ -32,13 +67,18 @@ if(WIN32)
   add_executable(fake_webcam tests/fake/fake_webcam.cpp)
   target_link_libraries(fake_webcam PRIVATE ${MF})
 
+  add_executable(make_picture tests/fake/make_picture.cpp)
+  target_include_directories(make_picture PRIVATE tests)
+  target_link_libraries(make_picture PRIVATE common)
+  target_compile_definitions(make_picture PRIVATE _CRT_SECURE_NO_WARNINGS)
+
   add_library(applink STATIC app/pipe_server.cpp app/log.cpp)
   target_include_directories(applink PUBLIC app)
   target_link_libraries(applink PUBLIC common ${MF})
 
-  add_executable(WinCamMotion WIN32 app/main.cpp app/engine.cpp app/webcam.cpp app/registration.cpp app/app.rc)
-  target_link_options(WinCamMotion PRIVATE /MANIFEST:NO)  # app.rc carries it
-  target_link_libraries(WinCamMotion PRIVATE applink)
+  add_executable(WinCamMotion WIN32 app/main.cpp app/engine.cpp app/webcam.cpp app/registration.cpp app/label.cpp app/app.rc)
+  target_link_options(WinCamMotion PRIVATE /MANIFEST:NO /DELAYLOAD:onnxruntime.dll)  # app.rc carries the manifest
+  target_link_libraries(WinCamMotion PRIVATE applink motion delayimp)
 
   add_executable(wcm-probe tools/probe.cpp)
   target_link_libraries(wcm-probe PRIVATE common ${MF})
@@ -47,4 +87,21 @@ if(WIN32)
   target_link_libraries(source_test PRIVATE applink)
   add_test(NAME camera COMMAND source_test $<TARGET_FILE:WinCamMotionSource>)
   set_tests_properties(camera PROPERTIES TIMEOUT 120)
+
+  # What ONNX Runtime needs beside it. The Visual C++ files are included, so nothing has to be installed first.
+  add_custom_target(runtime ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ORT_BIN}/onnxruntime.dll $<TARGET_FILE_DIR:WinCamMotion>)
+  set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+  set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE)
+  include(InstallRequiredSystemLibraries)
+
+  set(P WinCamMotion-arm64)
+  install(TARGETS WinCamMotion wcm-probe RUNTIME DESTINATION ${P})
+  install(TARGETS WinCamMotionSource RUNTIME DESTINATION ${P} ARCHIVE DESTINATION unused)
+  install(FILES ${ORT_BIN}/onnxruntime.dll ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION ${P})
+  install(DIRECTORY models DESTINATION ${P})
+  install(FILES README.md NOTICE.md scripts/install.ps1 scripts/uninstall.ps1 DESTINATION ${P})
+  install(FILES ${ORT}/LICENSE DESTINATION ${P}/licences RENAME onnxruntime.txt)
+  install(FILES ${ORT}/ThirdPartyNotices.txt DESTINATION ${P}/licences RENAME onnxruntime-third-party.txt)
+  install(FILES licences/apache-2.0.txt DESTINATION ${P}/licences)
 endif()

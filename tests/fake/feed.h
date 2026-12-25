@@ -4,6 +4,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstdio>
 #include <cstring>
 #include <memory>
 
@@ -19,9 +20,17 @@ public:
     bool Start() {
         if (fake::Setting(L"Fault") == fake::Refuses) return false;
         const DWORD shape = fake::Setting(L"Shape");
-        h_ = shape == fake::Ordinary ? 1080 : shape == fake::OnlyYuy2 ? 720 : 768;
+        h_ = shape == fake::Ordinary ? 1080 : shape == fake::FourByThree ? 768 : 720;
         w_ = shape == fake::FourByThree ? 1024 : h_ * 16 / 9;
         for (uint32_t i = 0; i < 2; ++i) DrawPattern(ready_[i], w_, h_, i * 10);
+        if (shape == fake::Person) {  // a photograph, made ready by the test script
+            FILE* f = nullptr;
+            if (fopen_s(&f, "C:\\WinCamMotionTest\\person.nv12", "rb") == 0 && f) {
+                fread(ready_[0].nv12.data(), 1, ready_[0].nv12.size(), f);
+                fclose(f);
+                ready_[1] = ready_[0];
+            }
+        }
         woken_ = false;
         next_ = Clock::now();
         // Lets the tests see whether the webcam's "light" is on.

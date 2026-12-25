@@ -13,7 +13,7 @@ inline constexpr uint32_t kMaxWidth = 3840, kMaxHeight = 2160;
 enum class Kind : uint16_t { Frame = 1, Status = 2 };
 
 // Why there is no live picture. Sent as numbers, so only ever add to the end.
-enum class Status : uint32_t { Live = 0, Starting, NoApp, NoCamera, CameraBusy, CameraBlocked, Paused, CameraError };
+enum class Status : uint32_t { Live = 0, Starting, NoApp, NoCamera, CameraBusy, CameraBlocked, Paused, CameraError, NoBlur };
 
 struct Header {
     uint32_t magic = kMagic;
@@ -35,7 +35,7 @@ constexpr bool ValidSize(uint32_t w, uint32_t h) {
 // The DLL runs inside a Windows service, so nothing in a header is trusted until this says yes.
 constexpr bool Valid(const Header& h) {
     if (h.magic != kMagic || h.version != kVersion) return false;
-    if (h.kind == Kind::Status) return h.payload == 0 && h.status <= Status::CameraError;
+    if (h.kind == Kind::Status) return h.payload == 0 && h.status <= Status::NoBlur;
     return h.kind == Kind::Frame && ValidSize(h.width, h.height) && h.payload == Nv12Size(h.width, h.height);
 }
 

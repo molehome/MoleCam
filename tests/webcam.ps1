@@ -52,8 +52,10 @@ try {
     New-Item -ItemType Directory -Force $lab | Out-Null
     icacls $lab /grant '*S-1-5-19:(OI)(CI)M' '*S-1-5-32-545:(OI)(CI)M' | Out-Null
     Copy-Item "$Build\FakeWebcam.dll", "$Build\fake_webcam.exe" $lab
+    & "$Build\make_picture.exe" "$PSScriptRoot\pictures" thumb_up "$lab\person.nv12"
     $r = Start-Process regsvr32.exe '/s', "$lab\FakeWebcam.dll" -Wait -PassThru; if ($r.ExitCode) { throw 'The fake webcam would not register' }
     & (Join-Path $Package 'install.ps1') -NoStart
+    New-Item 'HKCU:\Software\WinCamMotion' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\WinCamMotion' Blur 0 -Type DWord   # the colour bars must arrive untouched
     runas /trustlevel:0x20000 "cmd /c whoami /groups > $lab\who.txt" | Out-Null; Start-Sleep 1
     Check 'the app will run without administrator rights' ((Get-Content "$lab\who.txt" -Raw) -match 'Administrators\s.*deny only')
 
@@ -128,6 +130,37 @@ try {
     Check 'both get pictures' (-not $rival.HasExited -and (Get-Content "$lab\rival.txt") -match 'pattern')
     Stop-Process -Id $rival.Id; Start-Sleep 1; Expect 'pattern' 8
 
+    Step 'Blur, black and freeze'
+    function Sharp { "$(& "$to\wcm-probe.exe" pattern 3 share)" -match 'delay' }   # the time blocks are too fine to survive a blur
+    Check 'sharp to begin with' (Sharp)
+    Menu 103; Start-Sleep 1; Check 'blurred' (-not (Sharp))
+    Menu 103; Start-Sleep 1; Check 'sharp again' (Sharp)
+    Menu 110; Expect 'black' 1
+    Menu 103; Menu 113; Menu 111; Start-Sleep 1; Check 'stays black whatever else is asked for' ((Seen) -eq 'black'); Menu 103
+    Stop-Process -Id $watch.Id; Start-Sleep 2; Start-Watch; Expect 'black' 5
+    Check 'nothing shows through on reopening' (-not ((Get-Content "$lab\watch.txt") -match 'pattern|live'))
+    Menu 110; Expect 'pattern' 1
+    Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match 'Frozen'); $a = "$(& "$to\wcm-probe.exe" pattern 3 share)"
+    Check 'the frozen picture grows old' ($a -match 'delay (\d+) ms' -and [int]$Matches[1] -gt 800)
+    Menu 112; Start-Sleep 1; Check 'and thaws' (Sharp)
+
+    Step 'A gesture, seen by the whole app'
+    Stop-Process -Id $watch.Id; Start-Sleep 1
+    Unplug $other; Set-Fake Shape 3; Plug $other; Start-Sleep 8
+    Start-Watch; Expect 'live' 12
+    $parties = { @((Get-Content $log) -match 'Confetti or hearts').Count }
+    $n = & $parties; Start-Sleep 4; Check 'a thumbs up does nothing until gestures are on' ((& $parties) -eq $n)
+    Menu 104; Check 'then it does' (Until 8 { (& $parties) -gt $n })
+    Start-Sleep 5; Check 'once, however long it is held' ((& $parties) -eq $n + 1)
+    Menu 103; Start-Sleep 20
+    $id = (App).Id
+    $net = @(Get-NetTCPConnection -OwningProcess $id -ErrorAction SilentlyContinue) + @(Get-NetUDPEndpoint -OwningProcess $id -ErrorAction SilentlyContinue)
+    Check 'the app has no network connections' ($net.Count -eq 0)
+    Check 'and could not open one' ([bool](Get-NetFirewallRule -DisplayName 'WinCam Motion: no network' -ErrorAction SilentlyContinue))
+    Stop-Process -Id $watch.Id; Start-Sleep 2; Write-Host "  $((Get-Content $log) -match 'Effects took' | Select-Object -Last 1)"
+    Menu 103; Menu 104
+    Unplug $other; Set-Fake Shape 0; Plug $other; Start-Sleep 8; Start-Watch; Expect 'pattern' 12
+
     Step 'Exit from the menu, mid-call'
     Menu 102; Check 'closes within 5 seconds' (Until 5 { -not (App) }); Expect 'card: WINCAM MOTION IS NOT RUNNING' 3
     Stop-Process -Id $watch.Id; Start-Sleep 2
@@ -148,7 +181,8 @@ try {
     Check ("no failures in {0:n0}s" -f ((Get-Date) - $t).TotalSeconds) ($bad -eq 0)
     Look 'pattern' 4 | Out-Null
 
-    Step "Watched for $SoakMinutes minutes"
+    Step "Watched for $SoakMinutes minutes, with blur and gestures on"
+    Menu 103; Menu 104
     $service = { Get-Process -Id (Get-CimInstance Win32_Service -Filter "Name='FrameServer'").ProcessId }
     $soak = Start-Process "$to\wcm-probe.exe" 'pattern', ($SoakMinutes * 60) -RedirectStandardOutput "$lab\soak.txt" -PassThru -WindowStyle Hidden
     $null = $soak.Handle
@@ -164,11 +198,13 @@ try {
     Check 'no memory growth in the service' (($s2.PrivateMemorySize64 - $s1.PrivateMemorySize64) -lt 40MB)
     Check 'no handle leak' (($a2.HandleCount - $a1.HandleCount) -lt 50 -and ($s2.HandleCount - $s1.HandleCount) -lt 80)
 
+    Menu 103; Menu 104
+
     Step 'Uninstall while it is in use'
     Start-Watch; Expect 'pattern' 8
     Copy-Item $log "$lab\log.txt"
     & "$to\uninstall.ps1"
-    Check 'nothing left behind' (-not (Test-Path $to) -and -not (App) -and -not (Test-Path 'HKCU:\Software\WinCamMotion'))
+    Check 'nothing left behind' (-not (Test-Path $to) -and -not (App) -and -not (Test-Path 'HKCU:\Software\WinCamMotion') -and -not (Get-NetFirewallRule -DisplayName 'WinCam Motion: no network' -ErrorAction SilentlyContinue))
 } catch {
     $failed.Add("stopped by an error: $_"); Write-Host $_ $_.ScriptStackTrace
 } finally {

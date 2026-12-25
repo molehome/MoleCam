@@ -4,10 +4,11 @@
 $ErrorActionPreference = 'Stop'
 $from = $PSScriptRoot
 $to = Join-Path $env:ProgramFiles 'WinCam Motion'
-$files = 'WinCamMotion.exe', 'WinCamMotionSource.dll', 'wcm-probe.exe', 'uninstall.ps1'
+$needed = 'WinCamMotion.exe', 'WinCamMotionSource.dll', 'onnxruntime.dll', 'models\palm.onnx', 'models\hand.onnx', 'models\face.onnx', 'models\person.onnx', 'uninstall.ps1'
+$rule = 'WinCam Motion: no network'
 
 if ([Environment]::OSVersion.Version.Build -lt 22000) { throw 'WinCam Motion needs Windows 11.' }
-foreach ($f in $files) { if (-not (Test-Path (Join-Path $from $f))) { throw "$f is missing. Extract the whole zip first." } }
+foreach ($f in $needed) { if (-not (Test-Path (Join-Path $from $f))) { throw "$f is missing. Extract the whole zip first." } }
 
 # The DLL must match the computer, because it runs inside a Windows service.
 $bytes = [IO.File]::ReadAllBytes((Join-Path $from 'WinCamMotionSource.dll'))
@@ -20,12 +21,20 @@ Get-Process WinCamMotion -ErrorAction SilentlyContinue | Where-Object Path -EQ (
 # Windows keeps the old DLL open. Its camera services start again by themselves when next needed.
 if (Test-Path $to) { Stop-Service FrameServerMonitor, FrameServer -Force -ErrorAction SilentlyContinue; Start-Sleep 1 }
 
+if (Test-Path $to) { Remove-Item "$to\*" -Recurse -Force }   # nothing old left over
 New-Item -ItemType Directory -Force $to | Out-Null
-foreach ($f in $files) { Copy-Item (Join-Path $from $f) $to -Force; Unblock-File (Join-Path $to $f) }
+Get-ChildItem $from -Exclude 'install.ps1' | Copy-Item -Destination $to -Recurse -Force
+Get-ChildItem $to -Recurse -File | Unblock-File
 
 $dll = Join-Path $to 'WinCamMotionSource.dll'
 $r = Start-Process "$env:SystemRoot\System32\regsvr32.exe" -ArgumentList '/s', "`"$dll`"" -Wait -PassThru
 if ($r.ExitCode) { throw "Windows would not register the camera (regsvr32 returned $($r.ExitCode))." }
+
+# The app has no reason to use the network, so do not let it.
+try {
+    Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+    New-NetFirewallRule -DisplayName $rule -Direction Outbound -Action Block -Program (Join-Path $to 'WinCamMotion.exe') | Out-Null
+} catch { Write-Warning "Could not add the firewall rule that keeps the app off the network: $_" }
 
 $menu = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'WinCam Motion.lnk'
 $link = (New-Object -ComObject WScript.Shell).CreateShortcut($menu)

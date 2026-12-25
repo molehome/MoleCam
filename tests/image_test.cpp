@@ -86,7 +86,7 @@ static void Modes() {
 }
 
 static void Cards(const char* folder) {
-    for (uint32_t i = 1; i <= uint32_t(Status::CameraError); ++i) {
+    for (uint32_t i = 1; i <= uint32_t(Status::NoBlur); ++i) {
         for (auto [w, h] : {std::pair{1920u, 1080u}, {640u, 480u}, {16u, 16u}}) {
             const Frame f = DrawCard(Status(i), w, h);
             CHECK(f.nv12.size() == Nv12Size(w, h));

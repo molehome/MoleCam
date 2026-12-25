@@ -14,6 +14,7 @@ if (Test-Path $dll) { Start-Process "$env:SystemRoot\System32\regsvr32.exe" -Arg
 Stop-Service FrameServerMonitor, FrameServer -Force -ErrorAction SilentlyContinue
 Start-Sleep 1
 
+Get-NetFirewallRule -DisplayName 'WinCam Motion: no network' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' WinCamMotion -ErrorAction SilentlyContinue
 Remove-Item 'HKCU:\Software\WinCamMotion' -Recurse -ErrorAction SilentlyContinue
 Remove-Item (Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'WinCam Motion.lnk') -ErrorAction SilentlyContinue
