@@ -10,7 +10,7 @@ concurrency:
 jobs:
   arm64:
     runs-on: windows-11-arm
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - name: Build
@@ -33,3 +33,13 @@ jobs:
         run: |
           npm install --prefix tests --no-save --no-package-lock puppeteer-core@24
           ./tests/end_to_end.ps1 dist/WinCamMotion-arm64
+      - name: Put it through a rough day with fake webcams
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./tests/webcam.ps1 dist/WinCamMotion-arm64 build/Release
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: menu
+          path: menu.png
+          if-no-files-found: ignore

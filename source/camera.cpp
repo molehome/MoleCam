@@ -8,7 +8,7 @@
 #include <propvarutil.h>
 
 #include <algorithm>
-#include <iterator>
+#include <vector>
 
 namespace wcm {
 namespace {
@@ -64,17 +64,14 @@ HRESULT TakeQueue(std::mutex& lock, const ComPtr<IMFMediaEventQueue>& from, ComP
 // ---------------------------------------------------------------- Stream
 
 HRESULT Stream::RuntimeClassInitialize(IMFMediaSource* source) {
-    struct { const GUID& format; UINT32 width, height; } const modes[] = {
-        {MFVideoFormat_NV12, 1920, 1080}, {MFVideoFormat_NV12, 1280, 720}, {MFVideoFormat_NV12, 640, 480},
-        {MFVideoFormat_NV12, 640, 360},   {MFVideoFormat_YUY2, 1920, 1080}, {MFVideoFormat_YUY2, 1280, 720},
-        {MFVideoFormat_YUY2, 640, 480},   {MFVideoFormat_YUY2, 640, 360}};
-    ComPtr<IMFMediaType> types[std::size(modes)];
-    IMFMediaType* list[std::size(modes)];
-    for (size_t i = 0; i < std::size(modes); ++i) {
-        WCM_TRY(MakeType(modes[i].format, modes[i].width, modes[i].height, &types[i]));
-        list[i] = types[i].Get();
+    std::vector<ComPtr<IMFMediaType>> types;
+    std::vector<IMFMediaType*> list;
+    for (const Mode& m : Modes()) {
+        types.emplace_back();
+        WCM_TRY(MakeType(m.format, m.width, m.height, &types.back()));
+        list.push_back(types.back().Get());
     }
-    WCM_TRY(MFCreateStreamDescriptor(kStreamId, DWORD(std::size(list)), list, &descriptor_));
+    WCM_TRY(MFCreateStreamDescriptor(kStreamId, DWORD(list.size()), list.data(), &descriptor_));
     ComPtr<IMFMediaTypeHandler> handler;
     WCM_TRY(descriptor_->GetMediaTypeHandler(&handler));
     WCM_TRY(handler->SetCurrentMediaType(list[0]));

@@ -1,0 +1,173 @@
+# Puts WinCam Motion through a rough day with fake webcams. For throwaway machines only: it changes the computer.
+param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Build, [int]$SoakMinutes = 3)
+$ErrorActionPreference = 'Stop'
+$to = Join-Path $env:ProgramFiles 'WinCam Motion'
+$log = Join-Path $env:LOCALAPPDATA 'WinCamMotion\log.txt'
+$lab = 'C:\WinCamMotionTest'
+$key = 'HKLM:\Software\WinCamMotionTest'
+$failed = [Collections.Generic.List[string]]::new()
+$script:watch = $null
+
+Add-Type -Namespace T -Name Win -MemberDefinition @'
+[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t);
+[DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr w, uint m, IntPtr a, IntPtr b);
+'@
+function Step($text) { Write-Host "`n=== $text" }
+function Check($what, [bool]$ok) { Write-Host ("  {0}  {1}" -f ($ok ? 'ok    ' : 'FAILED'), $what); if (-not $ok) { $failed.Add($what) } }
+function Until($seconds, [scriptblock]$test) {
+    $end = (Get-Date).AddSeconds($seconds)
+    do { if (& $test) { return $true }; Start-Sleep -Milliseconds 100 } while ((Get-Date) -lt $end)
+    return $false
+}
+function Set-Fake($name, $value) { New-Item $key -Force:(-not (Test-Path $key)) | Out-Null; Set-ItemProperty $key $name $value -Type DWord }
+function Plug($name)   { & "$lab\fake_webcam.exe" add $name;    if ($LASTEXITCODE) { throw "Could not plug in $name" } }
+function Unplug($name) { & "$lab\fake_webcam.exe" remove $name; if ($LASTEXITCODE) { throw "Could not unplug $name" } }
+function App { Get-Process WinCamMotion -ErrorAction SilentlyContinue }
+# As an ordinary user would run it, without administrator rights.
+function Start-App {
+    runas /trustlevel:0x20000 "`"$to\WinCamMotion.exe`" --quiet" | Out-Null
+    if (-not (Until 10 { [T.Win]::FindWindowW('WinCamMotionTray', $null) -ne 0 })) { throw 'The app did not start' }
+}
+function Send($message, $a, $b) { [void][T.Win]::PostMessageW([T.Win]::FindWindowW('WinCamMotionTray', $null), $message, $a, $b) }
+function Menu($id) { Send 0x111 $id 0 }                    # what clicking that item sends
+function Open-Menu { Send 0x8001 0 0x7B; Start-Sleep 2 }   # right-click on the icon
+function Close-Menu { Send 0x1F 0 0; Start-Sleep -Milliseconds 300 }
+function Look($want, $seconds = 4) {
+    $out = & "$to\wcm-probe.exe" $want $seconds; $ok = $LASTEXITCODE -eq 0
+    Write-Host "         $out"; Check "shows $want" $ok
+    return "$out"
+}
+function Lit { Test-Path "$lab\light" }
+
+# A viewer that stays open through what follows, like a long call.
+function Start-Watch { $script:watch = Start-Process "$to\wcm-probe.exe" 'watch', '3600' -RedirectStandardOutput "$lab\watch.txt" -PassThru -WindowStyle Hidden }
+function Seen { $l = @(Get-Content "$lab\watch.txt" -ErrorAction SilentlyContinue) | Where-Object { $_ -match '^ *[\d.]+s ' }; if ($l) { (@($l)[-1] -replace '^ *[\d.]+s ', '') } else { '' } }
+function Expect($want, $seconds) {
+    $t = Get-Date; $ok = Until $seconds { (Seen) -like "$want*" }
+    Check ("{0} after {1:n1}s (allowed {2}s){3}" -f $want, ((Get-Date) - $t).TotalSeconds, $seconds, ($ok ? '' : ", but it shows '$(Seen)'")) $ok
+}
+
+try {
+    Step 'Install, and plug in a fake webcam'
+    New-Item -ItemType Directory -Force $lab | Out-Null
+    icacls $lab /grant '*S-1-5-19:(OI)(CI)M' '*S-1-5-32-545:(OI)(CI)M' | Out-Null
+    Copy-Item "$Build\FakeWebcam.dll", "$Build\fake_webcam.exe" $lab
+    $r = Start-Process regsvr32.exe '/s', "$lab\FakeWebcam.dll" -Wait -PassThru; if ($r.ExitCode) { throw 'The fake webcam would not register' }
+    & (Join-Path $Package 'install.ps1') -NoStart
+    runas /trustlevel:0x20000 "cmd /c whoami /groups > $lab\who.txt" | Out-Null; Start-Sleep 1
+    Check 'the app will run without administrator rights' ((Get-Content "$lab\who.txt" -Raw) -match 'Administrators\s.*deny only')
+
+    Step 'No webcam at all'
+    Start-App
+    Look 'card: NO CAMERA' | Out-Null
+
+    Step 'Different kinds of webcam'
+    foreach ($kind in @(0, 'pattern', 'NV12 and YUY2, best mode not listed first'), @(1, 'pattern', 'YUY2 only, 720p'), @(2, 'boxed', '4:3')) {
+        Write-Host "  $($kind[2])"
+        Set-Fake Shape $kind[0]; Plug 'Test Webcam A'
+        $line = Look $kind[1] 6
+        if ($kind[0] -eq 0) {
+            Check 'at least 28 pictures a second' ([double]($line -replace '.*, ([\d.]+) pictures.*', '$1') -ge 28)
+            Check 'typical delay under 100 ms' ($line -match 'delay (\d+) ms' -and [int]$Matches[1] -lt 100)
+        }
+        Check 'webcam light goes off afterwards' (Until 5 { -not (Lit) })
+        Unplug 'Test Webcam A'
+    }
+
+    Step 'One long call'
+    Set-Fake Shape 0; Plug 'Test Webcam A'
+    Start-Watch; Expect 'pattern' 8
+    Check 'webcam light is on' (Lit)
+    Menu 100;                  Expect 'card: VIDEO PAUSED' 3; Check 'webcam light goes off when paused' (Until 3 { -not (Lit) })
+    Menu 100;                  Expect 'pattern' 5
+    1..9 | ForEach-Object { Menu 100; Start-Sleep -Milliseconds 120 };  Expect 'card: VIDEO PAUSED' 5
+    Menu 100;                  Expect 'pattern' 5
+    Set-Fake Fault 1;          Expect 'card: CAMERA STOPPED' 4      # the webcam freezes
+    Start-Sleep 6
+    Set-Fake Fault 0;          Expect 'pattern' 12
+    Unplug 'Test Webcam A';    Expect 'card' 6
+    Expect 'card: NO CAMERA' 8
+    Plug 'Test Webcam A';      Expect 'pattern' 8
+    Stop-Process -Id (App).Id -Force; Expect 'card: WINCAM MOTION IS NOT RUNNING' 3
+    Start-App;                 Expect 'pattern' 8
+    runas /trustlevel:0x20000 "`"$to\WinCamMotion.exe`" --quiet" | Out-Null; Start-Sleep 3
+    Check 'starting it twice leaves one running' (@(App).Count -eq 1); Expect 'pattern' 2
+
+    Step 'Choosing another webcam, mid-call'
+    Plug 'Test Webcam B'
+    Open-Menu
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    try {
+        $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $shot = [Drawing.Bitmap]::new($b.Width, $b.Height)
+        [Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size); $shot.Save("$PWD\menu.png")
+    } catch { Write-Host "  (no screenshot: $_)" }
+    $before = (Get-Content $log).Count
+    Menu 1002; Close-Menu      # the second webcam in the menu
+    Check 'the app switches' (Until 6 { (Get-Content $log | Select-Object -Skip $before) -match 'Using "Test Webcam [AB]' })
+    Expect 'pattern' 5
+    $chosen = (Get-ItemProperty 'HKCU:\Software\WinCamMotion').Camera
+    Check 'the choice is remembered' ([bool]$chosen)
+    Write-Host '  unplug the chosen one: it should fall back to the other'
+    $name = ((Get-Content $log) -match 'Using "')[-1] -replace '.*Using "(Test Webcam .).*', '$1'
+    $other = $name -eq 'Test Webcam A' ? 'Test Webcam B' : 'Test Webcam A'
+    Unplug $name
+    Check "falls back to $other" (Until 10 { ((Get-Content $log) -match 'Using "')[-1] -match $other }); Expect 'pattern' 5
+    Open-Menu; Menu 1000; Close-Menu
+    Check 'back to automatic' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\WinCamMotion').Camera })
+    Menu 101; Check 'start with Windows, on'  (Until 3 { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').WinCamMotion })
+    Menu 101; Check 'start with Windows, off' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').WinCamMotion })
+
+    Step 'Two apps watching at once'
+    Look 'pattern' 5 | Out-Null; Expect 'pattern' 1
+
+    Step 'Exit from the menu, mid-call'
+    Menu 102; Check 'closes within 5 seconds' (Until 5 { -not (App) }); Expect 'card: WINCAM MOTION IS NOT RUNNING' 3
+    Stop-Process -Id $watch.Id; Start-Sleep 2
+
+    Step 'A webcam that refuses to start, then behaves'
+    if ($other -eq 'Test Webcam B') { Plug 'Test Webcam A'; Unplug 'Test Webcam B' }
+    Set-Fake Fault 2; Start-App; Start-Watch
+    Expect 'card: CAMERA' 8; Set-Fake Fault 0; Expect 'pattern' 8
+    Stop-Process -Id $watch.Id
+
+    Step 'Windows restarts its camera service'
+    Stop-Service FrameServerMonitor, FrameServer -Force -ErrorAction SilentlyContinue; Start-Sleep 2
+    Look 'pattern' 5 | Out-Null
+
+    Step 'Opened and closed 40 times'
+    $bad = 0; $t = Get-Date
+    1..40 | ForEach-Object { & "$to\wcm-probe.exe" '' 1 | Select-String 'showing' | ForEach-Object { if ("$_" -match 'showing: (nothing|live)') { $bad++ } }; if ($LASTEXITCODE) { $bad++ } }
+    Check ("no failures in {0:n0}s" -f ((Get-Date) - $t).TotalSeconds) ($bad -eq 0)
+    Look 'pattern' 4 | Out-Null
+
+    Step "Watched for $SoakMinutes minutes"
+    $service = { Get-Process -Id (Get-CimInstance Win32_Service -Filter "Name='FrameServer'").ProcessId }
+    $soak = Start-Process "$to\wcm-probe.exe" 'pattern', ($SoakMinutes * 60) -RedirectStandardOutput "$lab\soak.txt" -PassThru -WindowStyle Hidden
+    $null = $soak.Handle
+    Start-Sleep 30
+    $a1 = App; $s1 = & $service; $cpu = $a1.CPU; $scpu = $s1.CPU; $t = Get-Date
+    Start-Sleep ($SoakMinutes * 60 - 45)
+    $a2 = App; $s2 = & $service; $sec = ((Get-Date) - $t).TotalSeconds
+    "  app      {0:n0} -> {1:n0} MB, {2} -> {3} handles, {4:n0}% of one core" -f ($a1.PrivateMemorySize64 / 1MB), ($a2.PrivateMemorySize64 / 1MB), $a1.HandleCount, $a2.HandleCount, (100 * ($a2.CPU - $cpu) / $sec) | Write-Host
+    "  service  {0:n0} -> {1:n0} MB, {2} -> {3} handles, {4:n0}% of one core (both cameras)" -f ($s1.PrivateMemorySize64 / 1MB), ($s2.PrivateMemorySize64 / 1MB), $s1.HandleCount, $s2.HandleCount, (100 * ($s2.CPU - $scpu) / $sec) | Write-Host
+    $soak.WaitForExit(60000) | Out-Null; Write-Host "  $(Get-Content "$lab\soak.txt")"
+    Check 'still live at the end' ($soak.ExitCode -eq 0)
+    Check 'no memory growth in the app' (($a2.PrivateMemorySize64 - $a1.PrivateMemorySize64) -lt 20MB)
+    Check 'no memory growth in the service' (($s2.PrivateMemorySize64 - $s1.PrivateMemorySize64) -lt 40MB)
+    Check 'no handle leak' (($a2.HandleCount - $a1.HandleCount) -lt 50 -and ($s2.HandleCount - $s1.HandleCount) -lt 80)
+
+    Step 'Uninstall while it is in use'
+    Start-Watch; Expect 'pattern' 8
+    & "$to\uninstall.ps1"
+    Check 'nothing left behind' (-not (Test-Path $to) -and -not (App) -and -not (Test-Path 'HKCU:\Software\WinCamMotion'))
+} catch {
+    $failed.Add("stopped by an error: $_"); Write-Host $_ $_.ScriptStackTrace
+} finally {
+    Write-Host "`n=== App log"; if (Test-Path $log) { Get-Content $log | Out-Host }
+    Write-Host "`n=== Long call"; Get-Content "$lab\watch.txt" -ErrorAction SilentlyContinue | Out-Host
+    $crash = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error'; StartTime = (Get-Date).AddMinutes(-30) } -ErrorAction SilentlyContinue |
+        Where-Object Message -Match 'WinCamMotion|FakeWebcam|FrameServer|wcm-probe'
+    Check 'no crashes recorded by Windows' (-not $crash); $crash | ForEach-Object { $_.Message | Out-Host }
+}
+if ($failed.Count) { Write-Host "`n$($failed.Count) FAILED:"; $failed | ForEach-Object { Write-Host "  $_" }; exit 1 }
+Write-Host "`nEverything passed"

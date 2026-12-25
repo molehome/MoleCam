@@ -190,8 +190,7 @@ private:
     }
 
     HRESULT ChooseMode() {
-        ComPtr<IMFMediaType> best;
-        int top = -1;
+        std::vector<std::pair<int, ComPtr<IMFMediaType>>> modes;
         for (DWORD i = 0;; ++i) {
             ComPtr<IMFMediaType> type;
             if (FAILED(reader_->GetNativeMediaType(kVideo, i, &type))) break;
@@ -201,11 +200,22 @@ private:
             MFGetAttributeSize(type.Get(), MF_MT_FRAME_SIZE, &w, &h);
             MFGetAttributeRatio(type.Get(), MF_MT_FRAME_RATE, &n, &d);
             const bool plain = format == MFVideoFormat_NV12 || format == MFVideoFormat_YUY2;
-            const int score = ScoreMode(w, h, d ? double(n) / d : 0, plain);
-            if (score > top) { top = score; best = type; }
+            int score = ScoreMode(w, h, d ? double(n) / d : 0, plain);
+            if (format == MFVideoFormat_H264 || format == MFVideoFormat_HEVC) score -= 5000;  // slow to start and to decode
+            if (ValidSize(w, h)) modes.emplace_back(score, type);
         }
-        if (!best) return MF_E_INVALIDMEDIATYPE;
-        HRESULT hr = reader_->SetCurrentMediaType(kVideo, nullptr, best.Get());
+        std::stable_sort(modes.begin(), modes.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+        // A driver can list a mode that it then refuses, so work down the list.
+        HRESULT hr = MF_E_INVALIDMEDIATYPE;
+        for (const auto& [score, type] : modes) {
+            if (SUCCEEDED(hr = UseMode(type.Get()))) return S_OK;
+            Log(L"The webcam refused one of its own modes: 0x%08lX", hr);
+        }
+        return hr;
+    }
+
+    HRESULT UseMode(IMFMediaType* native) {
+        HRESULT hr = reader_->SetCurrentMediaType(kVideo, nullptr, native);
         if (FAILED(hr)) return hr;
         ComPtr<IMFMediaType> out;
         if (FAILED(hr = MFCreateMediaType(&out))) return hr;

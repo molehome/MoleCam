@@ -20,8 +20,9 @@
 #include <mutex>
 #include <thread>
 
-#include "feed.h"
-#include "ids.h"
+#include <feed.h>
+#include <ids.h>
+#include <modes.h>
 
 namespace wcm {
 

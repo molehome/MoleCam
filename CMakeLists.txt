@@ -22,7 +22,15 @@ if(WIN32)
   set(MF mfplat mfuuid mf mfreadwrite mfsensorgroup propsys ole32 advapi32 user32 shell32 winmm)
 
   add_library(WinCamMotionSource SHARED source/dllmain.cpp source/camera.cpp source/feed.cpp source/exports.def)
+  target_include_directories(WinCamMotionSource PRIVATE source)
   target_link_libraries(WinCamMotionSource PRIVATE common ${MF})
+
+  # Test only: a webcam for WinCam Motion to read. Its headers come first, so they replace feed.h, ids.h and modes.h.
+  add_library(FakeWebcam SHARED source/dllmain.cpp source/camera.cpp source/exports.def)
+  target_include_directories(FakeWebcam PRIVATE tests/fake)
+  target_link_libraries(FakeWebcam PRIVATE common ${MF})
+  add_executable(fake_webcam tests/fake/fake_webcam.cpp)
+  target_link_libraries(fake_webcam PRIVATE ${MF})
 
   add_library(applink STATIC app/pipe_server.cpp app/log.cpp)
   target_include_directories(applink PUBLIC app)

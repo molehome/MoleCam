@@ -4,6 +4,7 @@
 #include <shellapi.h>
 
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "engine.h"
@@ -199,6 +200,8 @@ int Main(HINSTANCE instance) {
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }
+    // A webcam driver that has hung must not keep the app from closing.
+    std::thread([] { Sleep(5000); Log(L"The webcam did not let go; closing anyway"); TerminateProcess(GetCurrentProcess(), 0); }).detach();
     engine.Stop();
     Log(L"Closed");
     return 0;

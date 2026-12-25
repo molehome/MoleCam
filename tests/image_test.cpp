@@ -4,6 +4,7 @@
 #include <string>
 
 #include "image.h"
+#include "stamp.h"
 
 using namespace wcm;
 static int failures = 0;
@@ -101,8 +102,20 @@ static void Cards(const char* folder) {
     CHECK(a.nv12 != b.nv12);
 }
 
+static void Stamps() {
+    Frame f; DrawPattern(f, 1920, 1080, 1);
+    std::vector<uint8_t> small(Nv12Size(1280, 720));
+    for (uint32_t v : {0u, 1u, 0x8000u, 0xFFFFu, 0x5A3Cu}) {
+        uint16_t got = 0;
+        WriteStamp(f.nv12.data(), 1920, 1080, uint16_t(v));
+        CHECK(ReadStamp(f.nv12.data(), 1920, 0, 1920, 1080, got) && got == v);
+        WriteNv12(f, {small.data(), 1280, 1280, 720});
+        CHECK(ReadStamp(small.data(), 1280, 0, 1280, 720, got) && got == v);
+    }
+}
+
 int main(int argc, char** argv) {
-    Headers(); Sizes(); Bars(); Unpack(); Modes(); Cards(argc > 1 ? argv[1] : nullptr);
+    Headers(); Sizes(); Bars(); Unpack(); Modes(); Stamps(); Cards(argc > 1 ? argv[1] : nullptr);
     std::printf(failures ? "%d checks failed\n" : "All image tests passed\n", failures);
     return failures != 0;
 }
