@@ -1,0 +1,28 @@
+# Installs the package, then checks the camera through Windows itself. For throwaway machines only: it changes the computer.
+param([Parameter(Mandatory)][string]$Package)
+$ErrorActionPreference = 'Stop'
+$to = Join-Path $env:ProgramFiles 'WinCam Motion'
+$log = Join-Path $env:LOCALAPPDATA 'WinCamMotion\log.txt'
+
+function Look($want) {
+    & "$to\wcm-probe.exe" $want 5 | Out-Host
+    if ($LASTEXITCODE) { throw "Expected the camera to show: $want" }
+}
+try {
+    & (Join-Path $Package 'install.ps1') -NoStart
+    $app = Start-Process "$to\WinCamMotion.exe" '--test-pattern', '--quiet' -PassThru
+    Start-Sleep 5
+    if ($app.HasExited) { throw 'The app closed' }
+    Write-Host '--- app running'; Look pattern
+    Write-Host '--- app killed: the camera must stay, showing a card'
+    Stop-Process $app -Force; Start-Sleep 1; Look card
+    Write-Host '--- app back'
+    $app = Start-Process "$to\WinCamMotion.exe" '--test-pattern', '--quiet' -PassThru; Start-Sleep 3; Look pattern
+    Write-Host '--- installing over the top'
+    & (Join-Path $Package 'install.ps1') -NoStart; Look card
+} finally {
+    if (Test-Path $log) { Get-Content $log | Out-Host }
+}
+& "$to\uninstall.ps1"
+if (Test-Path $to) { throw 'Files were left behind' }
+Write-Host 'End to end: passed'
