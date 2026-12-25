@@ -105,7 +105,7 @@ private:
 
 class Webcam : public PictureSource {
 public:
-    explicit Webcam(std::wstring id) : id_(std::move(id)) {}
+    Webcam(std::wstring id, bool share) : id_(std::move(id)), share_(share) {}
     ~Webcam() override {
         reader_.Reset();
         if (source_) source_->Shutdown();
@@ -181,6 +181,7 @@ private:
         HRESULT hr = Pick(device, info);
         const auto picked = GetTickCount64();
         if (FAILED(hr)) return hr;
+        if (share_) device->SetUINT32(MF_DEVSOURCE_ATTRIBUTE_FRAMESERVER_SHARE_MODE, 1);
         if (FAILED(hr = device->ActivateObject(IID_PPV_ARGS(&source_)))) return hr;
         const auto activated = GetTickCount64();
         inbox_ = Microsoft::WRL::Make<Inbox>();
@@ -195,8 +196,8 @@ private:
         if (FAILED(hr = reader_->SetStreamSelection(kVideo, TRUE))) return hr;
         if (FAILED(hr = ChooseMode())) return hr;
         const auto now = GetTickCount64();
-        Log(L"Using \"%ls\" at %ux%u (ready in %llu ms: find %llu, open %llu, set up %llu)", info.name.c_str(), width_, height_,
-            now - began, picked - began, activated - picked, now - activated);
+        Log(L"Using \"%ls\" at %ux%u%ls (ready in %llu ms: find %llu, open %llu, set up %llu)", info.name.c_str(), width_, height_,
+            share_ ? L", shared with another app" : L"", now - began, picked - began, activated - picked, now - activated);
         return S_OK;
     }
 
@@ -218,6 +219,10 @@ private:
         std::stable_sort(modes.begin(), modes.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
         // A driver can list a mode that it then refuses, so work down the list.
         HRESULT hr = MF_E_INVALIDMEDIATYPE;
+        if (share_) {  // the other app chose the mode
+            ComPtr<IMFMediaType> now;
+            if (SUCCEEDED(reader_->GetCurrentMediaType(kVideo, &now)) && SUCCEEDED(UseMode(now.Get()))) return S_OK;
+        }
         for (const auto& [score, type] : modes) {
             if (SUCCEEDED(hr = UseMode(type.Get()))) return S_OK;
             Log(L"The webcam refused one of its own modes: 0x%08lX", hr);
@@ -271,6 +276,7 @@ private:
     }
 
     std::wstring id_;
+    bool share_;
     ComPtr<IMFMediaSource> source_;
     ComPtr<IMFSourceReader> reader_;
     ComPtr<Inbox> inbox_;
@@ -304,7 +310,7 @@ std::vector<CameraInfo> ListCameras() {
     return cameras;
 }
 
-std::unique_ptr<PictureSource> MakeWebcam(const std::wstring& id) { return std::make_unique<Webcam>(id); }
+std::unique_ptr<PictureSource> MakeWebcam(const std::wstring& id, bool share) { return std::make_unique<Webcam>(id, share); }
 std::unique_ptr<PictureSource> MakePattern() { return std::make_unique<Pattern>(); }
 
 }  // namespace wcm

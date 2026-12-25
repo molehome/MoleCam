@@ -64,7 +64,7 @@ try {
     Step 'Different kinds of webcam'
     foreach ($kind in @(0, 'pattern', 'NV12 and YUY2, best mode not listed first'), @(1, 'pattern', 'YUY2 only, 720p'), @(2, 'boxed', '4:3')) {
         Write-Host "  $($kind[2])"
-        Set-Fake Shape $kind[0]; Plug 'Test Webcam A'
+        Set-Fake Shape $kind[0]; Plug 'Test Webcam A'; Start-Sleep 8   # Windows is slow to open a camera that has only just appeared
         $line = Look $kind[1] 6
         if ($kind[0] -eq 0) {
             Check 'uses the 1080p mode, not the first one' (((Get-Content $log) -match 'Using "')[-1] -match '1920x1080')
@@ -76,7 +76,7 @@ try {
     }
 
     Step 'One long call'
-    Set-Fake Shape 0; Plug 'Test Webcam A'
+    Set-Fake Shape 0; Plug 'Test Webcam A'; Start-Sleep 8
     Start-Watch; Expect 'pattern' 8
     Check 'webcam light is on' (Lit)
     Menu 100;                  Expect 'card: VIDEO PAUSED' 3; Check 'webcam light goes off when paused' (Until 3 { -not (Lit) })
@@ -88,7 +88,7 @@ try {
     Set-Fake Fault 0;          Expect 'pattern' 12
     Unplug 'Test Webcam A';    Expect 'card' 6
     Expect 'card: NO CAMERA' 8
-    Plug 'Test Webcam A';      Expect 'pattern' 8
+    Plug 'Test Webcam A';      Expect 'pattern' 12
     Stop-Process -Id (App).Id -Force; Expect 'card: WINCAM MOTION IS NOT RUNNING' 3
     Start-App;                 Expect 'pattern' 8
     runas /trustlevel:0x20000 "`"$to\WinCamMotion.exe`" --quiet" | Out-Null; Start-Sleep 3
@@ -119,7 +119,14 @@ try {
     Menu 101; Check 'start with Windows, off' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').WinCamMotion })
 
     Step 'Two apps watching at once'
-    Look 'pattern' 5 | Out-Null; Expect 'pattern' 1
+    $out = & "$to\wcm-probe.exe" pattern 5 share; Write-Host "         $out"; Check 'a second app can join' ($LASTEXITCODE -eq 0); Expect 'pattern' 1
+
+    Step 'Another app already has the real webcam'
+    Menu 100; Expect 'card: VIDEO PAUSED' 3; Start-Sleep 1
+    $rival = Start-Process "$to\wcm-probe.exe" 'watch', '60', "`"name=$other`"" -PassThru -WindowStyle Hidden -RedirectStandardOutput "$lab\rival.txt"
+    Start-Sleep 4; Menu 100; Expect 'pattern' 8
+    Check 'both get pictures' (-not $rival.HasExited -and (Get-Content "$lab\rival.txt") -match 'pattern')
+    Stop-Process -Id $rival.Id; Start-Sleep 1; Expect 'pattern' 8
 
     Step 'Exit from the menu, mid-call'
     Menu 102; Check 'closes within 5 seconds' (Until 5 { -not (App) }); Expect 'card: WINCAM MOTION IS NOT RUNNING' 3
@@ -159,12 +166,13 @@ try {
 
     Step 'Uninstall while it is in use'
     Start-Watch; Expect 'pattern' 8
+    Copy-Item $log "$lab\log.txt"
     & "$to\uninstall.ps1"
     Check 'nothing left behind' (-not (Test-Path $to) -and -not (App) -and -not (Test-Path 'HKCU:\Software\WinCamMotion'))
 } catch {
     $failed.Add("stopped by an error: $_"); Write-Host $_ $_.ScriptStackTrace
 } finally {
-    Write-Host "`n=== App log"; if (Test-Path $log) { Get-Content $log | Out-Host }
+    Write-Host "`n=== App log"; if (Test-Path $log) { Get-Content $log | Out-Host } elseif (Test-Path "$lab\log.txt") { Get-Content "$lab\log.txt" | Out-Host }
     Write-Host "`n=== Long call"; Get-Content "$lab\watch.txt" -ErrorAction SilentlyContinue | Out-Host
     $crash = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error'; StartTime = (Get-Date).AddMinutes(-30) } -ErrorAction SilentlyContinue |
         Where-Object Message -Match 'WinCamMotion|FakeWebcam|FrameServer|wcm-probe'

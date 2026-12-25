@@ -1,6 +1,7 @@
 // Opens the installed camera through Windows, as a video-call app does, and reports what it shows.
 //   wcm-probe [card|pattern|boxed|live] [seconds]    what it shows at the end; fails if that is not as expected
 //   wcm-probe watch [seconds]                        a line each time that what it shows changes
+// Then, in any order: "share" to join in while another app has it open, and name=... for a different camera.
 #include <windows.h>
 #include <mfapi.h>
 #include <mferror.h>
@@ -53,6 +54,13 @@ int main(int argc, char** argv) {
     setvbuf(stdout, nullptr, _IONBF, 0);
     const std::string want = argc > 1 ? argv[1] : "";
     const int seconds = argc > 2 ? atoi(argv[2]) : 5;
+    bool share = false;
+    std::wstring wanted = WCM_CAMERA_NAME;
+    for (int i = 3; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "share") share = true;
+        if (arg.starts_with("name=")) wanted.assign(arg.begin() + 5, arg.end());
+    }
     OK(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
     OK(MFStartup(MF_VERSION));
     ComPtr<IMFAttributes> a;
@@ -65,10 +73,11 @@ int main(int argc, char** argv) {
         PWSTR name = nullptr; UINT32 n;
         list[i]->GetAllocatedString(MF_DEVSOURCE_ATTRIBUTE_FRIENDLY_NAME, &name, &n);
         if (want.empty()) std::printf("Camera: %ls\n", name ? name : L"?");
-        if (name && std::wstring(name).starts_with(WCM_CAMERA_NAME)) ours = list[i];
+        if (name && std::wstring(name).starts_with(wanted)) ours = list[i];
     }
-    if (!ours) { std::printf("WinCam Motion is not in the list\n"); return 1; }
+    if (!ours) { std::printf("That camera is not in the list\n"); return 1; }
     ComPtr<IMFMediaSource> source; ComPtr<IMFSourceReader> reader; ComPtr<IMFMediaType> type;
+    if (share) OK(ours->SetUINT32(MF_DEVSOURCE_ATTRIBUTE_FRAMESERVER_SHARE_MODE, 1));
     OK(ours->ActivateObject(IID_PPV_ARGS(&source)));
     OK(MFCreateSourceReaderFromMediaSource(source.Get(), nullptr, &reader));
     const DWORD video = DWORD(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
@@ -91,6 +100,7 @@ int main(int argc, char** argv) {
         b->Unlock();
         const std::string shown = Shows(last, w, h);
         if (shown != shows && want == "watch") std::printf("%5.1fs %s\n", (now - start) / 1000.0, shown.c_str());
+        if (shown != shows) { first = 0; pictures = 0; longest = 0; }  // the speed is for what it shows now
         shows = shown;
         if (!first) first = now; else { ++pictures; longest = std::max(longest, now - previous); }
         previous = now;

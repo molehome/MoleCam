@@ -24,7 +24,7 @@ public:
     virtual Status Next(Frame& frame, HANDLE interrupt) = 0;  // Live with a picture; Starting if interrupted
 };
 
-std::unique_ptr<PictureSource> MakeWebcam(const std::wstring& id);  // an empty id means the first real one
+std::unique_ptr<PictureSource> MakeWebcam(const std::wstring& id, bool share);  // an empty id means the first real one
 std::unique_ptr<PictureSource> MakePattern();
 
 }  // namespace wcm

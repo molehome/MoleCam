@@ -67,6 +67,7 @@ void Engine::Serve(PipeServer& pipe) {
     std::unique_ptr<PictureSource> source;  // closing it turns the webcam light off
     std::wstring open_id;
     Frame frame;
+    bool share = false;  // tried when another app has the webcam to itself
     const auto tell = [&](Status s) { status_ = s; return pipe.Send(s); };
 
     if (!tell(Status::Starting)) return;
@@ -83,10 +84,11 @@ void Engine::Serve(PipeServer& pipe) {
         if (!source) {
             if (!tell(Status::Starting)) return;
             open_id = wanted;
-            source = pattern_ ? MakePattern() : MakeWebcam(wanted);
+            source = pattern_ ? MakePattern() : MakeWebcam(wanted, share);
             const Status opened = source->Open();
             if (opened != Status::Live) {
                 source.reset();
+                share = opened == Status::CameraBusy && !share;
                 if (!tell(opened)) return;
                 WaitForSingleObject(changed_, 1000);
                 continue;
@@ -100,6 +102,8 @@ void Engine::Serve(PipeServer& pipe) {
             if (!pipe.Send(frame)) return;
         } else if (got != Status::Starting) {
             source.reset();
+            share = got == Status::CameraBusy && !share;
+            if (share) continue;  // at once: this is not a fault
             if (!tell(got)) return;
             WaitForSingleObject(changed_, 1000);
         }
