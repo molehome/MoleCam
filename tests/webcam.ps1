@@ -26,9 +26,9 @@ function App { Get-Process WinCamMotion -ErrorAction SilentlyContinue }
 # As an ordinary user would run it, without administrator rights.
 function Start-App {
     runas /trustlevel:0x20000 "`"$to\WinCamMotion.exe`" --quiet" | Out-Null
-    if (-not (Until 10 { [T.Win]::FindWindowW('WinCamMotionTray', $null) -ne 0 })) { throw 'The app did not start' }
+    if (-not (Until 10 { [T.Win]::FindWindowW('WinCamMotionTray', [NullString]::Value) -ne 0 })) { throw 'The app did not start' }
 }
-function Send($message, $a, $b) { [void][T.Win]::PostMessageW([T.Win]::FindWindowW('WinCamMotionTray', $null), $message, $a, $b) }
+function Send($message, $a, $b) { [void][T.Win]::PostMessageW([T.Win]::FindWindowW('WinCamMotionTray', [NullString]::Value), $message, $a, $b) }
 function Menu($id) { Send 0x111 $id 0 }                    # what clicking that item sends
 function Open-Menu { Send 0x8001 0 0x7B; Start-Sleep 2 }   # right-click on the icon
 function Close-Menu { Send 0x1F 0 0; Start-Sleep -Milliseconds 300 }
