@@ -3,6 +3,7 @@
 #include <mfapi.h>
 #include <mferror.h>
 #include <mfidl.h>
+#include <mmsystem.h>
 #include <propvarutil.h>
 #include <wrl/client.h>
 
@@ -23,13 +24,16 @@ static int failures = 0;
 #define OK(x) do { const HRESULT h_ = (x); if (FAILED(h_)) { std::printf("FAILED line %d: %s = 0x%08lX\n", __LINE__, #x, h_); std::fflush(stdout); _exit(1); } } while (0)
 
 struct Token : IUnknown {  // stands in for the one that Windows attaches to a request
+    static inline std::atomic<int> alive{0};
     std::atomic<ULONG> refs{1};
+    Token() { ++alive; }
+    virtual ~Token() { --alive; }
     STDMETHODIMP QueryInterface(REFIID iid, void** o) override {
         if (iid != __uuidof(IUnknown)) { *o = nullptr; return E_NOINTERFACE; }
         *o = this; AddRef(); return S_OK;
     }
     STDMETHODIMP_(ULONG) AddRef() override { return ++refs; }
-    STDMETHODIMP_(ULONG) Release() override { return --refs; }
+    STDMETHODIMP_(ULONG) Release() override { const ULONG left = --refs; if (!left) delete this; return left; }
 };
 
 struct Picture { std::vector<BYTE> bytes; LONGLONG time = 0; };
@@ -75,10 +79,11 @@ public:
     }
 
     Picture Next() {
-        Token token;
+        ComPtr<IUnknown> token;
+        token.Attach(new Token);
         Picture p;
         {
-            OK(stream->RequestSample(&token));
+            OK(stream->RequestSample(token.Get()));
             ComPtr<IMFSample> sample;
             while (!sample) {
                 ComPtr<IMFMediaEvent> e; MediaEventType type;
@@ -91,7 +96,7 @@ public:
             }
             ComPtr<IUnknown> back;
             OK(sample->GetUnknown(MFSampleExtension_Token, IID_PPV_ARGS(&back)));
-            CHECK(back.Get() == &token);
+            CHECK(back == token);
             OK(sample->GetSampleTime(&p.time));
             ComPtr<IMFMediaBuffer> b; ComPtr<IMF2DBuffer> plane; DWORD size;
             OK(sample->GetBufferByIndex(0, &b));
@@ -100,7 +105,6 @@ public:
             p.bytes.resize(size);
             OK(plane->ContiguousCopyTo(p.bytes.data(), size));
         }
-        CHECK(token.refs == 1);
         return p;
     }
 
@@ -136,6 +140,7 @@ int main(int argc, char** argv) {
     if (argc < 2) return 2;
     OK(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
     OK(MFStartup(MF_VERSION));
+    timeBeginPeriod(1);  // or a 33 ms wait takes 47
     HMODULE dll = LoadLibraryA(argv[1]);
     if (!dll) { std::printf("Could not load %s: %lu\n", argv[1], GetLastError()); return 1; }
     auto get = reinterpret_cast<HRESULT(STDAPICALLTYPE*)(REFCLSID, REFIID, void**)>(GetProcAddress(dll, "DllGetClassObject"));
@@ -168,7 +173,7 @@ int main(int argc, char** argv) {
             for (int i = 0; i < 60; ++i) p.Next();
             const double fps = 60000.0 / double(GetTickCount64() - start);
             std::printf("  %.1f pictures a second\n", fps);
-            CHECK(fps > 15 && fps < 40);
+            CHECK(fps > 25 && fps < 35);
             std::printf("Paused: a card, then live again\n");
             app.paused = true;  CHECK(p.Until(dark));
             app.paused = false; CHECK(p.Until(live));
@@ -199,6 +204,7 @@ int main(int argc, char** argv) {
         OK(activate->DetachObject());
     }
     CHECK(idle() == S_OK);  // nothing leaked
+    CHECK(Token::alive == 0);
     MFShutdown();
     std::printf(failures ? "%d checks failed\n" : "All camera tests passed\n", failures);
     return failures != 0;

@@ -4,6 +4,7 @@
 #include <mferror.h>
 #include <mfidl.h>
 #include <mfreadwrite.h>
+#include <mmsystem.h>
 #include <wrl/client.h>
 #include <wrl/implements.h>
 
@@ -255,6 +256,8 @@ private:
 
 class Pattern : public PictureSource {
 public:
+    Pattern() { timeBeginPeriod(1); }  // or a 33 ms wait takes 47
+    ~Pattern() override { timeEndPeriod(1); }
     Status Open() override { return Status::Live; }
     Status Next(Frame& frame, HANDLE interrupt) override {
         if (WaitForSingleObject(interrupt, 33) == WAIT_OBJECT_0) return Status::Starting;

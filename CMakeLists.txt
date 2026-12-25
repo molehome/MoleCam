@@ -19,7 +19,7 @@ target_link_libraries(image_test common)
 add_test(NAME image COMMAND image_test)
 
 if(WIN32)
-  set(MF mfplat mfuuid mf mfreadwrite mfsensorgroup propsys ole32 advapi32 user32 shell32)
+  set(MF mfplat mfuuid mf mfreadwrite mfsensorgroup propsys ole32 advapi32 user32 shell32 winmm)
 
   add_library(WinCamMotionSource SHARED source/dllmain.cpp source/camera.cpp source/feed.cpp source/exports.def)
   target_link_libraries(WinCamMotionSource PRIVATE common ${MF})

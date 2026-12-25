@@ -283,6 +283,7 @@ void Stream::Pump(ComPtr<IMFMediaEventQueue> queue, ComPtr<IMFVideoSampleAllocat
             std::lock_guard waiting(waiting_lock_);
             waiting_.pop_front();
         }
+        token.Reset();  // the sample carries it now, and its owner may be gone as soon as that is delivered
         queue->QueueEventParamUnk(MEMediaSample, GUID_NULL, S_OK, sample.Get());
     }
     MFShutdown();
