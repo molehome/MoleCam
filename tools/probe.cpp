@@ -96,7 +96,7 @@ int main(int argc, char** argv) {
         previous = now;
         const bool boxed = shown == "boxed"; UINT16 stamp;
         if ((boxed || shown == "pattern") && wcm::ReadStamp(last.data(), w, boxed ? w / 8 : 0, boxed ? w * 3 / 4 : w, h, stamp))
-            delays.push_back(UINT16(UINT16(now) - stamp));
+            delays.push_back(UINT16(wcm::StampNow() - stamp));
     }
     std::printf("%ux%u, %.1f pictures a second, longest gap %llu ms, showing: %s", w, h,
                 previous > first ? pictures * 1000.0 / double(previous - first) : 0, longest, shows.c_str());

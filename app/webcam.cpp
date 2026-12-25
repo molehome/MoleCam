@@ -122,9 +122,7 @@ public:
     Status Next(Frame& frame, HANDLE interrupt) override {
         for (;;) {
             if (!asked_) {
-                const HRESULT hr = reader_->ReadSample(kVideo, 0, nullptr, nullptr, nullptr, nullptr);
-                if (FAILED(hr)) return Failed(hr);
-                asked_ = true;
+                if (const HRESULT hr = Ask(); FAILED(hr)) return Failed(hr);
             }
             HANDLE either[] = {interrupt, inbox_->ready};
             const DWORD got = WaitForMultipleObjects(2, either, FALSE, 4000);
@@ -143,6 +141,8 @@ public:
                 const HRESULT size = ReadSize();
                 if (FAILED(size)) return Failed(size);
             }
+            // Ask for the next one before dealing with this one, so that the webcam is never kept waiting.
+            if (const HRESULT next = Ask(); FAILED(next)) return Failed(next);
             if (!sample) continue;  // a gap, not a picture
             if (Copy(sample.Get(), frame)) return Status::Live;
             Log(L"The webcam sent a picture of an unexpected size");
@@ -151,6 +151,12 @@ public:
     }
 
 private:
+    HRESULT Ask() {
+        const HRESULT hr = reader_->ReadSample(kVideo, 0, nullptr, nullptr, nullptr, nullptr);
+        asked_ = SUCCEEDED(hr);
+        return hr;
+    }
+
     static Status Failed(HRESULT hr) {
         Log(L"The webcam stopped: 0x%08lX", hr);
         return Explain(hr);
@@ -169,11 +175,14 @@ private:
     }
 
     HRESULT TryOpen() {
+        const auto began = GetTickCount64();
         ComPtr<IMFActivate> device;
         CameraInfo info;
         HRESULT hr = Pick(device, info);
+        const auto picked = GetTickCount64();
         if (FAILED(hr)) return hr;
         if (FAILED(hr = device->ActivateObject(IID_PPV_ARGS(&source_)))) return hr;
+        const auto activated = GetTickCount64();
         inbox_ = Microsoft::WRL::Make<Inbox>();
         ComPtr<IMFAttributes> how;
         if (FAILED(hr = MFCreateAttributes(&how, 4))) return hr;
@@ -185,7 +194,9 @@ private:
         reader_->SetStreamSelection(DWORD(MF_SOURCE_READER_ALL_STREAMS), FALSE);
         if (FAILED(hr = reader_->SetStreamSelection(kVideo, TRUE))) return hr;
         if (FAILED(hr = ChooseMode())) return hr;
-        Log(L"Using \"%ls\" at %ux%u", info.name.c_str(), width_, height_);
+        const auto now = GetTickCount64();
+        Log(L"Using \"%ls\" at %ux%u (ready in %llu ms: find %llu, open %llu, set up %llu)", info.name.c_str(), width_, height_,
+            now - began, picked - began, activated - picked, now - activated);
         return S_OK;
     }
 
@@ -221,6 +232,10 @@ private:
         if (FAILED(hr = MFCreateMediaType(&out))) return hr;
         out->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video);
         out->SetGUID(MF_MT_SUBTYPE, MFVideoFormat_NV12);
+        // Without the size and speed, Windows is free to swap to another of the webcam's modes, often the smallest.
+        UINT64 value = 0;
+        for (const GUID& key : {MF_MT_FRAME_SIZE, MF_MT_FRAME_RATE})
+            if (SUCCEEDED(native->GetUINT64(key, &value))) out->SetUINT64(key, value);
         if (FAILED(hr = reader_->SetCurrentMediaType(kVideo, nullptr, out.Get()))) return hr;
         return ReadSize();
     }

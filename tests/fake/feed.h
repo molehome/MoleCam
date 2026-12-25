@@ -38,13 +38,13 @@ public:
         do {
             next_ += std::chrono::microseconds(33333);
             const auto now = Clock::now();
-            if (next_ < now) next_ = now;
+            if (next_ < now - std::chrono::milliseconds(100)) next_ = now;  // too far behind to catch up
             Pause(next_ - now);
         } while (!woken_ && fake::Setting(L"Fault") == fake::Frozen);
         status = Status::Live;
         ++seen;
         auto frame = std::make_shared<Frame>(ready_[seen / 15 % 2]);
-        WriteStamp(frame->nv12.data(), w_, h_, uint16_t(GetTickCount64()));
+        WriteStamp(frame->nv12.data(), w_, h_, StampNow());
         return frame;
     }
 

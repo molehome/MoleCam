@@ -135,6 +135,7 @@ IFACEMETHODIMP Stream::RequestSample(IUnknown* token) {
         if (waiting_.size() >= kMostWaiting) return MF_E_NOTACCEPTING;
         waiting_.emplace_back(token);
     }
+    requested_.notify_one();
     return S_OK;
 }
 
@@ -229,7 +230,8 @@ HRESULT Stream::Begin(IMFMediaType* type) {
 
 // The pump never takes lock_, so it is safe to wait for it here while holding that.
 void Stream::Halt() {
-    halting_ = true;
+    { std::lock_guard waiting(waiting_lock_); halting_ = true; }
+    requested_.notify_all();
     feed_.Wake();
     if (pump_.joinable()) {
         pump_.join();
@@ -249,17 +251,19 @@ void Stream::Pump(ComPtr<IMFMediaEventQueue> queue, ComPtr<IMFVideoSampleAllocat
     Status shown = Status::Live;
     const auto began = GetTickCount64();
     while (!halting_) {
+        // The request comes first: a picture that lands just before one must still be sent, not skipped.
+        ComPtr<IUnknown> token;
+        {
+            std::unique_lock waiting(waiting_lock_);
+            requested_.wait(waiting, [this] { return halting_ || !waiting_.empty(); });
+            if (halting_) break;
+            token = waiting_.front();
+        }
         Status status;
         std::shared_ptr<const Frame> live = feed_.Wait(seen, 50, status);
         if (halting_) break;
-        ComPtr<IUnknown> token;
-        {
-            std::lock_guard waiting(waiting_lock_);
-            if (waiting_.empty()) continue;
-            token = waiting_.front();
-        }
         ComPtr<IMFSample> sample;
-        if (FAILED(allocator->AllocateSample(&sample))) continue;  // all in use; the request keeps its place
+        if (FAILED(allocator->AllocateSample(&sample))) { Sleep(2); continue; }  // all in use; the request keeps its place
         HRESULT hr;
         try {
             if (!live) {
@@ -272,7 +276,7 @@ void Stream::Pump(ComPtr<IMFMediaEventQueue> queue, ComPtr<IMFVideoSampleAllocat
         } catch (...) {
             hr = E_OUTOFMEMORY;
         }
-        if (FAILED(hr)) continue;
+        if (FAILED(hr)) { Sleep(2); continue; }
         sample->SetSampleTime(MFGetSystemTime());
         sample->SetSampleDuration(kDuration);
         if (token) sample->SetUnknown(MFSampleExtension_Token, token.Get());

@@ -19,7 +19,7 @@ function Until($seconds, [scriptblock]$test) {
     do { if (& $test) { return $true }; Start-Sleep -Milliseconds 100 } while ((Get-Date) -lt $end)
     return $false
 }
-function Set-Fake($name, $value) { New-Item $key -Force:(-not (Test-Path $key)) | Out-Null; Set-ItemProperty $key $name $value -Type DWord }
+function Set-Fake($name, $value) { if (-not (Test-Path $key)) { New-Item $key | Out-Null }; Set-ItemProperty $key $name $value -Type DWord }
 function Plug($name)   { & "$lab\fake_webcam.exe" add $name;    if ($LASTEXITCODE) { throw "Could not plug in $name" } }
 function Unplug($name) { & "$lab\fake_webcam.exe" remove $name; if ($LASTEXITCODE) { throw "Could not unplug $name" } }
 function App { Get-Process WinCamMotion -ErrorAction SilentlyContinue }
@@ -67,8 +67,9 @@ try {
         Set-Fake Shape $kind[0]; Plug 'Test Webcam A'
         $line = Look $kind[1] 6
         if ($kind[0] -eq 0) {
+            Check 'uses the 1080p mode, not the first one' (((Get-Content $log) -match 'Using "')[-1] -match '1920x1080')
             Check 'at least 28 pictures a second' ([double]($line -replace '.*, ([\d.]+) pictures.*', '$1') -ge 28)
-            Check 'typical delay under 100 ms' ($line -match 'delay (\d+) ms' -and [int]$Matches[1] -lt 100)
+            Check 'typical delay under 80 ms' ($line -match 'delay (\d+) ms' -and [int]$Matches[1] -lt 80)
         }
         Check 'webcam light goes off afterwards' (Until 5 { -not (Lit) })
         Unplug 'Test Webcam A'

@@ -16,6 +16,7 @@
 #include <wrl/module.h>
 
 #include <atomic>
+#include <condition_variable>
 #include <deque>
 #include <mutex>
 #include <thread>
@@ -82,6 +83,7 @@ private:
     std::thread pump_;
     std::atomic<bool> halting_{false};
     std::mutex waiting_lock_;
+    std::condition_variable requested_;
     std::deque<ComPtr<IUnknown>> waiting_;  // one entry for each picture asked for and not yet sent
 };
 
