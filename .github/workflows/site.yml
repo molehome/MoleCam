@@ -1,7 +1,7 @@
 name: Website
 on:
   push:
-    paths: ['site/**', 'update/key.h', 'tools/release/sign.ps1', '.github/workflows/site.yml']
+    paths: ['site/**', 'update/key.h', 'CMakeLists.txt', 'tools/release/sign.ps1', '.github/workflows/site.yml']
 permissions:
   contents: read
 jobs:

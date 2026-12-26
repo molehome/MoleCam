@@ -95,7 +95,21 @@ ol li p { margin-top: .5rem; }
 .command code { flex: 1; min-width: 0; font: 400 .95rem/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--night); color: var(--moon); padding: .8rem 1rem; border-radius: 6px; overflow-wrap: anywhere; }
 .command button { font: inherit; font-weight: 700; min-width: 6rem; border: 2px solid var(--ink); background: none; color: var(--ink); border-radius: 6px; cursor: pointer; }
 .command button:hover { background: #fff8; }
-.credit { padding-block: 1.5rem 5rem; }
+/* The morning paper */
+.gazette { background: #fbf4e2; color: #221c16; padding: clamp(1.25rem, 3vw, 2.75rem); box-shadow: 0 1px 0 #fff inset, .5rem .6rem 0 -.1rem #e6d9bd, 1.6rem 2rem 2.4rem -1.4rem #1d254a88; transform: rotate(-.5deg); }
+.masthead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 2rem; border-block: 3px double #221c16; padding-block: .7rem .8rem; }
+.masthead h2 { font-size: clamp(2.2rem, 1.4rem + 3.4vw, 4rem); line-height: 1; }
+.editions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(1.5rem, 4vw, 3.5rem); }
+.editions article { padding-block: 1.4rem; border-top: 1px solid #221c1655; }
+.editions article:first-child { grid-column: 1 / -1; border-top: 0; }
+.editions h3 { font: 400 1.45rem/1.15 Caprasimo, Georgia, serif; }
+.editions article:first-child h3 { font-size: clamp(1.7rem, 1.2rem + 2vw, 2.6rem); }
+.edition { margin-top: .4rem; font-weight: 700; }
+.editions ul { margin-top: .7rem; padding-left: 1.1rem; }
+.editions li + li { margin-top: .4rem; }
+.editions article:first-child ul { columns: 2 20rem; column-gap: clamp(1.5rem, 4vw, 3.5rem); }
+.editions li { break-inside: avoid; }
+.credit { padding-block: 5rem; }
 .credit p { max-width: 46rem; margin-top: .9rem; }
 .foot { background: var(--night); color: var(--moon); padding-block: 2.5rem 3rem; font-size: 1rem; }
 .foot .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem clamp(1.5rem, 5vw, 5rem); }
@@ -108,7 +122,7 @@ ol li p { margin-top: .5rem; }
 }
 @media (max-width: 52rem) {
   .signs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .private, .know ul, .foot .wrap { grid-template-columns: minmax(0, 1fr); }
+  .private, .know ul, .foot .wrap, .editions { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 40rem) {
   .cabinet { grid-template-columns: minmax(0, 1fr); padding: .7rem; gap: .7rem; }

@@ -9,6 +9,13 @@ const BEFORE = { '0.5.1': {
   signature: '0a0c757bfb905cdac81a7627444745df6aa502980ef8bfb52e736adf97b91713a39c7a9105121bae3642987515e62ea2b57aa79f66b9425b0bed2a133a04f6b4',
 } };
 
+// Whether a part of the page marked data-from or data-until belongs with this version. So the news of a release can be written along with
+// it, and appears by itself when the release does.
+export function belongs(version, from, until) {
+  const order = (a, b) => { const [x, y] = [a, b].map(v => v.split('.').map(Number)); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]; };
+  return (!from || order(version, from) >= 0) && (!until || order(version, until) < 0);
+}
+
 const bytes = hex => Uint8Array.from(hex.match(/../g) ?? [], pair => parseInt(pair, 16));
 
 // The version, size and SHA-256 that were signed for this version, or null if anything at all is wrong.

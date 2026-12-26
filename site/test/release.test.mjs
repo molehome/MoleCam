@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { KEY, newest, verify } from '../src/release.mjs';
+import { belongs, KEY, newest, verify } from '../src/release.mjs';
 
 const R = 'https://github.com/molehome/MoleCam/releases';
 const make = async () => {
@@ -68,4 +68,23 @@ test('no answer is not an answer', async () => {
   const text = says('1.2.3');
   assert.equal(await look(github('v1.2.3', 503, await ours.sign(text))), null);
   assert.equal(await look(github('v1.2.3', text, 429)), null);
+});
+
+test('the page has the news of the version about to be released', () => {
+  const here = name => readFileSync(new URL(`../../${name}`, import.meta.url), 'utf8');
+  const version = here('CMakeLists.txt').match(/project\(MoleCam VERSION (\d+\.\d+\.\d+)/)[1];
+  const page = here('site/public/index.html'), paper = page.slice(page.indexOf('class="editions"'));
+  const first = paper.match(/<article data-from="([^"]+)">[\s\S]*?<p class="edition">Version (\d+\.\d+\.\d+)/);
+  assert.equal(first?.[1], version, `Write what is new in ${version} at the top of "What's new", in site/public/index.html`);
+  assert.equal(first[2], version);
+  for (const [, v] of page.matchAll(/data-(?:from|until)="([^"]*)"/g)) assert.match(v, /^\d+\.\d+\.\d+$/);
+});
+
+test('news appears with its release, and not before', () => {
+  assert.equal(belongs('0.5.2', '0.5.3', null), false);
+  assert.equal(belongs('0.5.3', '0.5.3', null), true);
+  assert.equal(belongs('0.10.0', '0.9.9', null), true);
+  assert.equal(belongs('0.5.2', null, '0.5.3'), true);
+  assert.equal(belongs('0.5.3', null, '0.5.3'), false);
+  assert.equal(belongs('1.0.0', null, null), true);
 });

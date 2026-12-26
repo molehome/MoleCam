@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MoleCam: a camera that answers to your hands</title>
-<meta name="description" content="A free, open-source camera for video calls on Windows 11 on ARM. It blurs your room, and two fingers to your temple make you vanish. Everything runs on your computer.">
+<meta name="description" content="A free, open-source camera for video calls on Windows 11. It blurs your room, and two fingers to your temple make you vanish. Everything runs on your computer.">
 <link rel="canonical" href="https://molecam.fyi/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://molecam.fyi/">
 <meta property="og:title" content="MoleCam: a camera that answers to your hands">
-<meta property="og:description" content="Two fingers to your temple, and you’re gone. A free camera for video calls on Windows 11 on ARM.">
+<meta property="og:description" content="Two fingers to your temple, and you’re gone. A free camera for video calls on Windows 11.">
 <meta property="og:image" content="https://molecam.fyi/img/share.jpg">
 <meta property="og:image:alt" content="A mole at night on its molehill beside an old television, under the words Gone Underground, back shortly">
 <meta name="twitter:card" content="summary_large_image">
@@ -26,7 +26,7 @@
 <div class="night">
   <header class="top wrap">
     <a class="mark" href="/"><img src="/icon.svg" alt="" width="34" height="34">MoleCam</a>
-    <nav aria-label="Main"><a href="#private">Privacy</a><a href="#install">Install</a><a href="https://github.com/molehome/MoleCam">Source code</a></nav>
+    <nav aria-label="Main"><a href="#private">Privacy</a><a href="#install">Install</a><a href="#new">What’s new</a><a href="https://github.com/molehome/MoleCam">Source code</a></nav>
   </header>
 
   <main id="main">
@@ -36,8 +36,10 @@
       <p>MoleCam is a free camera for video calls. It sits between your webcam and Teams, Meet or Zoom, blurs your room, and answers to your hands.</p>
       <p class="stop" data-warning hidden><strong>Don’t download MoleCam just now.</strong> The newest release isn’t signed as it should be, so we can’t tell whether it’s ours. If you’ve just downloaded it, don’t run it. Come back later.</p>
       <p class="get" data-get><a class="button" data-download href="https://github.com/molehome/MoleCam/releases/latest">Download MoleCam</a></p>
-      <p class="needs"><span data-version>For</span> Windows 11 on <strong>ARM</strong> only. <a href="#which">Is that my computer?</a></p>
-      <p class="wrong-pc" id="wrong-pc" hidden>This computer doesn’t look like Windows on ARM, so MoleCam won’t install on it.</p>
+      <p class="needs" data-until="0.5.3"><span data-version>For</span> Windows 11 on <strong>ARM</strong> only. <a href="#which">Is that my computer?</a></p>
+      <p class="needs" data-from="0.5.3"><span data-version>For</span> Windows 11, on ARM, Intel or AMD. <a href="#new">What’s new?</a></p>
+      <p class="wrong-pc" id="wrong-pc" data-only="arm" data-until="0.5.3" hidden>This computer doesn’t look like Windows on ARM, so MoleCam won’t install on it.</p>
+      <p class="wrong-pc" id="wrong-pc" data-from="0.5.3" hidden>This doesn’t look like a Windows computer, so MoleCam won’t install on it.</p>
     </div>
 
     <div class="tv">
@@ -107,14 +109,15 @@
 <div class="morning">
   <section class="wrap install" id="install">
     <h2>Install it</h2>
-    <p id="which">You need Windows 11 on an ARM processor, such as a Snapdragon laptop, and administrator rights. To check, open <strong>Settings &gt; System &gt; About</strong> and look for “ARM-based processor” beside <strong>System type</strong>. It won’t run on Intel or AMD computers.</p>
+    <p id="which" data-until="0.5.3">You need Windows 11 on an ARM processor, such as a Snapdragon laptop, and administrator rights. To check, open <strong>Settings &gt; System &gt; About</strong> and look for “ARM-based processor” beside <strong>System type</strong>. It won’t run on Intel or AMD computers.</p>
+    <p id="which" data-from="0.5.3">You need Windows 11 and administrator rights. The same setup program is for every computer, whether its processor is ARM, such as a Snapdragon, or from Intel or AMD. The Intel and AMD version is new, so <a href="https://github.com/molehome/MoleCam/issues">tell us</a> if something’s wrong.</p>
     <ol>
       <li>
         <h3>Download the setup program</h3>
         <p class="stop" data-warning hidden><strong>Don’t download MoleCam just now.</strong> The newest release isn’t signed as it should be, so we can’t tell whether it’s ours. If you’ve just downloaded it, don’t run it. Come back later.</p>
         <p data-get><a class="button" data-download href="https://github.com/molehome/MoleCam/releases/latest">Download MoleCam</a></p>
         <p class="small" data-get data-file>The file is MoleCam-setup.exe, on the newest release’s page on GitHub.</p>
-        <p class="small"><a href="https://github.com/molehome/MoleCam/blob/main/CODE_SIGNING.md">Code signing policy</a>: we plan to have MoleCam signed for free by the <a href="https://signpath.org">SignPath Foundation</a>, which hasn’t accepted it yet.</p>
+        <p class="small"><a href="https://github.com/molehome/MoleCam/blob/main/CODE_SIGNING.md">Code signing policy</a>: we’ve applied to have MoleCam signed for free by the <a href="https://signpath.org">SignPath Foundation</a>, which hasn’t accepted it yet.</p>
       </li>
       <li data-check>
         <h3>Check it’s the real one</h3>
@@ -139,9 +142,44 @@
     <p class="small">To remove it, use <strong>Settings &gt; Apps &gt; Installed apps</strong>. The <a href="https://github.com/molehome/MoleCam#readme">full instructions</a> cover every setting, shortcut and problem we know of.</p>
   </section>
 
+  <section class="wrap" id="new" aria-labelledby="new-title">
+    <div class="gazette">
+      <div class="masthead"><h2 id="new-title">What’s new</h2><p>News from under the lawn, with every release</p></div>
+      <div class="editions">
+        <article data-from="0.5.3">
+          <h3>Now for Intel and AMD too</h3>
+          <p class="edition">Version 0.5.3</p>
+          <ul>
+            <li>MoleCam runs on Windows 11 computers with Intel and AMD processors, as well as ARM.</li>
+            <li>Hide with the shortcut, Ctrl+Alt+Shift+V, and no gesture can bring you back by accident.</li>
+            <li>If another app has taken that shortcut, MoleCam warns you, and it works even if the effects can’t start.</li>
+            <li>Other programs can no longer read the picture on its way from MoleCam to your call.</li>
+            <li>The things you do, such as vanish and pause, are in the menu by the clock. The things you set are in Settings.</li>
+            <li>“Look now” always tells you what it found.</li>
+          </ul>
+        </article>
+        <article data-from="0.5.2">
+          <h3>A window for the settings</h3>
+          <p class="edition">Version 0.5.2, 26 December 2026</p>
+          <ul>
+            <li>Settings have a window of their own. Move it to another screen, and leave it open if you like.</li>
+            <li>Calls open in plain black while your webcam wakes up.</li>
+          </ul>
+        </article>
+        <article>
+          <h3>Out of the ground</h3>
+          <p class="edition">Version 0.5.1, 26 December 2026</p>
+          <ul>
+            <li>The first public release: blur, four gestures, the mole and the empty room.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
   <section class="wrap credit">
     <h2>The idea came from Slipring</h2>
-    <p>Ahsan Ayaz shared <a href="https://github.com/AhsanAyaz/slipring">Slipring</a> on Reddit: touch two fingers to your forehead and vanish from the call. It runs on Linux with an NVIDIA card. MoleCam was written separately for Windows on ARM and uses none of its code. If you’re on Linux, try the original.</p>
+    <p>Ahsan Ayaz shared <a href="https://github.com/AhsanAyaz/slipring">Slipring</a> on Reddit: touch two fingers to your forehead and vanish from the call. It runs on Linux with an NVIDIA card. MoleCam was written separately for Windows and uses none of its code. If you’re on Linux, try the original.</p>
   </section>
 </div>
 
