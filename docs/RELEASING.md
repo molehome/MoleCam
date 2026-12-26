@@ -1,7 +1,10 @@
 # Releasing
 
-MoleCam looks at the newest release here and offers to install it. It believes a release only if it is signed with a key that
-**molehome alone holds**. GitHub, or someone who got into the GitHub account, cannot make MoleCam install anything without it.
+MoleCam looks at the newest release here and offers to install it. It believes a release only if it is signed with
+molehome's key, so replacing the files of a release is not enough to get something installed.
+
+**The key is only as safe as the GitHub account.** It is kept as a secret in this repository's `release` environment, so someone who took
+over the account, or GitHub itself, could sign an update. Two-factor sign-in and the approval below are what stand in the way.
 
 ## Once: make the key
 1. On your own computer, run `tools/release/new_key.ps1` in PowerShell. It puts the private half on the clipboard and prints the public

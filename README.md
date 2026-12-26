@@ -109,7 +109,8 @@ installed until you say so and Windows has asked for permission, and never while
 | CAMERA ACCESS IS BLOCKED | Turn on camera access, and access for desktop apps, in Settings > Privacy & security > Camera |
 | The wrong camera | Pick another under **Webcam** in the tray menu |
 | Blur you cannot turn off, or gestures that rarely work | Turn off background blur in your webcam's own settings, such as Logitech's app for a Brio. It blurs your hands before MoleCam sees them |
-| A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. **Gestures > Show what it sees** gives the live measurements against what is needed. The menu and shortcuts always work |
+| A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. **Gestures > Show what it sees** gives the live measurements against what is needed. The menu and shortcuts do not need your hands to be seen |
+| A shortcut does nothing | Another app may already use those keys: the log says so. If the effects could not start, the menu's **Do it now** is grey and vanishing is not available. Try the shortcut before a call that matters, and use **Pause video** if in doubt |
 
 The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events, timings and your webcam's name, never pictures.
 With **Show what it sees** on, it also holds measurements of your hands.

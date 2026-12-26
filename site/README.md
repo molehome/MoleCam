@@ -19,4 +19,6 @@ The website: one page that shows what MoleCam does, and where to download it. It
 - **Trying it:** `npx wrangler dev` in this folder.
 - **Analytics:** Cloudflare Web Analytics, by the script in `index.html`. The footer says what it counts: keep the two in step. Cloudflare's Bot Fight Mode adds a script of its own, which is what the
   nonce in the page's security policy is for.
+- **No request logs.** Workers Logs is off in `wrangler.jsonc`, because it keeps each visitor's internet address, browser and rough location.
+  To look into a fault, use `npx wrangler tail`, which shows requests live and keeps nothing.
 - The domain sends and receives no mail.

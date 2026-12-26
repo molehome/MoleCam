@@ -30,7 +30,7 @@ Everyone with one of these roles must use two-factor sign-in for GitHub and Sign
 This program will not transfer any information to other networked systems, except to look for updates. Once a day, and when you ask, a
 separate program, `MoleCamUpdate.exe`, downloads a small file from this repository's releases on GitHub. If you accept an update, it
 downloads that too. GitHub sees your internet address, as with any download, and that the request came from MoleCam. Nothing else is
-sent. To turn the daily look off, use **Updates > Look for updates once a day** in the tray menu.
+sent. GitHub counts these downloads, and molehome uses the total to estimate how many copies are in use. To turn the daily look off, use **Updates > Look for updates once a day** in the tray menu.
 
 The app itself, which sees your camera, has no network code, and the installer adds a firewall rule that blocks it. Your pictures are never saved. The log holds events, timings and
 the name of your webcam, and hand measurements if you ask for them, and stays on your computer.
