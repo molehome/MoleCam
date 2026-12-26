@@ -36,10 +36,11 @@ To update, run a newer setup over the top. Your settings stay.
 Close your calls, then **Settings > Apps > Installed apps > MoleCam > Uninstall**. That removes the app, the camera, the Start menu
 entry, the firewall rule, your settings and the log. Your real webcam is not affected.
 
-If you sign in as one person and type another person's administrator password to remove it, do this first, as yourself. Windows keeps
-the camera and settings for each person, and the uninstaller would look in the wrong place:
+If you sign in as one person and type another person's administrator password to remove it, first choose **Exit** in the tray menu and
+run this in PowerShell as yourself. Windows keeps the camera and settings for each person, and the uninstaller would look in the wrong
+place:
 
-    & "$env:ProgramFiles\MoleCam\MoleCam.exe" --unregister
+    Start-Process "$env:ProgramFiles\MoleCam\MoleCam.exe" --unregister -Wait
     Remove-Item HKCU:\Software\MoleCam, $env:LOCALAPPDATA\MoleCam -Recurse
     Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run MoleCam -ErrorAction SilentlyContinue
 

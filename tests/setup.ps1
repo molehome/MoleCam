@@ -5,7 +5,11 @@ function Invoke-Setup([string]$File) {
     $log = Join-Path $env:TEMP 'molecam-setup.log'
     $p = Start-Process $File '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
     if ($p.ExitCode) { Get-Content $log -Tail 40 -ErrorAction SilentlyContinue | Out-Host; throw "$(Split-Path $File -Leaf) returned $($p.ExitCode)" }
+    $probe = Join-Path $env:ProgramFiles 'MoleCam\molecam-probe.exe'
+    if (Test-Path $probe) { Copy-Item $probe $viewer -Force }
 }
+$viewer = Join-Path $env:TEMP 'molecam-viewer.exe'   # a copy, to look for the camera with once the program is gone
+
 # From the entry that Settings > Apps shows
 function Uninstall-MoleCam { Invoke-Setup (Get-ItemProperty $entry).UninstallString.Trim('"') }
 
@@ -23,5 +27,5 @@ function Get-Leftovers {
     if (Get-Process MoleCam -ErrorAction SilentlyContinue) { 'the running app' }
     if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').MoleCam) { 'starting with Windows' }
     if (Get-NetFirewallRule -DisplayName 'MoleCam: no network' -ErrorAction SilentlyContinue) { 'the firewall rule' }
-    if (Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object FriendlyName -Like 'MoleCam*') { 'the camera in Windows'' list' }
+    if ((& $viewer '' 1) -match '^Camera: MoleCam') { 'the camera in Windows'' list' }   # as a call app would find it
 }
