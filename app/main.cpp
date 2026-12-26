@@ -38,7 +38,7 @@ std::wstring looked;                       // what came of it, for the settings 
 
 struct Shortcut { UINT command; wchar_t key; int text; const wchar_t* says; bool ours; };
 Shortcut shortcuts[] = {
-    {kVanish, L'V', IDC_KEY_VANISH, L"Ctrl+Alt+Shift+V, always to black", false},
+    {kVanish, L'V', IDC_KEY_VANISH, L"Ctrl+Alt+Shift+V", false},
     {kFreeze, L'F', IDC_KEY_FREEZE, L"Ctrl+Alt+Shift+F", false},
     {kReset, L'N', IDC_KEY_RESET, L"Ctrl+Alt+Shift+N", false},
 };
@@ -120,7 +120,7 @@ void UpdateLabel() {
     if (!engine.Watched()) call_began = 0;
     else if (!call_began) call_began = GetTickCount64();
     const bool warn = call_began && !shortcuts[0].ours && GetTickCount64() - call_began < 10'000;
-    static const wchar_t kWarning[] = L"CTRL+ALT+SHIFT+V WILL NOT HIDE YOU  \x00B7  another app uses it  \x00B7  use the button in Settings";
+    static const wchar_t kWarning[] = L"CTRL+ALT+SHIFT+V WILL NOT HIDE YOU  \x00B7  another app uses it  \x00B7  use the tray menu";
     Motion* m = engine.Effects();
     if (!m) {
         const bool black = engine.Watched() && !engine.Paused() && engine.Black();
@@ -199,7 +199,7 @@ void TakeShortcuts(HWND window) {
         if (!s.ours && first) Log(L"Another app already uses the shortcut Ctrl+Alt+Shift+%c", s.key);
     }
     if (first && !shortcuts[0].ours)
-        Tell(window, L"The vanish shortcut will not work", L"Another app uses Ctrl+Alt+Shift+V. Until you close it, vanish with the button in Settings.");
+        Tell(window, L"The vanish shortcut will not work", L"Another app uses Ctrl+Alt+Shift+V. Until you close it, vanish from the tray menu.");
     first = false;
 }
 
@@ -257,6 +257,21 @@ void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
 
 void ShowMenu(HWND window, POINT at) {
     HMENU menu = CreatePopupMenu();
+    Motion* m = engine.Effects();
+    const Report r = m ? m->Now() : Report{};
+    const auto keys = [](UINT command) -> std::wstring {
+        for (const Shortcut& s : shortcuts) if (s.command == command && s.ours) return std::wstring(L"\t") + s.says;
+        return {};
+    };
+    const UINT needs_effects = m ? 0 : MF_GRAYED;
+    AppendMenuW(menu, MF_STRING, kVanish, ((r.vanished || engine.Black() ? L"Come &back" : L"&Vanish") + keys(kVanish)).c_str());
+    AppendMenuW(menu, MF_STRING | needs_effects, kFreeze, ((r.frozen ? L"Un&freeze" : L"&Freeze") + keys(kFreeze)).c_str());
+    AppendMenuW(menu, MF_STRING | needs_effects, kConfetti, L"Confe&tti");
+    AppendMenuW(menu, MF_STRING | needs_effects, kHearts, L"&Hearts");
+    AppendMenuW(menu, MF_STRING | needs_effects, kReset, (L"Back to &normal" + keys(kReset)).c_str());
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING | (engine.Paused() ? MF_CHECKED : 0), kPause, L"&Pause video");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kOpenSettings, L"&Settings");
     AppendMenuW(menu, MF_STRING, kExit, L"&Close MoleCam");
     SetForegroundWindow(window);  // otherwise clicking elsewhere does not close the menu
@@ -298,22 +313,17 @@ void RefreshSettings() {
         EnableWindow(control, on);
     };
     Settings s = engine.Chosen();
-    Motion* m = engine.Effects();
-    const bool effects = m != nullptr;
-    const Report r = effects ? m->Now() : Report{};
+    const bool effects = engine.Effects() != nullptr;
     say(IDC_STATUS, Describe());
     for (const Choice& c : kChoices)
         if (c.command != kCard && c.command != kRoom) tick(int(c.command), c.of(s));
     tick(kRoom, s.room);
     tick(kCard, s.card && !s.room);
     tick(kBlack, !s.card && !s.room);
-    tick(kPause, engine.Paused());
     tick(kStartup, !ReadSetting(kRun, L"MoleCam").empty());
     tick(kLookDaily, look_daily);
-    for (int id : {kGestures, kBlack, kCard, kRoom, kZap, kFreeze, kReset, kConfetti, kHearts}) allow(id, effects);
+    for (int id : {kGestures, kBlack, kCard, kRoom, kZap}) allow(id, effects);
     for (int id : {kAllowVanish, kAllowZoom, kAllowConfetti, kAllowHearts, kExplain}) allow(id, effects && s.gestures);
-    say(kVanish, r.vanished || engine.Black() ? L"Come bac&k" : L"&Vanish");
-    say(kFreeze, r.frozen ? L"Un&freeze" : L"&Freeze");
 
     const std::wstring version = Updates::Found();
     const bool newer = !version.empty(), busy = updates.Busy(), wait = newer && engine.Watched();
@@ -322,7 +332,7 @@ void RefreshSettings() {
         busy && asked == Updates::kCheck ? std::wstring(L"Looking\x2026") :
         !looked.empty() ? looked :
         newer ? version + (wait ? L" is ready after your call" : L" is available") : std::wstring()));
-    for (const Shortcut& k : shortcuts) say(k.text, k.ours ? k.says : L"Shortcut used by another app");
+    for (const Shortcut& k : shortcuts) say(k.text, k.ours ? k.says : L"Used by another app");
     allow(kLookNow, !busy);
     allow(kInstallUpdate, !busy && !wait);
     if ((GetWindowLongW(GetDlgItem(dialog, kInstallUpdate), GWL_STYLE) & WS_VISIBLE ? true : false) != newer) {

@@ -217,7 +217,7 @@ int main(int argc, char** argv) {
         motion.Pretend(temple);     CHECK(run(2) && !motion.Now().empty);   // gone with the shortcut: a gesture does nothing
         motion.Leave();
         motion.Pretend(temple);     CHECK(run(2));                          // nor in the next call
-        motion.ToggleVanish();      CHECK(!run(2));                         // the button in Settings does
+        motion.ToggleVanish();      CHECK(!run(2));                         // the tray menu does
         if (room) {
             run(90);
             motion.Pretend(temple); CHECK(run(2) && motion.Now().empty);

@@ -152,7 +152,7 @@ void Motion::Act(const Read& r, double now) {
     switch (r.fired) {
         case Gesture::Vanish:
             if (vanished_ && firmly_) {
-                report_.note = "You used the shortcut to hide, so only it or Settings can bring you back.";
+                report_.note = "You used the shortcut to hide, so only it or the tray menu can bring you back.";
                 ++report_.note_id;
             } else {
                 want_vanish_ = true;

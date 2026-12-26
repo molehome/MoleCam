@@ -154,7 +154,7 @@ try {
     Start-Sleep 2; $at = [T.Win+Rect]::new(); [void][T.Win]::GetWindowRect($window, [ref]$at)
     Check 'it stays where it is put' ($at.L -eq 40 -and $at.T -eq 30)
     Click 122; Check 'Look now says what came of it'  (Until 40 { (Says 201) -match 'newest version|is available|ready after|Could not check' }); Write-Host "         $((Says 201) -replace '\s+', ' ')"
-    Click 100; Expect 'card: VIDEO PAUSED' 3; Click 100; Expect 'pattern' 5
+    Menu 100; Expect 'card: VIDEO PAUSED' 3; Menu 100; Expect 'pattern' 5
     Click 2; Check 'Close closes it' (Until 3 { (Dialog) -eq 0 }); Start-Sleep 1; Check 'and leaves MoleCam running' ([bool](App)); Expect 'pattern' 1
     Menu 123; [void](Until 3 { (Dialog) -ne 0 })
 

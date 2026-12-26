@@ -59,7 +59,7 @@ add_test(NAME gestures COMMAND gesture_test)
 add_test(NAME motion COMMAND motion_test ${CMAKE_SOURCE_DIR}/models ${CMAKE_SOURCE_DIR}/tests/pictures)
 
 if(WIN32)
-  set(MF mfplat mfuuid mf mfreadwrite mfsensorgroup propsys ole32 advapi32 user32 gdi32 shell32 winmm)
+  set(MF mfplat mfuuid mf mfreadwrite mfsensorgroup propsys ole32 advapi32 user32 gdi32 shell32 winmm runtimeobject)
 
   add_library(MoleCamSource SHARED source/dllmain.cpp source/camera.cpp source/feed.cpp source/exports.def)
   target_include_directories(MoleCamSource PRIVATE source)
