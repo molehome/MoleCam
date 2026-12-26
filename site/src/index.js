@@ -1,5 +1,5 @@
 // molecam.fyi: serves public/, and puts the newest release's version and SHA-256 on the page once its signature has been checked.
-import { newest } from './release.mjs';
+import { belongs, newest } from './release.mjs';
 
 const RELEASES = 'https://github.com/molehome/MoleCam/releases';
 const FRESH = 5 * 60, KEEP = 7 * 24 * 3600;  // seconds: when to look again, and how long to rely on an old answer
@@ -23,7 +23,12 @@ async function release(ctx) {
 
 const text = value => ({ element: e => { e.setInnerContent(value); } });
 const show = { element: e => { e.removeAttribute('hidden'); } }, remove = { element: e => { e.remove(); } };
+const RELEASED = '0.5.2';  // to go by if GitHub does not answer: at least this has been released
 function fill(page, r) {
+  const version = r?.version || RELEASED;
+  page = new HTMLRewriter().on('[data-from], [data-until]', { element: e => {
+    if (!belongs(version, e.getAttribute('data-from'), e.getAttribute('data-until'))) e.remove();
+  } }).transform(page);
   if (!r) return page;  // the page then sends people to GitHub, and tells them to wait for the check
   if (r.state !== 'good') return new HTMLRewriter().on('[data-warning]', show).on('[data-get]', remove).on('[data-check]', remove).transform(page);
   const file = `${RELEASES}/download/v${r.version}/MoleCam-setup.exe`;
