@@ -52,8 +52,8 @@ void Room::Start(uint32_t w, uint32_t h) {
 
 // The light changes, and the webcam makes its own adjustments. What can be seen of the room shows by how much, and that is
 // carried smoothly into what cannot.
-void Room::FindLight(const Pyramid& small, const Plane& cover) {
-    const auto &l = small.At(3), &c = small.At(2);
+void Room::FindLight(const Pyramid& shrunk, const Plane& cover) {
+    const auto &l = shrunk.At(3), &c = shrunk.At(2);
     const uint32_t w = blue_.w, h = blue_.h;
     Plane weight;
     for (Plane* p : {&light_, &light_u_, &light_v_, &weight}) p->Size(w, h);
@@ -89,8 +89,8 @@ void Room::FindLight(const Pyramid& small, const Plane& cover) {
     }
 }
 
-float Room::Off(const Pyramid& small, uint32_t x, uint32_t y) const {
-    const auto& l = small.At(2);
+float Room::Off(const Pyramid& shrunk, uint32_t x, uint32_t y) const {
+    const auto& l = shrunk.At(2);
     const uint32_t ex = std::min(x / 2, blue_.w - 1), ey = std::min(y / 2, blue_.h - 1);
     const uint8_t* uv = l.uv + (size_t{ey} * l.cw + ex) * 2;
     const float a = std::abs(l.y[size_t{y} * l.w + x] - luma_(x, y) - light_(ex, ey));
@@ -121,9 +121,9 @@ void Room::Write(const Frame& frame, uint32_t x, uint32_t y) {
     known_[size_t{y} * w + x] = 1;
 }
 
-void Room::Learn(const Frame& frame, const Pyramid& small, const Plane& person) {
+void Room::Learn(const Frame& frame, const Pyramid& shrunk, const Plane& person) {
     if (broken_) return;
-    const auto& l = small.At(2);
+    const auto& l = shrunk.At(2);
     if (person.w != l.w || person.h != l.h) return;
     if (now_.width != frame.width || now_.height != frame.height || known_.empty()) Start(frame.width, frame.height);
     Take();
@@ -133,7 +133,7 @@ void Room::Learn(const Frame& frame, const Pyramid& small, const Plane& person) 
     Plane cover = person;
     for (float& v : cover.at) v = v > 0 ? 1.0f : 0.0f;
     Grow(cover, std::max(2, int(h / 20)));
-    FindLight(small, cover);
+    FindLight(shrunk, cover);
 
     const bool first = last_.size() != n;
     if (first) last_.assign(l.y, l.y + n);
@@ -148,7 +148,7 @@ void Room::Learn(const Frame& frame, const Pyramid& small, const Plane& person) 
             still_[i] = same ? uint8_t(std::min(still_[i] + 1, 250)) : 0;
             age_[i] = uint8_t(std::min(age_[i] + 1, 250));
             if (known_[i]) {
-                const bool off = Off(small, x, y) > 22;
+                const bool off = Off(shrunk, x, y) > 22;
                 ++seen; wrong += off;
                 if (off && still_[i] >= 14) changed.emplace_back(x, y);  // something was moved
             } else if (still_[i] >= (was_[i] ? 9 : 4) || (!was_[i] && age_[i] >= 20)) {
@@ -182,9 +182,9 @@ void Room::Paint() {
     Job& j = *job_;
     j.picture.resize(size_t{kPaintW} * kPaintH * 3);
     j.hole.resize(size_t{kPaintW} * kPaintH);
-    Pyramid small;
-    small.Build(now_);
-    const auto& p = small.At(now_.width > 1024 ? 1 : 0);
+    Pyramid shrunk;
+    shrunk.Build(now_);
+    const auto& p = shrunk.At(now_.width > 1024 ? 1 : 0);
     const size_t n = j.hole.size();
     for (uint32_t y = 0; y < kPaintH; ++y)
         for (uint32_t x = 0; x < kPaintW; ++x) {
@@ -246,17 +246,17 @@ void Room::Take() {
             uv[0] = Chroma(uv[0] + (at(c[1], x + 1.0f, y + 1.0f) - uv[0]) * k);
             uv[1] = Chroma(uv[1] + (at(c[2], x + 1.0f, y + 1.0f) - uv[1]) * k);
         }
-    Pyramid small;
-    small.Build(now_);
-    const auto& l = small.At(2);
+    Pyramid shrunk;
+    shrunk.Build(now_);
+    const auto& l = shrunk.At(2);
     for (size_t i = 0; i < luma_.at.size(); ++i) luma_.at[i] = l.y[i];
     for (uint32_t y = 0; y < blue_.h; ++y)
         for (uint32_t x = 0; x < blue_.w; ++x) { const uint8_t* uv = l.uv + (size_t{y} * l.cw + x) * 2; blue_(x, y) = uv[0]; red_(x, y) = uv[1]; }
     ready_ = true;
 }
 
-bool Room::Empty(const Frame& frame, const Pyramid& small, const Plane& person, Crew& crew, Frame& out) {
-    const auto& l = small.At(2);
+bool Room::Empty(const Frame& frame, const Pyramid& shrunk, const Plane& person, Crew& crew, Frame& out) {
+    const auto& l = shrunk.At(2);
     const uint32_t W = frame.width, H = frame.height, w = l.w, h = l.h;
     if (!Ready(W, H) || person.w != w || person.h != h) return false;
     const size_t n = size_t{w} * h;
@@ -277,14 +277,14 @@ bool Room::Empty(const Frame& frame, const Pyramid& small, const Plane& person, 
         for (uint32_t y = 0; y < h; ++y)
             for (uint32_t x = 0; x < w; ++x) {
                 const size_t i = size_t{y} * w + x;
-                odd.at[i] = cover.at[i] > 0 ? 0 : std::min(Off(small, x, y), 60.0f);
+                odd.at[i] = cover.at[i] > 0 ? 0 : std::min(Off(shrunk, x, y), 60.0f);
                 if (cover.at[i] <= 0) { ++seen; wrong += odd.at[i] > 26; }
             }
         return seen < n / 20 ? 1.0f : float(wrong) / float(seen);
     };
-    if (!before) FindLight(small, cover);
+    if (!before) FindLight(shrunk, cover);
     float bad = compare();
-    if (bad > 0.15f && before) { FindLight(small, cover); bad = compare(); }
+    if (bad > 0.15f && before) { FindLight(shrunk, cover); bad = compare(); }
     if (bad > 0.35f) return false;  // nothing to go by, or the laptop was moved
 
     // The outline misses quick hands. Near the person, whatever does not look like the room is them.
@@ -298,7 +298,7 @@ bool Room::Empty(const Frame& frame, const Pyramid& small, const Plane& person, 
         held_.at[i] = std::max(fresh, held_.at[i] - 0.17f);  // for a few pictures more
         cover.at[i] = std::max(cover.at[i], held_.at[i] > 0 ? 1.0f : 0.0f);
     }
-    FindLight(small, cover);
+    FindLight(shrunk, cover);
     Plane soft = cover;
     BoxBlur(soft, std::max(1, int(h / 80)), 2, scratch_);
     for (size_t i = 0; i < n; ++i) soft.at[i] = std::clamp(soft.at[i] * 2, 0.0f, 1.0f);  // all of what is covered, fading outside it
