@@ -9,7 +9,7 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 | On `main` | **0.5.2**, built and tested, **not released** |
 | Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. It checks a release's signature before offering it |
 | Tried on a real laptop | 0.5.0 or earlier, in Teams: vanishing (black, mole, empty room) and zoom work well, thumbs up less so before 0.4.1 |
-| Not tried on a real laptop yet | Updating itself, and the black start-up picture in 0.5.2 |
+| Not tried on a real laptop yet | Updating itself, the black start-up picture and the settings window in 0.5.2 |
 
 ## Next
 
@@ -18,8 +18,6 @@ SignPath signs open-source Windows programs for free. The form is at [signpath.o
 [signpath.org/terms](https://signpath.org/terms). **The owner submits it himself:** it has a CAPTCHA, and terms to agree to.
 
 **Before it goes in**
-- [ ] The website must say **"Code signing policy"** in those words, on the home page and by the download. Today it only links to
-      `CODE_SIGNING.md` from "isn't signed for Windows yet". Do not say that SignPath signs MoleCam: it has not accepted it.
 - [ ] The owner decides when to apply, and fills in the links and the download count under Reputation.
 
 **Answers**
@@ -32,8 +30,8 @@ SignPath signs open-source Windows programs for free. The form is at [signpath.o
 | Download URL | https://molecam.fyi/#install |
 | Privacy policy URL | https://molecam.fyi/#private |
 | Wikipedia URL | Leave blank |
+| Category | Productivity. There is nothing for video |
 | Tagline | A free virtual camera that blurs your room and lets you vanish from a video call with a gesture. |
-| Category | The closest to video or communication |
 | Maintainer type | Individual |
 | Build system | GitHub Actions |
 | Name and email | The owner's own |
@@ -51,7 +49,8 @@ SignPath signs open-source Windows programs for free. The form is at [signpath.o
 `sign.ps1`, because signing changes the file that `update.txt` describes. Then update `CODE_SIGNING.md`, the README and the website.
 
 ### 2. Release 0.5.2
-What it changes for people: calls open in black instead of the STARTING picture, each file says what it is in its Properties, and Setup
+What it changes for people: the tray menu is now just Settings and Close MoleCam, with everything else in a settings window that can be
+moved and left open. Calls open in black instead of the STARTING picture, each file says what it is in its Properties, and Setup
 mentions the daily look for updates. It is also **the first real test of MoleCam updating itself.**
 
 - [ ] The owner installs 0.5.1 first, if he has not. Anything older cannot update itself.
@@ -61,7 +60,7 @@ mentions the daily look for updates. It is also **the first real test of MoleCam
       **Set as a pre-release** is ticked, publishes, and approves the run about 15 minutes later. [RELEASING.md](RELEASING.md) has the rest.
 - [ ] Check what was published: five files, a good signature, and molecam.fyi offering 0.5.2 with no warning. `site.txt` and `site.sig`
       are made for the first time in this release, so look closely.
-- [ ] The owner chooses **Updates > Look now** and installs it that way. Then a real call, to see the black start.
+- [ ] The owner chooses **Look now** (in 0.5.1, under **Updates** in the menu) and installs it that way. Then a real call, to see the black start.
 
 ### 3. Security review
 Claude reviewed the code, the release steps and the website on 26 December. What it found on the website is fixed. The rest is **in the
@@ -73,7 +72,7 @@ owner's private report, not here**: ask him for it before planning the next app 
 
 ## Decisions already made
 - Apache 2.0. No code from Slipring, and it is credited in the README and on the website.
-- **No open-palm freeze gesture.** It went off when he touched his face. Freeze stays in the menu and on its shortcut.
+- **No open-palm freeze gesture.** It went off when he touched his face. Freeze stays in Settings and on its shortcut.
 - The shortcut Ctrl+Alt+Shift+V always means black, at once, even from an empty room.
 - Vanishing goes to black whenever MoleCam is unsure of the room. Part of an empty room is made up by a model (LaMa), and we say so.
 - No drawing of the BBC test card or other people's characters: the mole is our own render (`tools/pictures/`).

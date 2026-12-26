@@ -62,7 +62,9 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: menu
-          path: menu.png
+          path: |
+            menu.png
+            settings.png
           if-no-files-found: ignore
 
   # Only for a tag such as v1.2.3, and only once molehome has approved it by hand. See docs/RELEASING.md.

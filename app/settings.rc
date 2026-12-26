@@ -1,0 +1,51 @@
+// The settings window. Each control has the number of what it asks for, in resource.h.
+#include <windows.h>
+#include "resource.h"
+
+IDD_SETTINGS DIALOGEX 0, 0, 392, 238
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+EXSTYLE WS_EX_APPWINDOW
+CAPTION "MoleCam settings"
+FONT 9, "Segoe UI", 400, 0, 1
+BEGIN
+    LTEXT "", IDC_STATUS, 10, 9, 372, 10, SS_NOPREFIX
+
+    GROUPBOX "Picture", -1, 8, 24, 184, 66
+    CONTROL "&Blur background", kBlur, "Button", BS_CHECKBOX | WS_TABSTOP, 16, 37, 168, 10
+    CONTROL "&Pause video (the webcam goes off)", kPause, "Button", BS_CHECKBOX | WS_TABSTOP, 16, 51, 168, 10
+    LTEXT "&Webcam", -1, 16, 70, 34, 10
+    COMBOBOX kFirstCamera, 52, 68, 132, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+
+    GROUPBOX "When I vanish", -1, 8, 95, 184, 66
+    CONTROL "Others see b&lack", kBlack, "Button", BS_AUTORADIOBUTTON | WS_GROUP, 16, 108, 168, 10
+    CONTROL "Others see the &mole", kCard, "Button", BS_AUTORADIOBUTTON, 16, 121, 168, 10
+    CONTROL "Others see an empty &room (part of it is made up)", kRoom, "Button", BS_AUTORADIOBUTTON, 16, 134, 172, 10
+    CONTROL "&Zap out of existence first", kZap, "Button", BS_CHECKBOX | WS_TABSTOP | WS_GROUP, 16, 147, 168, 10
+
+    GROUPBOX "Gestures", -1, 200, 24, 184, 93, WS_GROUP
+    CONTROL "Turn &gestures on", kGestures, "Button", BS_CHECKBOX | WS_TABSTOP, 208, 37, 168, 10
+    CONTROL "Two fingers to temple: vanish", kAllowVanish, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 50, 160, 10
+    CONTROL "Pinch both hands and stretch: zoom", kAllowZoom, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 63, 160, 10
+    CONTROL "Thumbs up: confetti", kAllowConfetti, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 76, 160, 10
+    CONTROL "Heart with both hands: hearts", kAllowHearts, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 89, 160, 10
+    CONTROL "&Show what it sees (and log hand positions)", kExplain, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 102, 162, 10
+
+    GROUPBOX "Do it now", -1, 200, 122, 184, 88, WS_GROUP
+    PUSHBUTTON "&Vanish", kVanish, 208, 135, 54, 14
+    LTEXT "Ctrl+Alt+Shift+V, always to black", -1, 268, 138, 112, 10
+    PUSHBUTTON "&Freeze", kFreeze, 208, 153, 54, 14
+    LTEXT "Ctrl+Alt+Shift+F", -1, 268, 156, 112, 10
+    PUSHBUTTON "Back to &normal", kReset, 208, 171, 54, 14
+    LTEXT "Ctrl+Alt+Shift+N", -1, 268, 174, 112, 10
+    PUSHBUTTON "Confe&tti", kConfetti, 208, 189, 54, 14
+    PUSHBUTTON "&Hearts", kHearts, 268, 189, 54, 14
+
+    GROUPBOX "MoleCam", -1, 8, 166, 184, 64, WS_GROUP
+    CONTROL "Start with Win&dows", kStartup, "Button", BS_CHECKBOX | WS_TABSTOP, 16, 179, 168, 10
+    CONTROL "Look for &updates once a day", kLookDaily, "Button", BS_CHECKBOX | WS_TABSTOP, 16, 192, 168, 10
+    LTEXT "", IDC_VERSION, 16, 212, 108, 10, SS_NOPREFIX
+    PUSHBUTTON "L&ook now", kLookNow, 130, 209, 54, 14
+    PUSHBUTTON L"&Install\x2026", kInstallUpdate, 130, 209, 54, 14, NOT WS_VISIBLE
+
+    PUSHBUTTON "&Close", IDCANCEL, 330, 216, 54, 14, WS_GROUP
+END

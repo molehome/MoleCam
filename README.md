@@ -12,7 +12,7 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 | **Thumbs up**, held 0.7 s | Confetti |
 | **Heart with both hands**, held 0.5 s | Hearts |
 
-- **Gestures are off until you turn them on** in the tray menu. Each can be turned off by itself.
+- **Gestures are off until you turn them on** in [Settings](#use). Each can be turned off by itself.
 - **Background blur is on from the start.** Turn off the blur in Teams, or it will blur the effects too.
 - **Your microphone is never touched.** When you cut to black, people can still hear you.
 - **Your pictures stay on your computer.** Nothing is recorded or sent. The app has no network code, and a firewall rule makes sure.
@@ -44,7 +44,7 @@ MoleCam then [offers newer versions itself](#updates). You can also run a newer 
 Close your calls, then **Settings > Apps > Installed apps > MoleCam > Uninstall**. That removes the app, the camera, the Start menu
 entry, the firewall rule, your settings and the log. Your real webcam is not affected.
 
-If you sign in as one person and type another person's administrator password to remove it, first choose **Exit** in the tray menu and
+If you sign in as one person and type another person's administrator password to remove it, first choose **Close MoleCam** in the tray menu and
 run this in PowerShell as yourself. Windows keeps the camera and settings for each person, and the uninstaller would look in the wrong
 place:
 
@@ -53,19 +53,23 @@ place:
     Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run MoleCam -ErrorAction SilentlyContinue
 
 ## Use
-Click the tray icon, a ring with an orange centre. To practise, open the Windows **Camera** app and switch to MoleCam.
+Click the tray icon, a ring with an orange centre, and choose **Settings** or **Close MoleCam**. To practise, open the Windows **Camera**
+app and switch to MoleCam.
 
-| Menu | |
+**Settings** opens in the middle of the screen. Changes take effect at once. Move it anywhere, such as a second screen, and leave it open
+if you like: closing it leaves MoleCam running. It is an ordinary window, so people can see it if you share the screen it is on.
+
+| Settings | |
 |---|---|
 | Blur background | On or off |
-| Gestures | Turn them on, and choose which |
-| When I vanish | Whether to zap first, and whether others then see black, the mole or [an empty room](#leaving-an-empty-room) |
-| Do it now | Vanish, freeze, confetti or hearts without a gesture |
-| Back to normal | Undoes black, freeze and zoom |
-| Webcam | Which real camera to use |
 | Pause video | Turns the webcam off and shows a card |
-| Updates | Look now, or turn the daily look off. A newer version appears at the top of this menu |
-| Exit | The camera stays in your list and shows a card until you start the app again |
+| Webcam | Which real camera to use |
+| Gestures | Turn them on, and choose which |
+| When I vanish | Whether others see black, the mole or [an empty room](#leaving-an-empty-room), and whether to zap first |
+| Do it now | Vanish, freeze, confetti or hearts without a gesture. **Back to normal** undoes black, freeze and zoom |
+| MoleCam | Start with Windows, and look for updates now or once a day. **Install** appears here when there is a newer version |
+
+After **Close MoleCam**, the camera stays in your list and shows a card until you start the app again.
 
 | Shortcut | |
 |---|---|
@@ -77,11 +81,11 @@ The picture is black for a moment at the start of a call, while your webcam wake
 
 A label at the top of your screen says when others cannot see you, or see a still picture. It is left out of screen sharing.
 
-If you are black or frozen when a call closes, the next one opens in black, until you come back or exit the app. A frozen picture
+If you are black or frozen when a call closes, the next one opens in black, until you come back or close MoleCam. A frozen picture
 is never carried into another call, and it stays frozen if your webcam changes.
 
 ## Leaving an empty room
-Choose **When I vanish > Leave an empty room**. You fizzle and pop, and the room stays.
+In Settings, under **When I vanish**, choose **Others see an empty room**. You fizzle and pop, and the room stays.
 
 - **There is nothing to set up.** MoleCam learns the room during each call, which takes 5 to 10 seconds. It says when it is ready.
   If you vanish sooner, others see black.
@@ -94,7 +98,7 @@ Choose **When I vanish > Leave an empty room**. You fizzle and pop, and the room
 - The learned room is kept in memory only, and forgotten when the call ends.
 
 ## Updates
-Once a day MoleCam looks here for a newer version. If there is one it tells you once, and adds **Install** to the tray menu. Nothing is
+Once a day MoleCam looks here for a newer version. If there is one it tells you once, and adds **Install** to Settings. Nothing is
 installed until you say so and Windows has asked for permission, and never while an app is using your camera.
 
 - `MoleCamUpdate.exe` does this. The app that sees your camera still cannot use the network. See [Privacy](CODE_SIGNING.md#privacy).
@@ -108,10 +112,10 @@ installed until you say so and Windows has asked for permission, and never while
 | BLUR IS NOT AVAILABLE | A file is missing, and it will not show your room by accident. Install again, or turn blur off |
 | CAMERA IS IN USE | Close the other app that is using your real webcam |
 | CAMERA ACCESS IS BLOCKED | Turn on camera access, and access for desktop apps, in Settings > Privacy & security > Camera |
-| The wrong camera | Pick another under **Webcam** in the tray menu |
+| The wrong camera | Pick another under **Webcam** in MoleCam's settings |
 | Blur you cannot turn off, or gestures that rarely work | Turn off background blur in your webcam's own settings, such as Logitech's app for a Brio. It blurs your hands before MoleCam sees them |
-| A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. **Gestures > Show what it sees** gives the live measurements against what is needed. The menu and shortcuts do not need your hands to be seen |
-| A shortcut does nothing | Another app may already use those keys: the log says so. If the effects could not start, the menu's **Do it now** is grey and vanishing is not available. Try the shortcut before a call that matters, and use **Pause video** if in doubt |
+| A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. **Show what it sees**, in Settings, gives the live measurements against what is needed. The buttons and shortcuts do not need your hands to be seen |
+| A shortcut does nothing | Another app may already use those keys: the log says so. If the effects could not start, **Do it now** in Settings is grey and vanishing is not available. Try the shortcut before a call that matters, and use **Pause video** if in doubt |
 
 The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events, timings and your webcam's name, never pictures.
 With **Show what it sees** on, it also holds measurements of your hands.
@@ -122,7 +126,7 @@ With **Show what it sees** on, it also holds measurements of your hands.
 
 | Folder | |
 |---|---|
-| `app/` | The tray app: webcam, menu, label, and the pipe, which only you and Windows' own services can open |
+| `app/` | The tray app: webcam, menu, settings window, label, and the pipe, which only you and Windows' own services can open |
 | `motion/` | What happens to a picture. No Windows in it, so it also builds and runs on Linux |
 | `source/` | The camera itself, which Windows loads into its camera service |
 | `common/` | The picture format, resizing and the cards |

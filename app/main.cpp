@@ -1,5 +1,6 @@
-// The tray icon and its menu.
+// The tray icon, its menu and the settings window.
 #include <windows.h>
+#include <commctrl.h>
 #include <mfapi.h>
 #include <shellapi.h>
 
@@ -25,11 +26,10 @@ constexpr UINT kTray = WM_APP + 1, kUpdated = WM_APP + 3;  // kAskInCall is betw
 constexpr UINT_PTR kTimer = 1;
 constexpr wchar_t kSettings[] = L"Software\\MoleCam";
 constexpr wchar_t kRun[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-enum : UINT { kPause = 100, kStartup, kExit, kBlur, kGestures, kAllowVanish, kAllowZoom = 107, kAllowConfetti, kAllowHearts,
-              kVanish, kFreeze, kReset, kConfetti, kHearts, kZap, kCard, kExplain, kRoom, kBlack, kLookDaily, kInstallUpdate, kLookNow, kFirstCamera = 1000 };
 
 Engine engine;
-std::vector<CameraInfo> listed;  // what the open menu shows
+HWND settings_window = nullptr;
+std::vector<CameraInfo> listed;  // the webcams the settings window shows
 UINT taskbar_created;
 Updates updates;
 bool look_daily = false, offered = false;  // offered: the last bubble was about an update
@@ -50,18 +50,18 @@ DWORD ReadNumber(const wchar_t* name, DWORD otherwise) {
     return RegGetValueW(HKEY_CURRENT_USER, kSettings, name, RRF_RT_REG_DWORD, nullptr, &value, &size) == ERROR_SUCCESS ? value : otherwise;
 }
 
-struct Choice { UINT command; const wchar_t* name; const wchar_t* text; bool& (*of)(Settings&); };
+struct Choice { UINT command; const wchar_t* name; bool& (*of)(Settings&); };
 const Choice kChoices[] = {
-    {kBlur, L"Blur", L"Blur background", [](Settings& s) -> bool& { return s.blur; }},
-    {kGestures, L"Gestures", L"Turn gestures on", [](Settings& s) -> bool& { return s.gestures; }},
-    {kAllowVanish, L"Vanish", L"Two fingers to temple: vanish", [](Settings& s) -> bool& { return s.allowed.vanish; }},
-    {kAllowZoom, L"Zoom", L"Pinch both hands and stretch: zoom", [](Settings& s) -> bool& { return s.allowed.zoom; }},
-    {kAllowConfetti, L"Confetti", L"Thumbs up: confetti", [](Settings& s) -> bool& { return s.allowed.confetti; }},
-    {kAllowHearts, L"Hearts", L"Heart with both hands: hearts", [](Settings& s) -> bool& { return s.allowed.hearts; }},
-    {kZap, L"Zap", L"Zap out of existence first", [](Settings& s) -> bool& { return s.zap; }},
-    {kRoom, L"Room", L"Leave an empty room (part of it is made up)", [](Settings& s) -> bool& { return s.room; }},
-    {kCard, L"Mole", L"Show the mole", [](Settings& s) -> bool& { return s.card; }},
-    {kExplain, L"Explain", L"Show what it sees (writes hand positions to the log)", [](Settings& s) -> bool& { return s.explain; }},
+    {kBlur, L"Blur", [](Settings& s) -> bool& { return s.blur; }},
+    {kGestures, L"Gestures", [](Settings& s) -> bool& { return s.gestures; }},
+    {kAllowVanish, L"Vanish", [](Settings& s) -> bool& { return s.allowed.vanish; }},
+    {kAllowZoom, L"Zoom", [](Settings& s) -> bool& { return s.allowed.zoom; }},
+    {kAllowConfetti, L"Confetti", [](Settings& s) -> bool& { return s.allowed.confetti; }},
+    {kAllowHearts, L"Hearts", [](Settings& s) -> bool& { return s.allowed.hearts; }},
+    {kZap, L"Zap", [](Settings& s) -> bool& { return s.zap; }},
+    {kRoom, L"Room", [](Settings& s) -> bool& { return s.room; }},
+    {kCard, L"Mole", [](Settings& s) -> bool& { return s.card; }},
+    {kExplain, L"Explain", [](Settings& s) -> bool& { return s.explain; }},
 };
 
 Settings LoadSettings() {
@@ -93,7 +93,7 @@ const wchar_t* Describe() {
             return L"Live";
         case Status::NoCamera: return L"No webcam found";
         case Status::CameraBusy: return L"The webcam is in use by another app";
-        case Status::CameraBlocked: return L"Windows is blocking webcam access. See Settings > Privacy > Camera";
+        case Status::CameraBlocked: return L"Windows is blocking webcam access. See Windows Settings > Privacy > Camera";
         case Status::Starting: return L"Starting the webcam";
         default: return L"The webcam stopped. Trying again";
     }
@@ -172,7 +172,7 @@ void InstallUpdate(HWND window) {
     static bool asking = false;
     const std::wstring version = Updates::Found();
     if (version.empty() || asking || updates.Busy()) return;
-    if (engine.Watched()) return;  // the menu says why
+    if (engine.Watched()) return;  // the settings window says why
     asking = true;
     const int yes = MessageBoxW(nullptr, (L"Install MoleCam " + version + L" now?\n\nIt downloads about 60 MB, then Windows asks for permission. Your camera stops for "
         L"a minute while it installs, and MoleCam starts again by itself.").c_str(), L"MoleCam", MB_OKCANCEL | MB_ICONQUESTION | MB_SETFOREGROUND);
@@ -202,7 +202,7 @@ void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
         if (ask == Updates::kQuietly && ReadSetting(kSettings, L"UpdateMentioned") == version) return;
         Log(L"MoleCam %ls is available", version.c_str());
         WriteSetting(kSettings, L"UpdateMentioned", version);
-        Tell(window, L"MoleCam " + version + L" is available", L"Click here to install it, or use the menu later.", true);
+        Tell(window, L"MoleCam " + version + L" is available", L"Click here to install it, or find it in Settings later.", true);
     } else if (ask == Updates::kCheck) {
         Tell(window, L"MoleCam", result == kUpToDate ? L"You have the newest version, " + std::wstring(MOLECAM_VERSION_WIDE) + L"." :
                                  result == kNotGenuine ? std::wstring(L"The answer from GitHub was not genuine, so it was ignored.") : std::wstring(L"GitHub could not be reached. Try again later."));
@@ -210,67 +210,135 @@ void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
 }
 
 void ShowMenu(HWND window, POINT at) {
-    HMENU menu = CreatePopupMenu(), cameras = CreatePopupMenu();
-    listed = ListCameras();
-    const std::wstring chosen = engine.Camera();
-    bool found = false;
-    for (const auto& c : listed) found |= c.id == chosen;
-    AppendMenuW(cameras, MF_STRING | (found ? 0 : MF_CHECKED), kFirstCamera, L"Automatic");
-    for (size_t i = 0; i < listed.size(); ++i)
-        AppendMenuW(cameras, MF_STRING | (listed[i].id == chosen ? MF_CHECKED : 0), kFirstCamera + 1 + UINT(i), listed[i].name.c_str());
-
-    AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, Describe());
-    if (const std::wstring version = Updates::Found(); !version.empty()) {
-        const bool wait = engine.Watched() || updates.Busy();
-        AppendMenuW(menu, MF_STRING | (wait ? MF_GRAYED : 0), kInstallUpdate, (L"Install MoleCam " + version + (updates.Busy() ? L" (downloading)" : wait ? L" (after your call)" : L"\x2026")).c_str());
-    }
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING | (engine.Paused() ? MF_CHECKED : 0), kPause, L"Pause video");
-    const Settings settings = engine.Chosen();
-    const bool effects = engine.Effects() != nullptr;
-    const auto tick = [&](HMENU to, UINT command) {
-        for (const Choice& c : kChoices) {
-            if (c.command != command) continue;
-            Settings s = settings;
-            AppendMenuW(to, MF_STRING | (c.of(s) ? MF_CHECKED : 0), c.command, c.text);
-        }
-    };
-    HMENU gestures = CreatePopupMenu(), now = CreatePopupMenu(), away = CreatePopupMenu();
-    tick(away, kZap);
-    AppendMenuW(away, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(away, MF_STRING | (settings.card || settings.room ? 0 : MF_CHECKED), kBlack, L"Show black");
-    tick(away, kCard);
-    tick(away, kRoom);
-    tick(gestures, kGestures);
-    AppendMenuW(gestures, MF_SEPARATOR, 0, nullptr);
-    for (UINT c : {kAllowVanish, kAllowZoom, kAllowConfetti, kAllowHearts}) tick(gestures, c);
-    AppendMenuW(gestures, MF_SEPARATOR, 0, nullptr);
-    tick(gestures, kExplain);
-    const Report state = effects ? engine.Effects()->Now() : Report{};
-    AppendMenuW(now, MF_STRING | (state.vanished ? MF_CHECKED : 0), kVanish, L"Vanish");
-    AppendMenuW(now, MF_STRING | (state.frozen ? MF_CHECKED : 0), kFreeze, L"Freeze\tCtrl+Alt+Shift+F");
-    AppendMenuW(now, MF_STRING, kConfetti, L"Confetti");
-    AppendMenuW(now, MF_STRING, kHearts, L"Hearts");
-    tick(menu, kBlur);
-    AppendMenuW(menu, MF_POPUP | (effects ? 0 : MF_GRAYED), UINT_PTR(gestures), L"Gestures");
-    AppendMenuW(menu, MF_POPUP | (effects ? 0 : MF_GRAYED), UINT_PTR(away), L"When I vanish");
-    AppendMenuW(menu, MF_POPUP | (effects ? 0 : MF_GRAYED), UINT_PTR(now), L"Do it now");
-    AppendMenuW(menu, MF_STRING | (effects ? 0 : MF_GRAYED), kReset, L"Back to normal\tCtrl+Alt+Shift+N");
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_POPUP, UINT_PTR(cameras), L"Webcam");
-    AppendMenuW(menu, MF_STRING | (ReadSetting(kRun, L"MoleCam").empty() ? 0 : MF_CHECKED), kStartup, L"Start with Windows");
-    HMENU newer = CreatePopupMenu();
-    AppendMenuW(newer, MF_STRING | (look_daily ? MF_CHECKED : 0), kLookDaily, L"Look for updates once a day");
-    AppendMenuW(newer, MF_STRING | (updates.Busy() ? MF_GRAYED : 0), kLookNow, L"Look now");
-    AppendMenuW(newer, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(newer, MF_STRING | MF_GRAYED, 0, L"This is MoleCam " MOLECAM_VERSION_WIDE);
-    AppendMenuW(menu, MF_POPUP, UINT_PTR(newer), L"Updates");
-    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-    AppendMenuW(menu, MF_STRING, kExit, L"Exit");
+    HMENU menu = CreatePopupMenu();
+    AppendMenuW(menu, MF_STRING, kOpenSettings, L"&Settings");
+    AppendMenuW(menu, MF_STRING, kExit, L"&Close MoleCam");
     SetForegroundWindow(window);  // otherwise clicking elsewhere does not close the menu
     TrackPopupMenuEx(menu, TPM_RIGHTBUTTON, at.x, at.y, window, nullptr);
     PostMessageW(window, WM_NULL, 0, 0);
     DestroyMenu(menu);
+}
+
+void ListWebcams(HWND dialog) {
+    listed = ListCameras();
+    const std::wstring chosen = engine.Camera();
+    const HWND list = GetDlgItem(dialog, kFirstCamera);
+    SendMessageW(list, CB_RESETCONTENT, 0, 0);
+    SendMessageW(list, CB_ADDSTRING, 0, LPARAM(L"Automatic"));
+    size_t now = 0;
+    for (size_t i = 0; i < listed.size(); ++i) {
+        SendMessageW(list, CB_ADDSTRING, 0, LPARAM(listed[i].name.c_str()));
+        if (listed[i].id == chosen) now = i + 1;
+    }
+    SendMessageW(list, CB_SETCURSEL, now, 0);
+}
+
+// Makes the settings window show how things are now. Called often, so it touches only what has changed.
+void RefreshSettings() {
+    const HWND dialog = settings_window;
+    if (!dialog) return;
+    const auto say = [&](int id, const std::wstring& text) {
+        wchar_t now[256];
+        GetDlgItemTextW(dialog, id, now, int(std::size(now)));
+        if (text != now) SetDlgItemTextW(dialog, id, text.c_str());
+    };
+    const auto tick = [&](int id, bool on) {
+        if ((IsDlgButtonChecked(dialog, id) == BST_CHECKED) != on) CheckDlgButton(dialog, id, on ? BST_CHECKED : BST_UNCHECKED);
+    };
+    const auto allow = [&](int id, bool on) {
+        const HWND control = GetDlgItem(dialog, id);
+        if ((IsWindowEnabled(control) != FALSE) == on) return;
+        if (!on && GetFocus() == control) SendMessageW(dialog, WM_NEXTDLGCTL, WPARAM(GetDlgItem(dialog, IDCANCEL)), TRUE);  // or the keyboard is lost
+        EnableWindow(control, on);
+    };
+    Settings s = engine.Chosen();
+    Motion* m = engine.Effects();
+    const bool effects = m != nullptr;
+    const Report r = effects ? m->Now() : Report{};
+    say(IDC_STATUS, Describe());
+    for (const Choice& c : kChoices)
+        if (c.command != kCard && c.command != kRoom) tick(int(c.command), c.of(s));
+    tick(kRoom, s.room);
+    tick(kCard, s.card && !s.room);
+    tick(kBlack, !s.card && !s.room);
+    tick(kPause, engine.Paused());
+    tick(kStartup, !ReadSetting(kRun, L"MoleCam").empty());
+    tick(kLookDaily, look_daily);
+    for (int id : {kGestures, kBlack, kCard, kRoom, kZap, kVanish, kFreeze, kReset, kConfetti, kHearts}) allow(id, effects);
+    for (int id : {kAllowVanish, kAllowZoom, kAllowConfetti, kAllowHearts, kExplain}) allow(id, effects && s.gestures);
+    say(kVanish, r.vanished ? L"Come bac&k" : L"&Vanish");
+    say(kFreeze, r.frozen ? L"Un&freeze" : L"&Freeze");
+
+    const std::wstring version = Updates::Found();
+    const bool newer = !version.empty(), busy = updates.Busy(), wait = newer && engine.Watched();
+    say(IDC_VERSION, !newer ? L"This is version " MOLECAM_VERSION_WIDE : version + (busy ? L": please wait" : wait ? L" is ready after your call" : L" is available"));
+    allow(kLookNow, !busy);
+    allow(kInstallUpdate, !busy && !wait);
+    if ((GetWindowLongW(GetDlgItem(dialog, kInstallUpdate), GWL_STYLE) & WS_VISIBLE ? true : false) != newer) {
+        ShowWindow(GetDlgItem(dialog, kInstallUpdate), newer ? SW_SHOW : SW_HIDE);
+        ShowWindow(GetDlgItem(dialog, kLookNow), newer ? SW_HIDE : SW_SHOW);
+    }
+}
+
+INT_PTR CALLBACK HandleSettings(HWND dialog, UINT message, WPARAM w, LPARAM) {
+    switch (message) {
+        case WM_INITDIALOG: {
+            settings_window = dialog;
+            const HINSTANCE instance = GetModuleHandleW(nullptr);
+            for (auto [which, size] : {std::pair{ICON_BIG, SM_CXICON}, {ICON_SMALL, SM_CXSMICON}})
+                SendMessageW(dialog, WM_SETICON, WPARAM(which), LPARAM(LoadImageW(instance, MAKEINTRESOURCEW(IDI_APP), IMAGE_ICON,
+                             GetSystemMetrics(size), GetSystemMetrics(size), LR_SHARED)));
+            ListWebcams(dialog);
+            RefreshSettings();
+            return TRUE;
+        }
+        case WM_COMMAND: {
+            const UINT id = LOWORD(w), what = HIWORD(w);
+            const HWND tray = FindWindowW(kTrayWindow, nullptr);
+            if (id == IDCANCEL) DestroyWindow(dialog);
+            else if (id == kFirstCamera) {
+                if (what == CBN_DROPDOWN) ListWebcams(dialog);  // one may have been plugged in
+                if (what != CBN_SELCHANGE) return TRUE;
+                const LRESULT picked = SendDlgItemMessageW(dialog, kFirstCamera, CB_GETCURSEL, 0, 0);
+                if (picked >= 0) SendMessageW(tray, WM_COMMAND, WPARAM(kFirstCamera + picked), 0);
+            } else if (id >= kPause && id <= kLookNow && what == BN_CLICKED) {
+                // Moving the keyboard to one of these three counts as a click, and asking for the same one again would mean black.
+                const Settings s = engine.Chosen();
+                const UINT now = s.room ? kRoom : s.card ? kCard : kBlack;
+                if (id != now) SendMessageW(tray, WM_COMMAND, id, 0);
+            }
+            RefreshSettings();
+            return TRUE;
+        }
+        case WM_DESTROY:
+            settings_window = nullptr;
+            return TRUE;
+    }
+    return FALSE;
+}
+
+// In the middle of the screen the mouse is on. It can then be moved anywhere, and stays open until it is closed.
+void OpenSettings() {
+    if (settings_window) {
+        if (IsIconic(settings_window)) ShowWindow(settings_window, SW_RESTORE);
+        SetForegroundWindow(settings_window);
+        return;
+    }
+    const HWND dialog = CreateDialogParamW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDD_SETTINGS), nullptr, HandleSettings, 0);
+    if (!dialog) { Log(L"The settings window would not open: %lu", GetLastError()); return; }
+    POINT mouse{};
+    GetCursorPos(&mouse);
+    MONITORINFO screen{sizeof screen};
+    GetMonitorInfoW(MonitorFromPoint(mouse, MONITOR_DEFAULTTOPRIMARY), &screen);
+    for (int i = 0; i < 2; ++i) {  // twice, because it changes size on a screen with another scale
+        RECT r;
+        GetWindowRect(dialog, &r);
+        const RECT& a = screen.rcWork;
+        SetWindowPos(dialog, nullptr, a.left + (a.right - a.left - (r.right - r.left)) / 2, a.top + (a.bottom - a.top - (r.bottom - r.top)) / 2, 0, 0,
+                     SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+    ShowWindow(dialog, SW_SHOWNORMAL);
+    SetForegroundWindow(dialog);
 }
 
 void Choose(HWND window, UINT command) {
@@ -312,6 +380,8 @@ void Choose(HWND window, UINT command) {
         updates.Start(window, kUpdated, Updates::kCheck);
     } else if (command == kInstallUpdate) {
         InstallUpdate(window);
+    } else if (command == kOpenSettings) {
+        OpenSettings();
     } else if (command == kPause) {
         engine.Pause(!engine.Paused());
     } else if (command == kStartup) {
@@ -336,7 +406,7 @@ LRESULT CALLBACK Handle(HWND window, UINT message, WPARAM w, LPARAM l) {
         case WM_CREATE:
             ShowIcon(window, NIM_ADD);
             SetTimer(window, kTimer, 100, nullptr);
-            for (auto [command, key] : {std::pair{kVanish, 'V'}, {kFreeze, 'F'}, {kReset, 'N'}})
+            for (auto [command, key] : {std::pair{UINT(kVanish), 'V'}, {kFreeze, 'F'}, {kReset, 'N'}})
                 if (!RegisterHotKey(window, int(command), MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, UINT(key)))
                     Log(L"Another app already uses the shortcut Ctrl+Alt+Shift+%c", key);
             return 0;
@@ -356,6 +426,7 @@ LRESULT CALLBACK Handle(HWND window, UINT message, WPARAM w, LPARAM l) {
                 if (Updates::Due()) updates.Start(window, kUpdated, Updates::kQuietly);
             }
             if (const wchar_t* now = Describe(); now != last) { last = now; ShowIcon(window, NIM_MODIFY); }
+            RefreshSettings();
             return 0;
         }
         case kTray:
@@ -372,6 +443,7 @@ LRESULT CALLBACK Handle(HWND window, UINT message, WPARAM w, LPARAM l) {
             Choose(window, LOWORD(w));
             return 0;
         case WM_DESTROY: {
+            if (settings_window) DestroyWindow(settings_window);
             NOTIFYICONDATAW n = Icon(window);
             Shell_NotifyIconW(NIM_DELETE, &n);
             PostQuitMessage(0);
@@ -419,6 +491,8 @@ int Main(HINSTANCE instance) {
                     L"Settings > Privacy & security > Camera.", hr, quiet);
     Log(L"Started, version %ls", MOLECAM_VERSION_WIDE);
 
+    const INITCOMMONCONTROLSEX controls{sizeof controls, ICC_STANDARD_CLASSES};
+    InitCommonControlsEx(&controls);
     taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
     WNDCLASSW type{};
     type.lpfnWndProc = Handle;
@@ -433,6 +507,7 @@ int Main(HINSTANCE instance) {
     }
     MSG message;
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {
+        if (settings_window && IsDialogMessageW(settings_window, &message)) continue;
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }

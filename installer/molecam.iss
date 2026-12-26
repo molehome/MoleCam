@@ -30,7 +30,7 @@ SolidCompression=yes
 [Messages]
 ReadyLabel2a=Close your calls first: this restarts Windows' camera services, so any camera in use will stop.
 ReadyLabel2b=Close your calls first: this restarts Windows' camera services, so any camera in use will stop.
-FinishedLabel=In your call, choose the camera called MoleCam.%n%nThe menu is under the ring with an orange centre, near the clock. Blur is on. Gestures are off until you turn them on there, under Gestures > Turn gestures on.%n%nMoleCam looks for a newer version on GitHub once a day, and sends nothing about you. To turn that off, use Updates in the same menu.%n%nTo remove MoleCam, use Settings > Apps > Installed apps.
+FinishedLabel=In your call, choose the camera called MoleCam.%n%nTo set it up, click the ring with an orange centre, near the clock, and choose Settings. Blur is on. Gestures are off until you turn them on there.%n%nMoleCam looks for a newer version on GitHub once a day, and sends nothing about you. You can turn that off in the same place.%n%nTo remove MoleCam, use Settings > Apps > Installed apps.
 FinishedLabelNoIcons=In your call, choose the camera called MoleCam.
 ConfirmUninstall=Remove MoleCam, its camera, its settings and its log?%n%nClose your calls first: this restarts Windows' camera services.
 

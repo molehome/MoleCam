@@ -13,6 +13,11 @@ $script:watch = $null
 Add-Type -Namespace T -Name Win -MemberDefinition @'
 [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowW(string c, string t);
 [DllImport("user32.dll")] public static extern bool PostMessageW(IntPtr w, uint m, IntPtr a, IntPtr b);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w);
+[DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr w, int id);
+[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
+[StructLayout(LayoutKind.Sequential)] public struct Rect { public int L, T, R, B; }
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, out Rect r);
 '@
 function Step($text) { Write-Host "`n=== $text" }
 function Check($what, [bool]$ok) { Write-Host ("  {0}  {1}" -f ($ok ? 'ok    ' : 'FAILED'), $what); if (-not $ok) { $failed.Add($what) } }
@@ -31,9 +36,20 @@ function Start-App {
     if (-not (Until 10 { [T.Win]::FindWindowW('MoleCamTray', [NullString]::Value) -ne 0 })) { throw 'The app did not start' }
 }
 function Send($message, $a, $b) { [void][T.Win]::PostMessageW([T.Win]::FindWindowW('MoleCamTray', [NullString]::Value), $message, $a, $b) }
-function Menu($id) { Send 0x111 $id 0 }                    # what clicking that item sends
+function Menu($id) { Send 0x111 $id 0 }                    # asks for something, as the menu, a shortcut or the settings window does
 function Open-Menu { Send 0x8001 0 0x7B; Start-Sleep 2 }   # right-click on the icon
 function Close-Menu { Send 0x1F 0 0; Start-Sleep -Milliseconds 300 }
+function Dialog { [T.Win]::FindWindowW('#32770', 'MoleCam settings') }
+function Click($id, $what = 0) { [void][T.Win]::PostMessageW((Dialog), 0x111, ($what -shl 16) -bor $id, 0) }   # what a control there sends
+function Pick-Webcam($n) { [void][T.Win]::PostMessageW([T.Win]::GetDlgItem((Dialog), 1000), 0x14E, $n, 0); Click 1000 1 }
+function Setting($name) { (Get-ItemProperty 'HKCU:\Software\MoleCam').$name }
+function Picture($name) {
+    try {
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $shot = [Drawing.Bitmap]::new($b.Width, $b.Height)
+        [Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size); $shot.Save("$PWD\$name.png")
+    } catch { Write-Host "  (no screenshot: $_)" }
+}
 function Look($want, $seconds = 4) {
     $out = & "$to\molecam-probe.exe" $want $seconds; $ok = $LASTEXITCODE -eq 0
     Write-Host "         $out"; Check "shows $want" $ok
@@ -103,14 +119,11 @@ try {
 
     Step 'Choosing another webcam, mid-call'
     Plug 'Test Webcam B'
-    Open-Menu
-    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-    try {
-        $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $shot = [Drawing.Bitmap]::new($b.Width, $b.Height)
-        [Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size); $shot.Save("$PWD\menu.png")
-    } catch { Write-Host "  (no screenshot: $_)" }
+    Open-Menu; Picture 'menu'; Close-Menu
+    Menu 123; Check 'the settings window opens' (Until 3 { $d = Dialog; $d -ne 0 -and [T.Win]::IsWindowVisible($d) })
+    Start-Sleep 1; Picture 'settings'
     $before = (Get-Content $log).Count
-    Menu 1002; Close-Menu      # the second webcam in the menu
+    Pick-Webcam 2              # the second webcam in the list
     Check 'the app switches' (Until 6 { (Get-Content $log | Select-Object -Skip $before) -match 'Using "Test Webcam [AB]' })
     Expect 'pattern' 5
     $chosen = (Get-ItemProperty 'HKCU:\Software\MoleCam').Camera
@@ -120,10 +133,23 @@ try {
     $other = $name -eq 'Test Webcam A' ? 'Test Webcam B' : 'Test Webcam A'
     Unplug $name
     Check "falls back to $other" (Until 10 { ((Get-Content $log) -match 'Using "')[-1] -match $other }); Expect 'pattern' 5
-    Open-Menu; Menu 1000; Close-Menu
+    Pick-Webcam 0
     Check 'back to automatic' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\MoleCam').Camera })
     Menu 101; Check 'start with Windows, on'  (Until 3 { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').MoleCam })
     Menu 101; Check 'start with Windows, off' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').MoleCam })
+
+    Step 'The settings window, left open during a call'
+    $window = Dialog; Menu 123; Start-Sleep 1; Check 'asking again does not open a second one' ((Dialog) -eq $window)
+    Click 116; Check 'the mole, chosen'               (Until 3 { (Setting 'Mole') -eq 1 })
+    Click 116; Start-Sleep 1; Check 'and still chosen when picked again' ((Setting 'Mole') -eq 1)
+    Click 118; Check 'the empty room instead'         (Until 3 { (Setting 'Room') -eq 1 -and (Setting 'Mole') -eq 0 })
+    Click 119; Check 'and back to black'              (Until 3 { (Setting 'Room') -eq 0 -and (Setting 'Mole') -eq 0 })
+    [void][T.Win]::SetWindowPos($window, 0, 40, 30, 0, 0, 5)   # moved, not resized
+    Start-Sleep 2; $at = [T.Win+Rect]::new(); [void][T.Win]::GetWindowRect($window, [ref]$at)
+    Check 'it stays where it is put' ($at.L -eq 40 -and $at.T -eq 30)
+    Click 100; Expect 'card: VIDEO PAUSED' 3; Click 100; Expect 'pattern' 5
+    Click 2; Check 'Close closes it' (Until 3 { (Dialog) -eq 0 }); Start-Sleep 1; Check 'and leaves MoleCam running' ([bool](App)); Expect 'pattern' 1
+    Menu 123; [void](Until 3 { (Dialog) -ne 0 })               # left open for the rest of the day
 
     Step 'Two apps watching at once'
     $out = & "$to\molecam-probe.exe" pattern 5 share; Write-Host "         $out"; Check 'a second app can join' ($LASTEXITCODE -eq 0); Expect 'pattern' 1
@@ -176,8 +202,8 @@ try {
     Menu 103; Menu 104
     Unplug $other; Set-Fake Shape 0; Plug $other; Start-Sleep 8; Start-Watch; Expect 'pattern' 12
 
-    Step 'Exit from the menu, mid-call'
-    Menu 102; Check 'closes within 5 seconds' (Until 5 { -not (App) }); Expect 'card: MOLECAM IS NOT RUNNING' 3
+    Step 'Close MoleCam from the menu, mid-call, with its settings open'
+    Menu 102; Check 'closes within 5 seconds' (Until 5 { -not (App) }); Check 'and so does the settings window' ((Dialog) -eq 0); Expect 'card: MOLECAM IS NOT RUNNING' 3
     Stop-Process -Id $watch.Id; Start-Sleep 2
 
     Step 'A webcam that refuses to start, then behaves'

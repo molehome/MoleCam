@@ -76,12 +76,12 @@ if(WIN32)
   target_include_directories(applink PUBLIC app)
   target_link_libraries(applink PUBLIC common ${MF})
 
-  add_executable(MoleCam WIN32 app/main.cpp app/engine.cpp app/webcam.cpp app/registration.cpp app/label.cpp app/updates.cpp app/app.rc)
+  add_executable(MoleCam WIN32 app/main.cpp app/engine.cpp app/webcam.cpp app/registration.cpp app/label.cpp app/updates.cpp app/app.rc app/settings.rc)
   target_include_directories(MoleCam PRIVATE update)
   set(VERSIONS MOLECAM_VERSION="${PROJECT_VERSION}" MOLECAM_VERSION_WIDE=L"${PROJECT_VERSION}")
   target_compile_definitions(MoleCam PRIVATE ${VERSIONS})
   target_link_options(MoleCam PRIVATE /MANIFEST:NO /DELAYLOAD:onnxruntime.dll)  # app.rc carries the manifest
-  target_link_libraries(MoleCam PRIVATE applink motion delayimp)
+  target_link_libraries(MoleCam PRIVATE applink motion delayimp comctl32)
 
   # The only part that uses the network. The second one is for the tests, and trusts a server on this computer.
   foreach(name MoleCamUpdate MoleCamUpdateTest)
