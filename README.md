@@ -95,6 +95,7 @@ Choose **When I vanish > Leave an empty room**. You fizzle and pop, and the room
 | CAMERA IS IN USE | Close the other app that is using your real webcam |
 | CAMERA ACCESS IS BLOCKED | Turn on camera access, and access for desktop apps, in Settings > Privacy & security > Camera |
 | The wrong camera | Pick another under **Webcam** in the tray menu |
+| Blur you cannot turn off, or gestures that rarely work | Turn off background blur in your webcam's own settings, such as Logitech's app for a Brio. It blurs your hands before MoleCam sees them |
 | A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. **Gestures > Show what it sees** gives the live measurements against what is needed. The menu and shortcuts always work |
 
 The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events, timings and your webcam's name, never pictures.
