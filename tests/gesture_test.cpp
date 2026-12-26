@@ -101,6 +101,8 @@ int main() {
         for (float size : {50.f, 90.f, 180.f}) { Actor a; a.For(3, {Make(*p, 900, 400, size)}); a.For(3, {Make(*p, 400, 400, size), Make(*p, 900, 400, size, true)}); CHECK(a.All() == 0 && !a.last.zooming); }
 
     { Actor a; a.For(2, Heart()); CHECK(a.count[int(Gesture::Hearts)] == 1 && a.All() == 1 && !a.last.zooming); }
+    { Actor a; auto h = Heart(); for (Hand& x : h) x.at[IndexMiddle].y = x.at[IndexTip].y + 60; a.For(2, h); CHECK(a.All() == 0); }  // hands in prayer
+    { Actor a; Hand h = Make(kThumb, 900, 400); const Point c = h.at[ThumbKnuckle]; for (int j : {ThumbMiddle, ThumbTip}) { const Point d = h.at[j] - c; h.at[j] = c + Point{d.x * 0.88f + d.y * 0.47f, d.y * 0.88f - d.x * 0.47f}; } a.For(2, {h}); CHECK(a.count[int(Gesture::Confetti)] == 1); }  // leaning
 
     {   // pinch with both hands, pull apart to twice the distance, let go
         Actor a;

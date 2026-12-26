@@ -49,7 +49,8 @@ Gesture Pose(const std::vector<Hand>& hands, const std::optional<Face>& face, Po
         const float size = (hands[0].Size() + hands[1].Size()) / 2;
         const Point top = (a[IndexTip] + b[IndexTip]) * 0.5f, low = (a[ThumbTip] + b[ThumbTip]) * 0.5f;
         if (Distance(a[IndexTip], b[IndexTip]) < kHeart * size && Distance(a[ThumbTip], b[ThumbTip]) < kHeart * size &&
-            low.y - top.y > 0.3f * size && Distance(a[Wrist], b[Wrist]) > 0.6f * size) {
+            low.y - top.y > 0.3f * size && Distance(a[Wrist], b[Wrist]) > 0.6f * size &&
+            (a[IndexMiddle] + b[IndexMiddle]).y * 0.5f - top.y < 0.3f * size) {  // in a heart the fingertips curve over. In prayer they point up
             where = (top + low) * 0.5f;
             return Gesture::Hearts;
         }
