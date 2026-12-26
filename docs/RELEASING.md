@@ -7,8 +7,10 @@ MoleCam looks at the newest release here and offers to install it. It believes a
 1. On your own computer, run `tools/release/new_key.ps1` in PowerShell. It puts the private half on the clipboard and prints the public
    half.
 2. In GitHub, open **Settings > Environments > New environment** and call it `release`.
-   - Tick **Required reviewers** and add yourself.
-   - Under **Deployment branches and tags**, choose **Selected branches and tags** and add the tag rule `v*`.
+   - Tick **Required reviewers**, add yourself, untick **Allow administrators to bypass**, and press **Save protection rules**. Reload
+     the page to see that it was saved: without a reviewer, a release goes out unasked.
+   - Under **Deployment branches and tags**, choose **Selected branches and tags** and add a rule with **Ref type: Tag** and the pattern
+     `v*`. A branch rule looks the same, and blocks every release.
    - Under **Environment secrets**, add `UPDATE_KEY` and paste the private half.
 3. Save the private half in your password manager too, then clear the clipboard. If Windows' clipboard history is on (Windows key + V),
    clear that as well.
