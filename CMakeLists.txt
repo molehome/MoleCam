@@ -110,6 +110,7 @@ if(WIN32)
   install(FILES README.md NOTICE.md scripts/uninstall.ps1 DESTINATION ${P})
   install(FILES ${ORT}/LICENSE DESTINATION ${P}/licences RENAME onnxruntime.txt)
   install(FILES ${ORT}/ThirdPartyNotices.txt DESTINATION ${P}/licences RENAME onnxruntime-third-party.txt)
+  install(FILES LICENSE DESTINATION ${P})
   install(FILES licences/apache-2.0.txt DESTINATION ${P}/licences)
   # Last, once every other file is there: the installer carries the hash of each.
   install(CODE "set(PACKAGE \"\${CMAKE_INSTALL_PREFIX}/${P}\")\nset(INSTALLER \"${CMAKE_SOURCE_DIR}/scripts/install.ps1\")")

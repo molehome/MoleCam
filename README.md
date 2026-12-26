@@ -112,4 +112,6 @@ Every push does this on GitHub, on Windows 11 on ARM, then:
 
 **Not covered by tests:** a real webcam, the Teams and Zoom apps, and how each gesture feels with a real person.
 
-See [NOTICE.md](NOTICE.md) for acknowledgements and licences.
+## Licence
+Copyright 2026 molehome. WinCam Motion's own code is under the [Apache License 2.0](LICENSE). It comes with no warranty.
+See [NOTICE.md](NOTICE.md) for the other work it uses, and the licences of that work.

@@ -1,6 +1,7 @@
 # Acknowledgements and licences
 
-WinCam Motion's own code was written for this project. No code was taken from the projects below.
+WinCam Motion. Copyright 2026 molehome. Its own code is under the [Apache License 2.0](LICENSE), and was written for this
+project. No code was taken from the projects below.
 
 | | Licence | Used for |
 |---|---|---|
