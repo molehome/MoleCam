@@ -141,6 +141,7 @@ try {
     Check 'nothing shows through on reopening' (-not ((Get-Content "$lab\watch.txt") -match 'pattern|live'))
     Menu 110; Expect 'pattern' 1
     Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match 'Frozen'); $a = "$(& "$to\wcm-probe.exe" pattern 3 share)"
+    Write-Host "         $a"
     Check 'the frozen picture grows old' ($a -match 'delay (\d+) ms' -and [int]$Matches[1] -gt 800)
     Menu 112; Start-Sleep 1; Check 'and thaws' (Sharp)
 

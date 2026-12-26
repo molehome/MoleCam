@@ -1,7 +1,14 @@
-# Acknowledgements
+# Acknowledgements and licences
 
 WinCam Motion's own code was written for this project. No code was taken from the projects below.
 
-- [Slipring](https://github.com/AhsanAyaz/slipring) by Ahsan Ayaz (GPL-3.0) is the idea behind it.
-- [Windows-Camera samples](https://github.com/microsoft/Windows-Camera) by Microsoft (MIT) and
-  [VCamSample](https://github.com/smourier/VCamSample) by Simon Mourier (MIT) showed how Windows 11 expects a virtual camera to behave.
+| | Licence | Used for |
+|---|---|---|
+| [MediaPipe models](https://ai.google.dev/edge/mediapipe/solutions/guide) by Google: hand landmarker, BlazeFace short range, selfie segmenter | Apache 2.0 | `models/`, converted to ONNX with [tf2onnx](https://github.com/onnx/tensorflow-onnx). The weights are unchanged |
+| [MediaPipe test photographs](https://github.com/google-ai-edge/mediapipe) by Google | Apache 2.0 | `tests/pictures/` |
+| [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.26.0 by Microsoft | MIT | Runs the models. Shipped as `onnxruntime.dll` |
+| Visual C++ runtime by Microsoft | Visual Studio redistributable terms | Shipped as `msvcp140*.dll`, `vcruntime140*.dll` and `concrt140.dll` |
+| [Windows-Camera samples](https://github.com/microsoft/Windows-Camera) by Microsoft, [VCamSample](https://github.com/smourier/VCamSample) by Simon Mourier | MIT | Showed how Windows 11 expects a virtual camera to behave |
+| [Slipring](https://github.com/AhsanAyaz/slipring) by Ahsan Ayaz | GPL 3.0 | The idea. None of its code is here |
+
+The full licences ship in the `licences` folder.
