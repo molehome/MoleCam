@@ -236,12 +236,14 @@ const std::vector<const float*>& Model::Run(const Pyramid& picture, const Region
 
 HandFinder::HandFinder(const std::wstring& models) : palm_(models, "palm"), hand_(models, "hand"), anchors_(Anchors(192)) {}
 
-std::vector<Region> HandFinder::Palms(const Pyramid& picture) {
-    const Region whole = Whole(picture);
-    const auto& out = palm_.Run(picture, whole, 0, 1);
-    std::vector<Region> regions;
-    for (const Found& f : Decode(out[0], out[1], anchors_, 7, 192, 0.5f)) regions.push_back(AroundPalm(f, whole));
-    return regions;
+std::vector<HandFinder::Palm> HandFinder::Palms(const Pyramid& picture, const Region& look) {
+    const auto& out = palm_.Run(picture, look, 0, 1);
+    std::vector<Palm> palms;
+    for (const Found& f : Decode(out[0], out[1], anchors_, 7, 192, 0.5f)) {
+        const Point c = f.box.Centre();
+        palms.push_back({AroundPalm(f, look), ToPicture(look, c.x, c.y), std::max(f.box.w, f.box.h) * look.w});
+    }
+    return palms;
 }
 
 bool HandFinder::Read(const Pyramid& picture, const Region& region, Hand& hand) {
@@ -252,15 +254,20 @@ bool HandFinder::Read(const Pyramid& picture, const Region& region, Hand& hand) 
 }
 
 std::vector<Hand> HandFinder::Find(const Pyramid& picture, double now) {
-    const auto around = [](const Region& r) { return Box{r.centre.x - r.w / 2, r.centre.y - r.h / 2, r.w, r.h}; };
+    // The same hand found twice, not two hands side by side: in a heart they touch, and what is around them overlaps a great deal.
+    const auto same = [](const Hand& a, const Hand& b) {
+        float apart = 0;
+        for (int i = 0; i < 21; ++i) apart += Distance(a.at[i], b.at[i]) / 21;
+        const float size = std::max(a.Size(), b.Size());
+        return apart < 0.45f * size || Distance(a.Palm(), b.Palm()) < 0.35f * size;
+    };
     std::vector<Track> kept;
     const auto keep = [&](const Region& region, const Track* before) {
         Track t;
         if (!Read(picture, region, t.hand)) return;
         t.region = AroundHand(t.hand);
         if (t.region.w < 20 || t.region.w > 2.5f * picture.Width()) return;
-        for (const Track& k : kept)
-            if (Overlap(around(k.region), around(t.region)) > 0.5f || Distance(k.hand.Palm(), t.hand.Palm()) < 0.4f * k.hand.Size()) return;
+        for (const Track& k : kept) if (same(k.hand, t.hand)) return;
         t.seen = now;
         if (before && now > before->seen) {
             // Steady when still, quick when moving (the "one euro" filter).
@@ -276,14 +283,21 @@ std::vector<Hand> HandFinder::Find(const Pyramid& picture, double now) {
         kept.push_back(t);
     };
     for (const Track& t : tracks_) keep(t.region, &t);
-    // Looking for new hands is the slow part, so with one or none in view do it only every few pictures.
-    if (kept.size() < 2 && (++since_search_ >= 3 || kept.size() < tracks_.size())) {
-        since_search_ = 0;
-        for (const Region& r : Palms(picture)) {
+    // Looking for new hands is the slow part, so with one or none in view do it only every few pictures. The model sees only 192
+    // points across, so between looks at the whole picture there is a closer one, around the hand already found or the middle.
+    since_search_ = kept.size() < tracks_.size() ? 0 : (since_search_ + 1) % 3;
+    if (kept.size() < 2 && since_search_ != 1) {
+        Region look = Whole(picture);
+        if (since_search_ == 2) {
+            const float side = float(std::min(picture.Width(), picture.Height())), half = side / 2;
+            look = {{picture.Width() / 2.0f, picture.Height() / 2.0f}, side, side, 0};
+            if (!kept.empty()) look.centre.x = std::clamp(kept[0].hand.Palm().x, half, picture.Width() - half);
+        }
+        for (const Palm& p : Palms(picture, look)) {
             if (kept.size() >= 2) break;
             bool known = false;
-            for (const Track& k : kept) known |= Overlap(around(k.region), around(r)) > 0.4f;
-            if (!known) keep(r, nullptr);
+            for (const Track& k : kept) known |= Distance(k.hand.Palm(), p.at) < 0.4f * std::max(k.hand.Size(), p.size);
+            if (!known) keep(p.region, nullptr);
         }
     }
     tracks_ = std::move(kept);

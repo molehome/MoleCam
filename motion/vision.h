@@ -55,12 +55,13 @@ public:
 
 private:
     struct Track { Region region; Hand hand; std::array<Point, 21> speed{}; double seen = 0; };
-    std::vector<Region> Palms(const Pyramid& picture);
+    struct Palm { Region region; Point at; float size; };
+    std::vector<Palm> Palms(const Pyramid& picture, const Region& look);
     bool Read(const Pyramid& picture, const Region& region, Hand& hand);
     Model palm_, hand_;
     std::vector<Box> anchors_;
     std::vector<Track> tracks_;
-    int since_search_ = 100;
+    int since_search_ = 2;
 };
 
 class FaceFinder {

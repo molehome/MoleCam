@@ -46,6 +46,27 @@ int main(int argc, char** argv) {
             CHECK(found.size() == count);
             CHECK(Pose(found, faces.Find(p, 640), where) == want);
         };
+        {   // two hands side by side, as in a heart, are two hands and not one
+            Frame pair;
+            pair.width = fist.width * 2; pair.height = fist.height;
+            pair.nv12.assign(Nv12Size(pair.width, pair.height), 128);
+            const uint32_t cut = 80, w = fist.width - cut;  // little room between them
+            pair.width = w * 2;
+            pair.nv12.resize(Nv12Size(pair.width, pair.height));
+            for (uint32_t y = 0; y < fist.height; ++y)
+                for (uint32_t x = 0; x < w; ++x) pair.nv12[size_t{y} * pair.width + x] = pair.nv12[size_t{y} * pair.width + pair.width - 1 - x] = fist.nv12[size_t{y} * fist.width + x];
+            const size_t from = size_t{fist.width} * fist.height, to = size_t{pair.width} * pair.height;
+            for (uint32_t y = 0; y < fist.height / 2; ++y)
+                for (uint32_t x = 0; x < w; x += 2)
+                    for (uint32_t c = 0; c < 2; ++c) pair.nv12[to + size_t{y} * pair.width + x + c] = pair.nv12[to + size_t{y} * pair.width + pair.width - 2 - x + c] = fist.nv12[from + size_t{y} * fist.width + x + c];
+            Pyramid p;
+            const Frame both = InRoom(pair, 1280, 720);
+            p.Build(both);
+            find.Reset();
+            size_t most = 0;
+            for (int i = 0; i < 14; ++i) most = find.Find(p, i / 30.0).size();
+            CHECK(most == 2);
+        }
         const Frame room = InRoom({}, 1280, 720);
         look(InRoom(thumb, 1280, 720), 1, Gesture::Confetti);
         look(InRoom(thumb, 1920, 1080), 1, Gesture::Confetti);

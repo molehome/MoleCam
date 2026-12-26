@@ -26,7 +26,7 @@ double Hold(Gesture g) {
 }
 
 // Distances between fingertips, in palm lengths.
-constexpr float kPinch = 0.36f, kHeart = 0.65f, kThumbClear = 0.28f;
+constexpr float kPinch = 0.36f, kHeart = 0.65f, kThumbClear = 0.4f;
 
 constexpr double kFlicker = 0.2;  // a pose may be lost for this long without starting again
 
@@ -79,11 +79,12 @@ Gesture Pose(const std::vector<Hand>& hands, const std::optional<Face>& face, Po
             where = h.Palm();
             return Gesture::Freeze;
         }
-        // Thumb up, the rest folded, and the thumb well clear of the fist. One finger may be hard to see.
+        // Thumb up, the rest folded, and the thumb well clear of the fist. One finger may be hard to see. The further out the thumb,
+        // the more it may lean.
         const float highest = std::min({p[IndexKnuckle].y, p[IndexMiddle].y, p[MiddleMiddle].y});
         const Point thumb = p[ThumbTip] - p[ThumbKnuckle];
         if (s.index_in + s.middle_in + s.ring_in + s.little_in >= 3 && !s.index && !s.middle && !s.ring && !s.little &&
-            highest - p[ThumbTip].y > kThumbClear * size && -thumb.y > 0.72f * Length(thumb)) {
+            highest - p[ThumbTip].y > kThumbClear * size && -thumb.y > (highest - p[ThumbTip].y > 0.55f * size ? 0.5f : 0.72f) * Length(thumb)) {
             where = p[ThumbTip];
             return Gesture::Confetti;
         }
