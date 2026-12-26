@@ -26,17 +26,17 @@ under the GPL 3.0 or later, and none of its code is used here. If you are on Lin
 ## Install
 You need Windows 11 on ARM and administrator rights.
 
-1. Sign in to GitHub, get **MoleCam-setup** from the newest green run on `main` under **Actions > Build**, and extract it.
+1. Download **MoleCam-setup.exe** from the [newest release](https://github.com/molehome/MoleCam/releases/latest).
 2. MoleCam is [not signed yet](CODE_SIGNING.md), so check that the file is the one that was built. In PowerShell, in that folder:
 
        (Get-FileHash .\MoleCam-setup.exe).Hash
 
-   It must match the SHA-256 on that run's **Summary** page.
+   It must match the SHA-256 on the release's page.
 3. Close your calls, then double-click **MoleCam-setup.exe**. Because it is not signed, Windows may say it protected your PC. If the
    SHA-256 matched, choose **More info > Run anyway**. On a work computer that will not allow it, ask your IT team.
 4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.
 
-To update, run a newer setup over the top. Your settings stay.
+MoleCam then [offers newer versions itself](#updates). You can also run a newer setup over the top. Your settings stay.
 
 ## Remove
 Close your calls, then **Settings > Apps > Installed apps > MoleCam > Uninstall**. That removes the app, the camera, the Start menu
