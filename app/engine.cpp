@@ -111,6 +111,7 @@ void Engine::Serve(PipeServer& pipe) {
     std::wstring open_id;
     Frame frame;
     bool share = false;  // tried when another app has the webcam to itself
+    bool failed = false;  // the last try did, and its card is still up
     const auto tell = [&](Status s) { status_ = s; return pipe.Send(s); };
 
     if (!tell(Status::Starting)) return;
@@ -118,25 +119,29 @@ void Engine::Serve(PipeServer& pipe) {
         if (paused_) {
             if (source && effects_ready_) motion_->Forget();
             source.reset();
+            failed = false;
             // Repeating it is how we notice that the viewer has gone.
             if (!tell(Status::Paused)) return;
             WaitForSingleObject(changed_, 500);
             continue;
         }
         const std::wstring wanted = Camera();
-        if (source && wanted != open_id) source.reset();
+        if (wanted != open_id) { source.reset(); failed = false; }
         if (!source) {
-            if (!tell(Status::Starting)) return;
+            // Not when trying again, or the card would flicker once a second.
+            if (!failed && !tell(Status::Starting)) return;
             open_id = wanted;
             source = pattern_ ? MakePattern() : MakeWebcam(wanted, share);
             const Status opened = source->Open();
             if (opened != Status::Live) {
                 source.reset();
                 share = opened == Status::CameraBusy && !share;
+                failed = true;
                 if (!tell(opened)) return;
                 WaitForSingleObject(changed_, 1000);
                 continue;
             }
+            failed = false;
             if (effects_ready_) motion_->Forget();  // what was seen before may be another webcam, or another time
         }
         const Status got = source->Next(frame, changed_);
@@ -164,6 +169,7 @@ void Engine::Serve(PipeServer& pipe) {
             source.reset();
             share = got == Status::CameraBusy && !share;
             if (share) continue;  // at once: this is not a fault
+            failed = true;
             if (!tell(got)) return;
             WaitForSingleObject(changed_, 1000);
         }

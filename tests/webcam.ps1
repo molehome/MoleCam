@@ -62,6 +62,9 @@ try {
     Step 'No webcam at all'
     Start-App
     Look 'card: NO CAMERA' | Out-Null
+    Start-Watch; Start-Sleep 6; Stop-Process -Id $watch.Id
+    Check 'the card does not flicker while the app keeps trying' (@((Get-Content "$lab\watch.txt") -match 'STARTING').Count -le 1 -and (Seen) -like 'card: NO CAMERA*')
+    Start-Sleep 1
 
     Step 'Different kinds of webcam'
     foreach ($kind in @(0, 'pattern', 'NV12 and YUY2, best mode not listed first'), @(1, 'pattern', 'YUY2 only, 720p'), @(2, 'boxed', '4:3')) {
