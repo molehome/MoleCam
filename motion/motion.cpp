@@ -270,7 +270,10 @@ void Motion::Process(Frame& frame, double now) {
     { std::lock_guard hold(lock_); settings = settings_; }
     outline_fresh_ = false;
     small_.Build(frame);
-    if (outline_.w != small_.At(2).w || outline_.h != small_.At(2).h) {  // a different webcam or mode
+    if (frame.width != width_ || frame.height != height_) {  // a different webcam or mode
+        width_ = frame.width;
+        height_ = frame.height;
+        outline_ok_ = false;
         past_.clear();
         outline_.at.clear();
         frozen_ = false;

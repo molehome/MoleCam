@@ -125,6 +125,22 @@ int main(int argc, char** argv) {
         motion.Reset();
         CHECK(run(someone, 90).nv12 == someone.nv12);
     }
+    for (bool blur : {false, true}) {  // from the menu, with gestures off and nothing done before
+        Motion motion(models, 1, true);
+        Settings s;
+        s.blur = blur; motion.Use(s);
+        const Frame dark = InRoom({}, 1280, 720);
+        const auto run = [&](const Frame& in, int n) { Frame f; for (int i = 0; i < n; ++i, t += 1 / 30.0) { f = in; motion.Process(f, t); } return f; };
+        const Frame before = run(someone, 10);
+        motion.ToggleFreeze();
+        run(someone, 15);
+        const Frame held = run(dark, 60);
+        CHECK(motion.Now().frozen);
+        CHECK(std::abs(Rough(held, 600, 340, 80) - Rough(before, 600, 340, 80)) < 0.5 && std::abs(int(held.nv12[500 * 1280 + 640]) - before.nv12[500 * 1280 + 640]) < 6);
+        motion.ToggleFreeze();
+        run(dark, 15);
+        CHECK(!motion.Now().frozen);
+    }
     std::printf("Gestures through the whole chain\n");
     for (auto [picture, party] : {std::pair{&thumb, true}, {&fist, false}, {&hands, false}}) {
         Motion motion(models, 1, true);

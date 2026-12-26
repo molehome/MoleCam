@@ -69,6 +69,7 @@ private:
     bool outline_ok_ = false, outline_fresh_ = false;
     std::vector<float> scratch_;
 
+    uint32_t width_ = 0, height_ = 0;
     bool vanished_ = false;
 
     bool frozen_ = false, thaw_wanted_ = false;
