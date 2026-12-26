@@ -20,9 +20,7 @@ SignPath signs open-source Windows programs for free. The form is at [signpath.o
 **Before it goes in**
 - [ ] The website must say **"Code signing policy"** in those words, on the home page and by the download. Today it only links to
       `CODE_SIGNING.md` from "isn't signed for Windows yet". Do not say that SignPath signs MoleCam: it has not accepted it.
-- [ ] Decide whether to apply now or wait. SignPath asks for evidence that people use and trust the project, and has turned down new
-      projects for lack of it. On 26 December there were 6 downloads, some of them our own checks, and no reviews or discussion.
-      Claude's advice was to wait until there is something to link to. The owner decides.
+- [ ] The owner decides when to apply, and fills in the links and the download count under Reputation.
 
 **Answers**
 
@@ -66,12 +64,11 @@ mentions the daily look for updates. It is also **the first real test of MoleCam
 - [ ] The owner chooses **Updates > Look now** and installs it that way. Then a real call, to see the black start.
 
 ### 3. Security review
-An independent review on 26 December found 13 things. The website's two (its file check, and its request logs) and the wrong wording are
-fixed. The rest are open, and their details are **in the owner's private report, not here**. Ask him for it. Several belong in the
-next app release after 0.5.2, and are worth doing **before MoleCam is promoted** anywhere, while few people have it.
+Claude reviewed the code, the release steps and the website on 26 December. What it found on the website is fixed. The rest is **in the
+owner's private report, not here**: ask him for it before planning the next app release after 0.5.2.
 
 ### 4. Then
-- Tell people about it, for example on Reddit, with credit to Slipring and a short clip. That is also what SignPath wants to see.
+- Tell people about it, for example on Reddit, with credit to Slipring and a short clip.
 - The repository's **About** text still mentions freeze as a gesture, and has no link to the website. Only the owner can change it.
 
 ## Decisions already made
