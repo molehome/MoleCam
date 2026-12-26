@@ -46,6 +46,10 @@ public:
     void Pretend(const Read& read);   // for tests: as if this had been seen, in fractions of the picture
     Report Now() const;
 
+    // From the thread that calls Process.
+    void Forget();  // drops earlier pictures: the webcam was closed, so they no longer show how things are
+    void Leave();   // the call has ended. A freeze becomes black: neither an old picture nor a live one may open the next call
+
 private:
     struct Past { Frame frame; Plane alpha; double at; bool hand; };
     struct Piece { float x, y, vx, vy, spin, angle, size, born, life; uint8_t kind, yuv[3]; };

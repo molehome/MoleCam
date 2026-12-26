@@ -25,6 +25,8 @@ jobs:
           python tests/no_network.py dist/WinCamMotion-arm64
           if ($LASTEXITCODE) { exit 1 }
           Get-ChildItem dist/WinCamMotion-arm64 -Recurse -File | Format-Table Length, Name
+          $hash = (Get-FileHash dist/WinCamMotion-arm64/install.ps1).Hash
+          "SHA-256 of ``install.ps1``: ``$hash``" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v6
         with:
           name: WinCamMotion-arm64

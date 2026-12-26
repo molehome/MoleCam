@@ -141,6 +141,41 @@ int main(int argc, char** argv) {
         run(dark, 15);
         CHECK(!motion.Now().frozen);
     }
+    std::printf("Freeze never shows an earlier call, and never lets go by itself\n");
+    for (bool blur : {false, true}) for (bool gestures : {false, true}) {
+        const auto plain = [](uint32_t w, uint32_t h, uint8_t luma) {
+            Frame f; f.width = w; f.height = h; f.nv12.assign(Nv12Size(w, h), 128);
+            std::fill_n(f.nv12.begin(), size_t{w} * h, luma);
+            return f;
+        };
+        const Frame first = plain(1280, 720, 60), second = plain(1280, 720, 200), other = plain(640, 480, 200);
+        Motion motion(models, 1, true);
+        Settings s;
+        s.blur = blur; s.gestures = gestures; motion.Use(s);
+        const auto run = [&](const Frame& in, int n) { Frame f; for (int i = 0; i < n; ++i, t += 1 / 30.0) { f = in; motion.Process(f, t); } return f; };
+        const auto near_ = [](const Frame& f, int luma) { return std::abs(int(f.nv12[f.nv12.size() / 3]) - luma) <= 2; };
+        for (int early : {1, 3, 12, 30}) {
+            CHECK(near_(run(first, 60), 60));
+            motion.Leave();
+            t += 8 * 3600;
+            run(second, early);
+            motion.ToggleFreeze();
+            CHECK(near_(run(second, 20), 200) && motion.Now().frozen);
+            motion.Reset();
+        }
+        run(first, 60);
+        motion.ToggleFreeze();
+        run(first, 2);  // still fading in
+        for (int i = 0; i < 10; ++i) CHECK(near_(run(other, 1), 60) && motion.Now().frozen);  // another webcam takes over
+        CHECK(near_(run(second, 5), 60) && motion.Now().frozen);
+        motion.Leave();
+        CHECK(motion.Now().vanished && !motion.Now().frozen);
+        CHECK(Black(run(second, 5)));  // frozen when the call ended, so the next one opens in black
+        motion.ToggleVanish();
+        CHECK(near_(run(second, 5), 200) && !motion.Now().vanished);
+        motion.Leave();
+        CHECK(near_(run(second, 1), 200));  // nothing hidden, nothing changed
+    }
     std::printf("Gestures through the whole chain\n");
     for (auto [picture, party] : {std::pair{&thumb, true}, {&fist, false}, {&hands, false}}) {
         Motion motion(models, 1, true);

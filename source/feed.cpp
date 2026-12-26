@@ -1,12 +1,43 @@
 #include "feed.h"
 
 #include <chrono>
+#include <string>
 
 namespace wcm {
 namespace {
 constexpr DWORD kRetry = 250;       // between attempts to find the app
 constexpr ULONGLONG kStale = 1500;  // a picture older than this is no longer "live"
+
+// The program that may send pictures. Only an administrator can put a file beside this DLL. The tests build it with their own name.
+#ifndef WCM_SENDER
+#define WCM_SENDER L"WinCamMotion.exe"
+#endif
+
+// Any program can make a pipe with our name before the app does, so see who is at the other end. If in doubt, no.
+bool FromOurApp(HANDLE pipe) {
+    static const int here = 0;
+    HMODULE self = nullptr;
+    wchar_t text[1024];
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                            reinterpret_cast<LPCWSTR>(&here), &self)) return false;
+    DWORD length = GetModuleFileNameW(self, text, DWORD(std::size(text)));
+    if (!length || length >= std::size(text)) return false;
+    std::wstring wanted(text, length);
+    const size_t slash = wanted.find_last_of(L'\\');
+    if (slash == std::wstring::npos) return false;
+    wanted.replace(slash + 1, std::wstring::npos, WCM_SENDER);
+
+    ULONG id = 0;
+    if (!GetNamedPipeServerProcessId(pipe, &id)) return false;
+    const HANDLE process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, id);
+    if (!process) return false;
+    length = DWORD(std::size(text));
+    const BOOL named = QueryFullProcessImageNameW(process, 0, text, &length);
+    CloseHandle(process);
+    return named && CompareStringOrdinal(wanted.c_str(), int(wanted.size()), text, int(length), TRUE) == CSTR_EQUAL;
 }
+
+}  // namespace
 
 bool Feed::Start() {
     if (thread_.joinable()) return true;
@@ -62,7 +93,7 @@ void Feed::Run() {
         HANDLE pipe = CreateFileW(kPipeName, GENERIC_READ, 0, nullptr, OPEN_EXISTING,
                                   FILE_FLAG_OVERLAPPED | SECURITY_SQOS_PRESENT | SECURITY_IDENTIFICATION, nullptr);
         if (pipe != INVALID_HANDLE_VALUE) {
-            try { Serve(pipe); } catch (...) {}
+            try { if (FromOurApp(pipe)) Serve(pipe); } catch (...) {}
             CloseHandle(pipe);
             Publish(nullptr, Status::NoApp);
         }

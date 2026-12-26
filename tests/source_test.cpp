@@ -159,6 +159,16 @@ int main(int argc, char** argv) {
         const auto live = [](const Picture& x) { return x.bytes[0] == 150; };
         const auto dark = [](const Picture& x) { return x.bytes[0] < 60; };
 
+        if (argc > 2) {  // the DLL as it ships, which must not take pictures from this program
+            std::printf("A stranger with the app's pipe: only ever a card\n");
+            FakeApp stranger;
+            p.Start(MFVideoFormat_NV12, 1920, 1080);
+            CHECK(!p.Until([&](const Picture& x) { return !dark(x); }, 4000));
+            OK(p.source->Shutdown());
+            std::printf(failures ? "%d checks failed\n" : "Refused, as it should be\n", failures);
+            _exit(failures != 0);
+        }
+
         std::printf("No app: a card\n");
         p.Start(MFVideoFormat_NV12, 1920, 1080);
         Picture a = p.Next(), b = p.Next();

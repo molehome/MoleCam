@@ -85,8 +85,14 @@ if(WIN32)
 
   add_executable(source_test tests/source_test.cpp)
   target_link_libraries(source_test PRIVATE applink)
-  add_test(NAME camera COMMAND source_test $<TARGET_FILE:WinCamMotionSource>)
-  set_tests_properties(camera PROPERTIES TIMEOUT 120)
+  # The camera takes pictures only from the app, so most tests use a copy that takes them from the test program instead.
+  add_library(TestSource SHARED source/dllmain.cpp source/camera.cpp source/feed.cpp source/exports.def)
+  target_include_directories(TestSource PRIVATE source)
+  target_compile_definitions(TestSource PRIVATE WCM_SENDER=L"source_test.exe")
+  target_link_libraries(TestSource PRIVATE common ${MF})
+  add_test(NAME camera COMMAND source_test $<TARGET_FILE:TestSource>)
+  add_test(NAME stranger COMMAND source_test $<TARGET_FILE:WinCamMotionSource> stranger)
+  set_tests_properties(camera stranger PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)
 
   # What ONNX Runtime needs beside it. The Visual C++ files are included, so nothing has to be installed first.
   add_custom_target(runtime ALL
@@ -101,8 +107,11 @@ if(WIN32)
   install(TARGETS WinCamMotionSource RUNTIME DESTINATION ${P} ARCHIVE DESTINATION unused)
   install(FILES ${ORT_BIN}/onnxruntime.dll ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION ${P})
   install(DIRECTORY models DESTINATION ${P})
-  install(FILES README.md NOTICE.md scripts/install.ps1 scripts/uninstall.ps1 DESTINATION ${P})
+  install(FILES README.md NOTICE.md scripts/uninstall.ps1 DESTINATION ${P})
   install(FILES ${ORT}/LICENSE DESTINATION ${P}/licences RENAME onnxruntime.txt)
   install(FILES ${ORT}/ThirdPartyNotices.txt DESTINATION ${P}/licences RENAME onnxruntime-third-party.txt)
   install(FILES licences/apache-2.0.txt DESTINATION ${P}/licences)
+  # Last, once every other file is there: the installer carries the hash of each.
+  install(CODE "set(PACKAGE \"\${CMAKE_INSTALL_PREFIX}/${P}\")\nset(INSTALLER \"${CMAKE_SOURCE_DIR}/scripts/install.ps1\")")
+  install(SCRIPT scripts/seal.cmake)
 endif()

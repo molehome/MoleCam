@@ -143,7 +143,9 @@ try {
     Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match '  Frozen$'); $a = "$(& "$to\wcm-probe.exe" pattern 3 share)"
     Write-Host "         $a"
     Check 'the frozen picture grows old' ($a -match 'delay (\d+) ms' -and [int]$Matches[1] -gt 800)
-    Menu 112; Start-Sleep 1; Check 'and thaws' (Sharp)
+    Stop-Process -Id $watch.Id; Start-Sleep 2; Start-Watch; Expect 'black' 5
+    Check 'frozen when the call ended: the next one opens in black, with nothing showing through' (-not ((Get-Content "$lab\watch.txt") -match 'pattern|live'))
+    Menu 112; Start-Sleep 1; Check 'and comes back' (Sharp)
 
     Step 'A gesture, seen by the whole app'
     Stop-Process -Id $watch.Id; Start-Sleep 1

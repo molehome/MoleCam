@@ -49,6 +49,29 @@ void Motion::Pretend(const Read& read) { std::lock_guard hold(track_lock_); aske
 void Motion::Celebrate(Gesture kind) { std::lock_guard hold(track_lock_); Read r; r.fired = kind; r.where = {0.5f, 0.75f}; asked_.push_back(r); }
 Report Motion::Now() const { std::lock_guard hold(lock_); return report_; }
 
+void Motion::Forget() {
+    past_.clear();
+    outline_ok_ = false;
+    outline_.at.clear();
+    hands_seen_.clear();
+    std::lock_guard hold(track_lock_);
+    reads_.clear();
+    track_frame_ = {};
+    track_ready_ = false;
+}
+
+void Motion::Leave() {
+    Forget();
+    if (frozen_ && !thaw_wanted_) vanished_ = true;
+    frozen_ = thaw_wanted_ = false;
+    freeze_at_ = -10;
+    ice_ = ice_done_ = {};
+    ice_alpha_ = {};
+    std::lock_guard hold(lock_);
+    report_.vanished = vanished_;
+    report_.frozen = false;
+}
+
 void Motion::Say(const std::string& note) {
     std::lock_guard hold(lock_);
     report_.note = note;
@@ -275,8 +298,7 @@ void Motion::Process(Frame& frame, double now) {
         height_ = frame.height;
         outline_ok_ = false;
         past_.clear();
-        outline_.at.clear();
-        frozen_ = false;
+        outline_.at.clear();  // but a frozen picture stays, at its own size: only the person may bring back a live one
     }
 
     // Gestures, from the tracking thread or, in tests, right here.
@@ -370,7 +392,9 @@ void Motion::Process(Frame& frame, double now) {
         past_.push_back(std::move(p));
     }
 
-    const float ice = std::min(1.0f, float((now - freeze_at_) / kFade)), mix = frozen_ ? ice : 1 - ice;
+    const float ice = std::min(1.0f, float((now - freeze_at_) / kFade));
+    // Pictures of different sizes cannot be blended, so then the frozen one takes over at once.
+    const float mix = !frozen_ ? 1 - ice : ice_.width == frame.width && ice_.height == frame.height ? ice : 1;
     if (mix > 0 && (!ice_ready_ || ice_blurred_ != settings.blur)) {
         ice_done_ = ice_;
         if (settings.blur) Blur(ice_done_, ice_alpha_);

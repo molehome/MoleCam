@@ -25,6 +25,20 @@ try {
     if ($LASTEXITCODE) { throw 'The browser did not show the camera properly' }
     Write-Host '--- installing over the top'
     & (Join-Path $Package 'install.ps1') -NoStart; Look card
+    Write-Host '--- a download with an extra file in it: the file is left out'
+    $odd = Join-Path $env:TEMP 'WinCamMotion-odd'
+    Copy-Item $Package $odd -Recurse
+    Set-Content "$odd\winmm.dll" 'planted'
+    & "$odd\install.ps1" -NoStart
+    if (Test-Path "$to\winmm.dll") { throw 'A file that is not part of the app was installed' }
+    Write-Host '--- a download with a changed DLL: refused, and what was installed still works'
+    $before = (Get-FileHash "$to\WinCamMotionSource.dll").Hash
+    Add-Content "$odd\WinCamMotionSource.dll" 'changed'
+    $refused = $false
+    try { & "$odd\install.ps1" -NoStart } catch { $refused = "$_" -match 'not the file that was built'; Write-Host "  $_" }
+    if (-not $refused) { throw 'A changed DLL was installed' }
+    if ((Get-FileHash "$to\WinCamMotionSource.dll").Hash -ne $before -or (Test-Path "$to (new)")) { throw 'The refused install left a mark' }
+    Look card
 } finally {
     if (Test-Path $log) { Get-Content $log | Out-Host }
 }

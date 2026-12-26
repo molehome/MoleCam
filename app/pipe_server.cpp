@@ -1,5 +1,6 @@
 #include "pipe_server.h"
 
+#include <aclapi.h>
 #include <sddl.h>
 
 #include <memory>
@@ -29,6 +30,34 @@ HRESULT Descriptor(PSECURITY_DESCRIPTOR* out) {
                ? S_OK : HRESULT_FROM_WIN32(GetLastError());
 }
 
+// The camera DLL checks that it is this program at the other end of the pipe. Windows' services cannot look at a person's
+// programs unless allowed to, so let them see this one's name and no more.
+HRESULT LetServicesIdentifyUs() {
+    PSECURITY_DESCRIPTOR now = nullptr;
+    PACL old = nullptr, both = nullptr;
+    DWORD e = GetSecurityInfo(GetCurrentProcess(), SE_KERNEL_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr, &old, nullptr, &now);
+    if (!e) {
+        BYTE service[SECURITY_MAX_SID_SIZE], system[SECURITY_MAX_SID_SIZE];
+        DWORD a = sizeof service, b = sizeof system;
+        if (!CreateWellKnownSid(WinLocalServiceSid, nullptr, service, &a) || !CreateWellKnownSid(WinLocalSystemSid, nullptr, system, &b)) {
+            e = GetLastError();
+        } else {
+            EXPLICIT_ACCESSW allow[2]{};
+            PSID who[] = {service, system};
+            for (int i = 0; i < 2; ++i) {
+                allow[i].grfAccessPermissions = PROCESS_QUERY_LIMITED_INFORMATION;
+                allow[i].grfAccessMode = GRANT_ACCESS;
+                BuildTrusteeWithSidW(&allow[i].Trustee, who[i]);
+            }
+            e = SetEntriesInAclW(2, allow, old, &both);
+            if (!e) e = SetSecurityInfo(GetCurrentProcess(), SE_KERNEL_OBJECT, DACL_SECURITY_INFORMATION, nullptr, nullptr, both, nullptr);
+        }
+    }
+    LocalFree(both);
+    LocalFree(now);
+    return HRESULT_FROM_WIN32(e);
+}
+
 }  // namespace
 
 PipeServer::~PipeServer() {
@@ -40,7 +69,9 @@ HRESULT PipeServer::Open() {
     io_ = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (!io_) return HRESULT_FROM_WIN32(GetLastError());
     SECURITY_ATTRIBUTES access{sizeof access, nullptr, FALSE};
-    const HRESULT hr = Descriptor(&access.lpSecurityDescriptor);
+    HRESULT hr = LetServicesIdentifyUs();
+    if (FAILED(hr)) return hr;
+    hr = Descriptor(&access.lpSecurityDescriptor);
     if (FAILED(hr)) return hr;
     pipe_ = CreateNamedPipeW(kPipeName, PIPE_ACCESS_OUTBOUND | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
                              PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,

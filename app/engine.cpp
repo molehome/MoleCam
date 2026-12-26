@@ -94,6 +94,7 @@ void Engine::Run(PipeServer& pipe) {
         try { Serve(pipe); } catch (const std::exception&) { Log(L"Out of memory while sending pictures"); }
         watched_ = false;
         if (effects_ready_) {
+            motion_->Leave();
             const Report r = motion_->Now();
             if (r.picture_ms > 0) Log(L"Effects took %.1f ms a picture, and finding hands %.1f ms", r.picture_ms, r.track_ms);
         }
@@ -115,6 +116,7 @@ void Engine::Serve(PipeServer& pipe) {
     if (!tell(Status::Starting)) return;
     while (!stopping_) {
         if (paused_) {
+            if (source && effects_ready_) motion_->Forget();
             source.reset();
             // Repeating it is how we notice that the viewer has gone.
             if (!tell(Status::Paused)) return;
@@ -135,6 +137,7 @@ void Engine::Serve(PipeServer& pipe) {
                 WaitForSingleObject(changed_, 1000);
                 continue;
             }
+            if (effects_ready_) motion_->Forget();  // what was seen before may be another webcam, or another time
         }
         const Status got = source->Next(frame, changed_);
         if (got == Status::Live) {

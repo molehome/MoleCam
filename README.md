@@ -23,10 +23,15 @@ You need Windows 11 on ARM and administrator rights.
 1. Get **WinCamMotion-arm64** from the newest green run under **Actions > Build**, and extract it.
 2. In PowerShell **as administrator**, in the extracted folder:
 
-       Get-ChildItem -Recurse | Unblock-File
+       (Get-FileHash .\install.ps1).Hash
+
+   It must match the SHA-256 on that run's **Summary** page. The installer then checks every other file itself.
+3. If it matches:
+
+       Unblock-File .\install.ps1
        .\install.ps1
 
-3. In your call, choose the camera **WinCam Motion (Windows Virtual Camera)**. Restart the call app if it was already open.
+4. In your call, choose the camera **WinCam Motion (Windows Virtual Camera)**. Restart the call app if it was already open.
 
 Do the same with a newer download to update. Close anything that is using a camera first, because it restarts Windows' camera
 services. To remove everything, in PowerShell as administrator:
@@ -54,12 +59,13 @@ Click the tray icon, a ring with an orange centre. To practise, open the Windows
 
 A label at the top of your screen says when others see black or a still picture. It is left out of screen sharing.
 
-If you cut to black and close the call, you are still black in the next one, until you come back or exit the app.
+If you are black or frozen when a call closes, the next one opens in black, until you come back or exit the app. A frozen picture
+is never carried into another call, and it stays frozen if your webcam changes.
 
 ## If something goes wrong
 | You see | Do this |
 |---|---|
-| WINCAM MOTION IS NOT RUNNING | Start **WinCam Motion** from the Start menu |
+| WINCAM MOTION IS NOT RUNNING | Start **WinCam Motion** from the Start menu. A copy run from any other folder is not accepted |
 | BLUR IS NOT AVAILABLE | A file is missing, and it will not show your room by accident. Install again, or turn blur off |
 | CAMERA IS IN USE | Close the other app that is using your real webcam |
 | CAMERA ACCESS IS BLOCKED | Turn on camera access, and access for desktop apps, in Settings > Privacy & security > Camera |
@@ -83,6 +89,8 @@ The log is `%LOCALAPPDATA%\WinCamMotion\log.txt`. It holds events and timings, n
 - `motion/vision.cpp` finds hands, the face and your outline. `motion/gestures.cpp` decides what is a gesture, and holds every
   hold time and distance. `motion/motion.cpp` draws the effects.
 - Hands are followed on a second thread, so a slow picture there never holds up the video.
+- The camera takes pictures only from the `WinCamMotion.exe` installed beside it, so another program cannot pose as the app.
+- `install.ps1` installs only the files that the build listed in it, and checks each one's SHA-256 inside Program Files first.
 - While you are black, the live picture is not used at all. If an effect fails, callers see a card, never the plain picture.
 - The models run on the processor with ONNX Runtime **1.26.0, on purpose**: later official builds can send usage figures to
   Microsoft, and Google's own MediaPipe library sends them to Google. `tests/no_network.py` fails the build if any shipped file
