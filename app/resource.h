@@ -30,3 +30,6 @@
 
 #define IDC_STATUS 200
 #define IDC_VERSION 201
+#define IDC_KEY_VANISH 202
+#define IDC_KEY_FREEZE 203
+#define IDC_KEY_RESET 204

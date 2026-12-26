@@ -2,6 +2,7 @@
 
 #include <mfapi.h>
 
+#include <algorithm>
 #include <chrono>
 #include <memory>
 
@@ -59,6 +60,12 @@ Settings Engine::Chosen() const {
     return settings_;
 }
 
+void Engine::ToggleBlack() {
+    std::lock_guard hold(lock_);
+    if (effects_ready_) motion_->ToggleVanish(true);
+    else black_ = !black_;
+}
+
 void Engine::LoadEffects() {
     wchar_t path[MAX_PATH];
     GetModuleFileNameW(nullptr, path, MAX_PATH);
@@ -76,6 +83,7 @@ void Engine::LoadEffects() {
         motion_ = std::make_unique<Motion>(folder + L"\\models", cores > 4 ? 3 : cores > 2 ? 2 : 1);
         std::lock_guard hold(lock_);
         motion_->Use(settings_);
+        if (black_.exchange(false)) motion_->ToggleVanish(true);  // asked for while they were loading
         effects_ready_ = true;
         Log(L"Effects ready in %llu ms", GetTickCount64() - began);
     } catch (const std::exception& e) {
@@ -156,6 +164,10 @@ void Engine::Serve(PipeServer& pipe) {
                     if (!tell(Status::CameraError)) return;
                     continue;
                 }
+            } else if (black_) {
+                const auto chroma = frame.nv12.begin() + ptrdiff_t(size_t{frame.width} * frame.height);
+                std::fill(frame.nv12.begin(), chroma, uint8_t(16));
+                std::fill(chroma, frame.nv12.end(), uint8_t(128));
             } else if (Chosen().blur) {
                 // Asked to blur the room and unable to, so do not show it.
                 if (!tell(Status::NoBlur)) return;

@@ -123,7 +123,7 @@ struct FakeApp {  // the app's real pipe, with a plain colour in place of the we
     FakeApp() {
         thread = std::thread([this] {
             PipeServer pipe(stop);
-            OK(pipe.Open());
+            OK(pipe.Open(true));
             Frame f; f.width = 1920; f.height = 1080; f.nv12.assign(Nv12Size(1920, 1080), 150);
             while (pipe.WaitForViewer()) {
                 while (WaitForSingleObject(stop, 33) == WAIT_TIMEOUT) if (!(paused ? pipe.Send(Status::Paused) : pipe.Send(f))) break;
@@ -155,6 +155,25 @@ int main(int argc, char** argv) {
         OK(activate->ActivateObject(IID_PPV_ARGS(&p.source)));
         ComPtr<IMFMediaSourceEx> ex; ComPtr<IMFMediaEventGenerator> events; ComPtr<IMFSampleAllocatorControl> control;
         OK(p.source.As(&ex)); OK(p.source.As(&events)); OK(p.source.As(&control));
+
+        std::printf("The app's pipe: closed to ordinary programs\n");
+        if (argc == 2) {
+            const HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+            {
+                PipeServer pipe(stop);
+                OK(pipe.Open());
+                std::thread wait([&] { pipe.WaitForViewer(); });
+                for (DWORD want : {DWORD(GENERIC_READ), DWORD(FILE_READ_ATTRIBUTES), DWORD(READ_CONTROL), DWORD(WRITE_DAC), DWORD(WRITE_OWNER)}) {
+                    const HANDLE h = CreateFileW(kPipeName, want, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+                    const DWORD e = GetLastError();
+                    CHECK(h == INVALID_HANDLE_VALUE && e == ERROR_ACCESS_DENIED);
+                    if (h != INVALID_HANDLE_VALUE) { std::printf("  let in for %lx\n", want); CloseHandle(h); }
+                }
+                SetEvent(stop);
+                wait.join();
+            }
+            CloseHandle(stop);
+        }
 
         const auto live = [](const Picture& x) { return x.bytes[0] == 150; };
         const auto dark = [](const Picture& x) { return x.bytes[0] < 60; };

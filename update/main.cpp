@@ -184,7 +184,7 @@ DWORD FetchSmall(const wchar_t* name, size_t most, Bytes& out) {
 int Latest(Release& r, Bytes& text, Bytes& signature) {
     if (Home().key.empty()) return kUpToDate;  // no key yet, so there is nothing that could be trusted
     const DWORD answer = FetchSmall(kManifest, kMostManifest, text);
-    if (answer == 404) return kUpToDate;  // nothing has been released
+    // A release that cannot be found is not the same as having the newest: somebody might be hiding it.
     if (answer != 200 || FetchSmall(kSignature, kSignatureSize, signature) != 200) return kNoAnswer;
     if (!Signed(text, signature) || !Understand(text, r)) return kNotGenuine;
     return Newer(r) ? kUpdateFound : kUpToDate;

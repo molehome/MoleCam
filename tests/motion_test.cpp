@@ -201,6 +201,34 @@ int main(int argc, char** argv) {
         motion.ToggleVanish(); run(dark, 1);
         CHECK(motion.Now().vanished);                                               // a frozen picture never comes alive on its way out
     }
+    std::printf("A gesture cannot undo the shortcut\n");
+    for (bool room : {false, true}) {
+        Motion motion(models, 1, true);
+        Settings s;
+        s.zap = false; s.room = room; motion.Use(s);
+        const auto run = [&](int n) { for (int i = 0; i < n; ++i, t += 1 / 30.0) { Frame f = someone; motion.Process(f, t); } return motion.Now().vanished; };
+        Read temple;
+        temple.fired = Gesture::Vanish;
+        run(room ? 90 : 5);
+        motion.Pretend(temple);     CHECK(run(2));                          // gone with a gesture,
+        CHECK(motion.Now().empty == room);
+        motion.Pretend(temple);     CHECK(!run(2));                         // and back with one
+        motion.ToggleVanish(true);  CHECK(run(2));
+        motion.Pretend(temple);     CHECK(run(2) && !motion.Now().empty);   // gone with the shortcut: a gesture does nothing
+        motion.Leave();
+        motion.Pretend(temple);     CHECK(run(2));                          // nor in the next call
+        motion.ToggleVanish();      CHECK(!run(2));                         // the button in Settings does
+        if (room) {
+            run(90);
+            motion.Pretend(temple); CHECK(run(2) && motion.Now().empty);
+            motion.ToggleVanish(true); CHECK(run(2) && !motion.Now().empty);
+            motion.Pretend(temple); CHECK(run(2) && !motion.Now().empty);   // from an empty room to black, and it stays black
+            motion.Reset();         CHECK(!run(2));
+        }
+        run(5);
+        motion.Pretend(temple);     CHECK(run(2));
+        motion.Pretend(temple);     CHECK(!run(2));                         // and then gestures work as before
+    }
     std::printf("Leaving an empty room\n");
     {
         const Frame empty = InRoom({}, 1280, 720), other = InRoom(thumb, 1280, 720);

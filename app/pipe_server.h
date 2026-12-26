@@ -11,7 +11,7 @@ class PipeServer {
 public:
     explicit PipeServer(HANDLE stop) : stop_(stop) {}
     ~PipeServer();
-    HRESULT Open();
+    HRESULT Open(bool for_tests = false);  // for_tests: this person's programs may connect, as the camera is then one of them
     bool WaitForViewer();  // false when stopping
     bool Send(const Frame& frame);
     bool Send(Status status);

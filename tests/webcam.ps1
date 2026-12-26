@@ -17,6 +17,9 @@ Add-Type -Namespace T -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr w, int id);
 [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
 [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr w, IntPtr dc, uint flags);
+[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageW(IntPtr w, uint m, IntPtr a, System.Text.StringBuilder b);
+[DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr w, int id, uint mods, uint key);
+[DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr w, int id);
 [StructLayout(LayoutKind.Sequential)] public struct Rect { public int L, T, R, B; }
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, out Rect r);
 '@
@@ -43,6 +46,7 @@ function Close-Menu { Send 0x1F 0 0; Start-Sleep -Milliseconds 300 }
 function Dialog { [T.Win]::FindWindowW('#32770', 'MoleCam settings') }
 function Click($id, $what = 0) { [void][T.Win]::PostMessageW((Dialog), 0x111, ($what -shl 16) -bor $id, 0) }   # what a control there sends
 function Pick-Webcam($n) { [void][T.Win]::PostMessageW([T.Win]::GetDlgItem((Dialog), 1000), 0x14E, $n, 0); Click 1000 1 }
+function Says($id) { $t = [Text.StringBuilder]::new(256); [void][T.Win]::SendMessageW([T.Win]::GetDlgItem((Dialog), $id), 0xD, 256, $t); "$t" }
 function Setting($name) { (Get-ItemProperty 'HKCU:\Software\MoleCam').$name }
 function Picture($window, $file) {   # of the window itself, whatever is in front of it
     try {
@@ -149,9 +153,39 @@ try {
     [void][T.Win]::SetWindowPos($window, 0, 40, 30, 0, 0, 5)   # moved, not resized
     Start-Sleep 2; $at = [T.Win+Rect]::new(); [void][T.Win]::GetWindowRect($window, [ref]$at)
     Check 'it stays where it is put' ($at.L -eq 40 -and $at.T -eq 30)
+    Click 122; Check 'Look now says what came of it'  (Until 40 { (Says 201) -match 'newest version|is available|ready after|Could not check' }); Write-Host "         $((Says 201) -replace '\s+', ' ')"
     Click 100; Expect 'card: VIDEO PAUSED' 3; Click 100; Expect 'pattern' 5
     Click 2; Check 'Close closes it' (Until 3 { (Dialog) -eq 0 }); Start-Sleep 1; Check 'and leaves MoleCam running' ([bool](App)); Expect 'pattern' 1
-    Menu 123; [void](Until 3 { (Dialog) -ne 0 })               # left open for the rest of the day
+    Menu 123; [void](Until 3 { (Dialog) -ne 0 })
+
+    Step 'The shortcut, when it is needed most'
+    Check 'the settings window says it works' ((Says 202) -match '^Ctrl')
+    Stop-Process -Id $watch.Id; Click 2; Menu 102; [void](Until 5 { -not (App) })
+    # Another app has it. This is that app.
+    Check 'taken by another app' ([T.Win]::RegisterHotKey(0, 1, 0x4007, 0x56))
+    Start-App; Menu 123; Check 'the settings window says so' (Until 5 { (Says 202) -match 'another app' })
+    Picture (Dialog) "$PWD\settings-shortcut.png"
+    [void][T.Win]::UnregisterHotKey(0, 1)
+    Check 'it is taken back as soon as it is free'    (Until 8 { (Says 202) -match '^Ctrl' })
+    Click 2; Menu 102; [void](Until 5 { -not (App) })
+    # The effects are broken, and blur is off
+    Rename-Item "$to\models" 'hidden'
+    try {
+        Start-App; Start-Watch; Expect 'pattern' 8
+        Check 'the effects did not load' ([bool]((Get-Content $log) -match 'Effects are off'))
+        Send 0x312 110 0; Expect 'black' 0.5
+        Stop-Process -Id $watch.Id; Start-Sleep 2; Start-Watch; Expect 'black' 5
+        Check 'and black it stays in the next call' (-not ((Get-Content "$lab\watch.txt") -match 'pattern|live'))
+        Send 0x312 110 0; Expect 'pattern' 3
+        Menu 102; [void](Until 5 { -not (App) })
+    } finally { Rename-Item "$to\hidden" 'models' }
+    Stop-Process -Id $watch.Id; Start-Sleep 2
+
+    Step 'Another program goes for the pictures, without asking Windows for the camera'
+    Start-App; Start-Sleep 2
+    $why = try { $p = [IO.Pipes.NamedPipeClientStream]::new('.', 'MoleCam.Frames.v1', [IO.Pipes.PipeDirection]::In); $p.Connect(2000); 'let in' } catch { "$_" } finally { if ($p) { $p.Dispose() } }
+    Write-Host "         $why"; Check 'refused' ($why -match 'denied'); Check 'and the webcam stays off' (-not (Lit))
+    Start-Watch; Expect 'pattern' 8; Menu 123; [void](Until 3 { (Dialog) -ne 0 })   # left open for the rest of the day
 
     Step 'Two apps watching at once'
     $out = & "$to\molecam-probe.exe" pattern 5 share; Write-Host "         $out"; Check 'a second app can join' ($LASTEXITCODE -eq 0); Expect 'pattern' 1

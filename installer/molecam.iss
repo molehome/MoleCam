@@ -1,5 +1,5 @@
 ; Makes MoleCam-setup.exe with Inno Setup 6.
-;   ISCC /DPackage=<full path of the packaged folder> /DVersion=0.5.2 /O<where to put it> installer\molecam.iss
+;   ISCC /DArm=<full path of the folder packaged for ARM> /DIntel=<and of the one for Intel and AMD> /DVersion=0.5.3 /O<where to put it> installer\molecam.iss
 [Setup]
 AppId={{7C0E8B52-3B0E-4B0D-9C4B-5E0B7A1D6F24}
 AppName=MoleCam
@@ -17,9 +17,9 @@ DefaultDirName={autopf}\MoleCam
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
-; The camera runs inside a Windows service, so it must be built for the computer's own processor.
-ArchitecturesAllowed=arm64
-ArchitecturesInstallIn64BitMode=arm64
+; The camera runs inside a Windows service, so it must be built for the computer's own processor. Both kinds are in here.
+ArchitecturesAllowed=arm64 or x64os
+ArchitecturesInstallIn64BitMode=arm64 or x64os
 MinVersion=10.0.22000
 ; Done below instead. Otherwise Setup would offer to close the call app.
 CloseApplications=no
@@ -42,8 +42,19 @@ Type: filesandordirs; Name: "{app}\licences"
 Type: filesandordirs; Name: "{app}\pictures"
 
 [Files]
-Source: "{#Package}\*"; Excludes: "MoleCamSource.dll"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
-Source: "{#Package}\MoleCamSource.dll"; DestDir: "{app}"; Flags: ignoreversion regserver restartreplace uninsrestartdelete
+; What is the same for both
+Source: "{#Arm}\*"; Excludes: "*.exe,*.dll"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+#sub Programs
+Source: "{#From}\*.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: {#When}
+Source: "{#From}\*.dll"; Excludes: "MoleCamSource.dll"; DestDir: "{app}"; Flags: ignoreversion; Check: {#When}
+Source: "{#From}\MoleCamSource.dll"; DestDir: "{app}"; Flags: ignoreversion regserver restartreplace uninsrestartdelete; Check: {#When}
+#endsub
+#define From Arm
+#define When "IsArm64"
+#expr Programs
+#define From Intel
+#define When "not IsArm64"
+#expr Programs
 
 [UninstallDelete]
 ; The setup program of the last update

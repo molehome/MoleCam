@@ -45,7 +45,7 @@ public:
 
     // From any thread.
     void Use(const Settings& settings);
-    void ToggleVanish(bool at_once = false);  // at_once: no zap, whatever the settings say
+    void ToggleVanish(bool at_once = false);  // at_once: no zap, and no gesture can undo it
     void ToggleFreeze();
     void Reset();  // back to an ordinary live picture
     void Celebrate(Gesture kind);     // confetti or hearts, without the gesture
@@ -87,6 +87,7 @@ private:
 
     uint32_t width_ = 0, height_ = 0;
     bool vanished_ = false;
+    bool firmly_ = false;  // with the shortcut, so a gesture, which can happen by accident, does not bring the person back
     bool leaving_ = false, arriving_ = false;  // part way through a zap
     double zap_at_ = 0, hidden_at_ = -10;
     bool empty_ = false, fizz_ = false;  // gone, but for the room; and a zap that ends that way

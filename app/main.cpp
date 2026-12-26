@@ -33,6 +33,15 @@ std::vector<CameraInfo> listed;  // the webcams the settings window shows
 UINT taskbar_created;
 Updates updates;
 bool look_daily = false, offered = false;  // offered: the last bubble was about an update
+Updates::Ask asked = Updates::kQuietly;    // the last thing asked of the updater
+std::wstring looked;                       // what came of it, for the settings window
+
+struct Shortcut { UINT command; wchar_t key; int text; const wchar_t* says; bool ours; };
+Shortcut shortcuts[] = {
+    {kVanish, L'V', IDC_KEY_VANISH, L"Ctrl+Alt+Shift+V, always to black", false},
+    {kFreeze, L'F', IDC_KEY_FREEZE, L"Ctrl+Alt+Shift+F", false},
+    {kReset, L'N', IDC_KEY_RESET, L"Ctrl+Alt+Shift+N", false},
+};
 
 std::wstring ReadSetting(const wchar_t* key, const wchar_t* name) {
     wchar_t value[1024];
@@ -84,6 +93,7 @@ const wchar_t* Describe() {
     if (!engine.Watched()) return L"Ready. The webcam is off until an app uses it";
     switch (engine.Now()) {
         case Status::Live:
+            if (engine.Black()) return L"Invisible. Others see black";
             if (Motion* m = engine.Effects()) {
                 const Report r = m->Now();
                 if (r.empty) return L"Invisible. Others see an empty room";
@@ -105,8 +115,18 @@ void UpdateLabel() {
     static uint64_t note = 0;
     static ULONGLONG note_until = 0;
     static std::wstring text;
+    // If the vanish shortcut would do nothing, say so at the start of each call, while there is still time.
+    static ULONGLONG call_began = 0;
+    if (!engine.Watched()) call_began = 0;
+    else if (!call_began) call_began = GetTickCount64();
+    const bool warn = call_began && !shortcuts[0].ours && GetTickCount64() - call_began < 10'000;
+    static const wchar_t kWarning[] = L"CTRL+ALT+SHIFT+V WILL NOT HIDE YOU  \x00B7  another app uses it  \x00B7  use the button in Settings";
     Motion* m = engine.Effects();
-    if (!m) return;
+    if (!m) {
+        const bool black = engine.Watched() && !engine.Paused() && engine.Black();
+        SetLabel(black ? L"INVISIBLE  \x00B7  others see black  \x00B7  your mic is not affected" : warn ? kWarning : L"", black || warn);
+        return;
+    }
     const Report r = m->Now();
     if (r.vanished != vanished) { vanished = r.vanished; Log(!vanished ? L"Back" : r.empty ? L"Vanished, leaving the room" : L"Vanished"); }
     if (r.frozen != frozen) { frozen = r.frozen; Log(frozen ? L"Frozen" : L"Unfrozen"); }
@@ -123,6 +143,7 @@ void UpdateLabel() {
     else if (r.vanished) SetLabel(OthersSeeMole() ? L"INVISIBLE  \x00B7  others see the mole  \x00B7  your mic is not affected"
                                                        : L"INVISIBLE  \x00B7  others see black  \x00B7  your mic is not affected", true);
     else if (r.frozen) SetLabel(L"FROZEN  \x00B7  others see a still picture  \x00B7  your mic is not affected", true);
+    else if (warn) SetLabel(kWarning, true);
     else if (!r.seen.empty() && engine.Chosen().explain) {
         // For working out why a gesture is not noticed. Numbers about hands, never a picture.
         static ULONGLONG said = 0;
@@ -168,6 +189,27 @@ void Tell(HWND window, const std::wstring& title, const std::wstring& text, bool
     offered = offer;
 }
 
+// Takes the shortcuts that are free. Asked again every few seconds, in case another app lets go of one.
+void TakeShortcuts(HWND window) {
+    static bool first = true;
+    for (Shortcut& s : shortcuts) {
+        if (s.ours) continue;
+        s.ours = RegisterHotKey(window, int(s.command), MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, UINT(s.key)) != FALSE;
+        if (s.ours && !first) Log(L"The shortcut Ctrl+Alt+Shift+%c works now", s.key);
+        if (!s.ours && first) Log(L"Another app already uses the shortcut Ctrl+Alt+Shift+%c", s.key);
+    }
+    if (first && !shortcuts[0].ours)
+        Tell(window, L"The vanish shortcut will not work", L"Another app uses Ctrl+Alt+Shift+V. Until you close it, vanish with the button in Settings.");
+    first = false;
+}
+
+bool Ask(HWND window, Updates::Ask what) {
+    if (!updates.Start(window, kUpdated, what)) return false;
+    asked = what;
+    looked.clear();
+    return true;
+}
+
 void InstallUpdate(HWND window) {
     static bool asking = false;
     const std::wstring version = Updates::Found();
@@ -179,7 +221,7 @@ void InstallUpdate(HWND window) {
     asking = false;
     if (yes != IDOK) return;
     Log(L"Fetching MoleCam %ls", version.c_str());
-    if (updates.Start(window, kUpdated, Updates::kInstall)) Tell(window, L"MoleCam", L"Downloading MoleCam " + version + L"\x2026");
+    if (Ask(window, Updates::kInstall)) Tell(window, L"MoleCam", L"Downloading MoleCam " + version + L"\x2026");
 }
 
 void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
@@ -189,6 +231,8 @@ void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
     if (ask == Updates::kInstall) {
         if (result == kUpToDate) return;  // Setup is on its way, and will close this program
         Log(L"The update was not installed: %d", result);
+        looked = result == kNoAnswer ? L"The download stopped." : result == kNotGenuine ? L"Not genuine, so refused." :
+                 result == kInCall ? L"Try again after your call." : result == kNotAllowed ? L"Permission was refused." : L"That did not work.";
         Tell(window, L"MoleCam was not updated",
              result == kNoAnswer ? L"GitHub could not be reached, or the download stopped. Nothing was changed." :
              result == kNotGenuine ? L"The download was not genuine, so it was deleted. Nothing was changed." :
@@ -197,6 +241,8 @@ void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
         return;
     }
     if (!answered) Log(L"Looking for updates failed: %d", result);
+    if (ask == Updates::kCheck)
+        looked = result == kUpToDate ? L"You have the newest version." : result == kNotGenuine ? L"The answer was not genuine." : answered ? L"" : L"Could not check. Try later.";
     if (const std::wstring version = Updates::Found(); result == kUpdateFound && !version.empty()) {
         // Mention each version once, unless asked.
         if (ask == Updates::kQuietly && ReadSetting(kSettings, L"UpdateMentioned") == version) return;
@@ -205,7 +251,7 @@ void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
         Tell(window, L"MoleCam " + version + L" is available", L"Click here to install it, or find it in Settings later.", true);
     } else if (ask == Updates::kCheck) {
         Tell(window, L"MoleCam", result == kUpToDate ? L"You have the newest version, " + std::wstring(MOLECAM_VERSION_WIDE) + L"." :
-                                 result == kNotGenuine ? std::wstring(L"The answer from GitHub was not genuine, so it was ignored.") : std::wstring(L"GitHub could not be reached. Try again later."));
+                                 result == kNotGenuine ? std::wstring(L"The answer from GitHub was not genuine, so it was ignored.") : std::wstring(L"The newest release could not be checked. Try again later."));
     }
 }
 
@@ -264,14 +310,19 @@ void RefreshSettings() {
     tick(kPause, engine.Paused());
     tick(kStartup, !ReadSetting(kRun, L"MoleCam").empty());
     tick(kLookDaily, look_daily);
-    for (int id : {kGestures, kBlack, kCard, kRoom, kZap, kVanish, kFreeze, kReset, kConfetti, kHearts}) allow(id, effects);
+    for (int id : {kGestures, kBlack, kCard, kRoom, kZap, kFreeze, kReset, kConfetti, kHearts}) allow(id, effects);
     for (int id : {kAllowVanish, kAllowZoom, kAllowConfetti, kAllowHearts, kExplain}) allow(id, effects && s.gestures);
-    say(kVanish, r.vanished ? L"Come bac&k" : L"&Vanish");
+    say(kVanish, r.vanished || engine.Black() ? L"Come bac&k" : L"&Vanish");
     say(kFreeze, r.frozen ? L"Un&freeze" : L"&Freeze");
 
     const std::wstring version = Updates::Found();
     const bool newer = !version.empty(), busy = updates.Busy(), wait = newer && engine.Watched();
-    say(IDC_VERSION, !newer ? L"This is version " MOLECAM_VERSION_WIDE : version + (busy ? L": please wait" : wait ? L" is ready after your call" : L" is available"));
+    say(IDC_VERSION, L"This is version " MOLECAM_VERSION_WIDE L"\n" + (
+        busy && asked == Updates::kInstall ? L"Downloading " + version + L"\x2026" :
+        busy && asked == Updates::kCheck ? std::wstring(L"Looking\x2026") :
+        !looked.empty() ? looked :
+        newer ? version + (wait ? L" is ready after your call" : L" is available") : std::wstring()));
+    for (const Shortcut& k : shortcuts) say(k.text, k.ours ? k.says : L"Shortcut used by another app");
     allow(kLookNow, !busy);
     allow(kInstallUpdate, !busy && !wait);
     if ((GetWindowLongW(GetDlgItem(dialog, kInstallUpdate), GWL_STYLE) & WS_VISIBLE ? true : false) != newer) {
@@ -372,12 +423,16 @@ void Choose(HWND window, UINT command) {
         if (command == kReset) m->Reset();
         if (command == kConfetti) m->Celebrate(Gesture::Confetti);
         if (command == kHearts) m->Celebrate(Gesture::Hearts);
+    } else if (command == kVanish) {
+        engine.ToggleBlack();
+    } else if (command == kReset) {
+        engine.ClearBlack();
     }
     if (command == kLookDaily) {
         const DWORD value = look_daily = !look_daily;
         RegSetKeyValueW(HKEY_CURRENT_USER, kSettings, L"LookForUpdates", REG_DWORD, &value, sizeof value);
     } else if (command == kLookNow) {
-        updates.Start(window, kUpdated, Updates::kCheck);
+        Ask(window, Updates::kCheck);
     } else if (command == kInstallUpdate) {
         InstallUpdate(window);
     } else if (command == kOpenSettings) {
@@ -406,24 +461,24 @@ LRESULT CALLBACK Handle(HWND window, UINT message, WPARAM w, LPARAM l) {
         case WM_CREATE:
             ShowIcon(window, NIM_ADD);
             SetTimer(window, kTimer, 100, nullptr);
-            for (auto [command, key] : {std::pair{UINT(kVanish), 'V'}, {kFreeze, 'F'}, {kReset, 'N'}})
-                if (!RegisterHotKey(window, int(command), MOD_CONTROL | MOD_ALT | MOD_SHIFT | MOD_NOREPEAT, UINT(key)))
-                    Log(L"Another app already uses the shortcut Ctrl+Alt+Shift+%c", key);
+            TakeShortcuts(window);
             return 0;
         case WM_HOTKEY:
             // The shortcut is for when it matters, so it never waits for the zap.
-            if (Motion* m = engine.Effects(); m && w == kVanish) m->ToggleVanish(true);
+            if (w == kVanish) { engine.ToggleBlack(); ShowIcon(window, NIM_MODIFY); }
             else Choose(window, UINT(w));
             return 0;
         case WM_TIMER: {
             UpdateLabel();
+            static ULONGLONG keys_at = 0;
+            if (const ULONGLONG t = GetTickCount64(); t - keys_at > 5000) { keys_at = t; TakeShortcuts(window); }
             static const wchar_t* last = nullptr;
             // Once a day, a couple of minutes after starting, and never while the camera is in use.
             static const ULONGLONG began = GetTickCount64();
             static ULONGLONG tried = 0;
             if (const ULONGLONG t = GetTickCount64(); look_daily && t - began > 120'000 && t - tried > 60'000 && !engine.Watched() && !updates.Busy()) {
                 tried = t;
-                if (Updates::Due()) updates.Start(window, kUpdated, Updates::kQuietly);
+                if (Updates::Due()) Ask(window, Updates::kQuietly);
             }
             if (const wchar_t* now = Describe(); now != last) { last = now; ShowIcon(window, NIM_MODIFY); }
             RefreshSettings();

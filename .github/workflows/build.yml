@@ -9,39 +9,102 @@ concurrency:
   group: ${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  arm64:
-    runs-on: windows-11-arm
-    timeout-minutes: 40
+  build:
+    strategy:
+      matrix:
+        include:
+          - { cpu: arm64, on: windows-11-arm }
+          - { cpu: x64, on: windows-2025 }  # Intel and AMD
+    name: build ${{ matrix.cpu }}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - name: Build
         run: |
-          cmake -S . -B build -A ARM64
+          cmake -S . -B build -A ${{ matrix.cpu }}
           cmake --build build --config Release --parallel
       - name: Test the parts
         run: ctest --test-dir build -C Release --output-on-failure
       - name: Package
         run: |
+          $package = 'dist/MoleCam-${{ matrix.cpu }}'
           cmake --install build --config Release --prefix dist
-          python tests/no_network.py dist/MoleCam-arm64
+          python tests/no_network.py $package
           if ($LASTEXITCODE) { exit 1 }
-          Get-ChildItem dist/MoleCam-arm64 -Recurse -File | Format-Table Length, Name
+          Get-ChildItem $package -Recurse -File | Format-Table Length, Name
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
-          foreach ($f in Get-Item dist/MoleCam-arm64/MoleCam*.exe, dist/MoleCam-arm64/MoleCam*.dll) {
+          $machine = @{ arm64 = 0xAA64; x64 = 0x8664 }['${{ matrix.cpu }}']
+          foreach ($f in Get-ChildItem $package -Recurse -File -Include *.exe, *.dll) {
+              $b = [IO.File]::ReadAllBytes($f.FullName); $is = [BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 60) + 4)
+              if ($is -ne $machine) { throw "$($f.Name) is for another processor" }
+          }
+          foreach ($f in Get-Item $package/MoleCam*.exe, $package/MoleCam*.dll) {
               $i = $f.VersionInfo; Write-Host "$($f.Name): $($i.ProductName) $($i.ProductVersion), $($i.FileDescription)"
               if ($i.ProductName -ne 'MoleCam' -or $i.ProductVersion -ne $version) { throw "$($f.Name) does not say what it is" }
           }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: package-${{ matrix.cpu }}
+          path: dist/MoleCam-${{ matrix.cpu }}
+          retention-days: 5
+      - uses: actions/upload-artifact@v6  # what the tests below need
+        with:
+          name: tools-${{ matrix.cpu }}
+          path: |
+            build/Release/*.exe
+            build/Release/*.dll
+          retention-days: 5
+
+  setup:
+    needs: build
+    runs-on: windows-11-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: package-*
+          path: dist
       - name: Make the installer
         run: |
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DPackage=$pwd\dist\MoleCam-arm64" "/DVersion=$version" "/O$pwd\dist" installer\molecam.iss
-          if ($LASTEXITCODE) { exit 1 }
+          foreach ($make in @($version, 'dist'), @('99.0.0', 'newer')) {  # the second is for trying out updates
+              & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DArm=$pwd\dist\package-arm64" "/DIntel=$pwd\dist\package-x64" "/DVersion=$($make[0])" "/O$pwd\$($make[1])" installer\molecam.iss
+              if ($LASTEXITCODE) { exit 1 }
+          }
+          Get-Item dist/MoleCam-setup.exe | Format-Table Length, Name
           $hash = (Get-FileHash dist/MoleCam-setup.exe).Hash
           "SHA-256 of ``MoleCam-setup.exe`` ${version}: ``$hash``" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v6
         with:
           name: MoleCam-setup
           path: dist/MoleCam-setup.exe
+      - uses: actions/upload-artifact@v6
+        with:
+          name: newer
+          path: newer/MoleCam-setup.exe
+          retention-days: 1
+
+  try:
+    needs: setup
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { cpu: arm64, on: windows-11-arm }
+          - { cpu: x64, on: windows-2025 }
+    name: try ${{ matrix.cpu }}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with: { name: MoleCam-setup, path: dist }
+      - uses: actions/download-artifact@v7
+        with: { name: newer, path: newer }
+      - uses: actions/download-artifact@v7
+        with: { name: 'tools-${{ matrix.cpu }}', path: build/Release }
       - name: Install it and look at it through Windows
         shell: pwsh
         run: |
@@ -50,10 +113,7 @@ jobs:
       - name: Update it, with forgeries first
         if: ${{ !cancelled() }}
         shell: pwsh
-        run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DPackage=$pwd\dist\MoleCam-arm64" /DVersion=99.0.0 "/O$pwd\newer" installer\molecam.iss
-          if ($LASTEXITCODE) { exit 1 }
-          ./tests/update.ps1 dist/MoleCam-setup.exe newer/MoleCam-setup.exe 99.0.0 build/Release
+        run: ./tests/update.ps1 dist/MoleCam-setup.exe newer/MoleCam-setup.exe 99.0.0 build/Release
       - name: Put it through a rough day with fake webcams
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -61,15 +121,15 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
-          name: menu
+          name: pictures-${{ matrix.cpu }}
           path: |
             menu.png
-            settings.png
+            settings*.png
           if-no-files-found: ignore
 
   # Only for a tag such as v1.2.3, and only once molehome has approved it by hand. See docs/RELEASING.md.
   release:
-    needs: arm64
+    needs: try
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: windows-latest
     environment: release

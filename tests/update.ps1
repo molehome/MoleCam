@@ -33,7 +33,7 @@ $server = Start-Process python '-m', 'http.server', $port, '--bind', '127.0.0.1'
 try {
     Check 'the server is up' (Until 20 { try { (Invoke-WebRequest "http://127.0.0.1:$port/").StatusCode -eq 200 } catch { $false } })
     Write-Host '--- looking'
-    Check 'no releases yet: nothing to do' ((Ask check) -eq 0)
+    Check 'no release to be found: it says it could not look' ((Ask check) -eq 1)
     Copy-Item $Newer "$www\MoleCam-setup.exe"; Copy-Item $Newer "$tag\MoleCam-setup.exe"
     Publish $ours $before;  Check 'the same version: nothing to do' ((Ask check) -eq 0)
     Publish $ours '0.0.1';  Check 'an older version: nothing to do' ((Ask check) -eq 0)

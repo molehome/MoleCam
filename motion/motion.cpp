@@ -150,7 +150,14 @@ void Motion::Act(const Read& r, double now) {
     }
     zooming_ = r.zooming;
     switch (r.fired) {
-        case Gesture::Vanish: want_vanish_ = true; break;
+        case Gesture::Vanish:
+            if (vanished_ && firmly_) {
+                report_.note = "You used the shortcut to hide, so only it or Settings can bring you back.";
+                ++report_.note_id;
+            } else {
+                want_vanish_ = true;
+            }
+            break;
         case Gesture::Confetti:
         case Gesture::Hearts:
             // Nobody should burst into confetti while they are supposed to be invisible.
@@ -355,6 +362,7 @@ void Motion::Process(Frame& frame, double now) {
     }
 
     if (reset) {
+        firmly_ = false;
         vanished_ = empty_ = fizz_ = leaving_ = arriving_ = frozen_ = zooming_ = false;
         freeze_at_ = -10;
         zoom_want_ = 1;
@@ -366,9 +374,10 @@ void Motion::Process(Frame& frame, double now) {
         const bool room = settings.room && !black && !frozen_ && room_.Ready(frame.width, frame.height);
         if (vanished_ && empty_ && black) {
             empty_ = false;  // the shortcut always means black
+            firmly_ = true;
             hidden_at_ = now;
         } else if (vanished_) {
-            vanished_ = false;
+            vanished_ = firmly_ = false;
             arriving_ = gently;
             fizz_ = empty_;
             empty_ = false;
@@ -378,6 +387,7 @@ void Motion::Process(Frame& frame, double now) {
             fizz_ = room;
         } else {
             vanished_ = true;
+            firmly_ = black;
             empty_ = room;
             leaving_ = arriving_ = false;
             hidden_at_ = now;

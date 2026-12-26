@@ -32,6 +32,11 @@ public:
     Motion* Effects() const { return effects_ready_ ? motion_.get() : nullptr; }  // null if they could not be loaded
     bool EffectsFailed() const { return effects_failed_; }
 
+    // The shortcut: black at once, or back. It works without the effects too, since it is for when it matters.
+    void ToggleBlack();
+    void ClearBlack() { black_ = false; }
+    bool Black() const { return black_; }  // hidden without the help of the effects
+
     bool Watched() const { return watched_; }
     Status Now() const { return status_; }
 
@@ -47,7 +52,7 @@ private:
     std::atomic<bool> paused_{false}, watched_{false}, stopping_{false};
     std::atomic<Status> status_{Status::Live};
     std::unique_ptr<Motion> motion_;  // made on the engine's thread, then left alone until it has stopped
-    std::atomic<bool> effects_ready_{false}, effects_failed_{false};
+    std::atomic<bool> effects_ready_{false}, effects_failed_{false}, black_{false};
     mutable std::mutex lock_;
     std::wstring camera_;
     Settings settings_;

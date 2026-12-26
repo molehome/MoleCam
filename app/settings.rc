@@ -32,18 +32,18 @@ BEGIN
 
     GROUPBOX "Do it now", -1, 200, 122, 184, 88, WS_GROUP
     PUSHBUTTON "&Vanish", kVanish, 208, 135, 54, 14
-    LTEXT "Ctrl+Alt+Shift+V, always to black", -1, 268, 138, 112, 10
+    LTEXT "", IDC_KEY_VANISH, 268, 138, 112, 10
     PUSHBUTTON "&Freeze", kFreeze, 208, 153, 54, 14
-    LTEXT "Ctrl+Alt+Shift+F", -1, 268, 156, 112, 10
+    LTEXT "", IDC_KEY_FREEZE, 268, 156, 112, 10
     PUSHBUTTON "Back to &normal", kReset, 208, 171, 54, 14
-    LTEXT "Ctrl+Alt+Shift+N", -1, 268, 174, 112, 10
+    LTEXT "", IDC_KEY_RESET, 268, 174, 112, 10
     PUSHBUTTON "Confe&tti", kConfetti, 208, 189, 54, 14
     PUSHBUTTON "&Hearts", kHearts, 268, 189, 54, 14
 
     GROUPBOX "MoleCam", -1, 8, 166, 184, 64, WS_GROUP
     CONTROL "Start with Win&dows", kStartup, "Button", BS_CHECKBOX | WS_TABSTOP, 16, 179, 168, 10
     CONTROL "Look for &updates once a day", kLookDaily, "Button", BS_CHECKBOX | WS_TABSTOP, 16, 192, 168, 10
-    LTEXT "", IDC_VERSION, 16, 212, 108, 10, SS_NOPREFIX
+    LTEXT "", IDC_VERSION, 16, 206, 110, 20, SS_NOPREFIX
     PUSHBUTTON "L&ook now", kLookNow, 130, 209, 54, 14
     PUSHBUTTON L"&Install\x2026", kInstallUpdate, 130, 209, 54, 14, NOT WS_VISIBLE
 

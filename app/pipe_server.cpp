@@ -12,8 +12,12 @@
 namespace molecam {
 namespace {
 
-// Only this user, and the accounts the Windows camera services run as, may connect.
-HRESULT Descriptor(PSECURITY_DESCRIPTOR* out) {
+// Only the accounts that Windows' camera services run as may connect. Not even this person's own programs: they would get the picture,
+// and turn the webcam on, without asking Windows for the camera. An owner could otherwise change these rules, so "OW" is refused too.
+HRESULT Descriptor(PSECURITY_DESCRIPTOR* out, bool for_tests) {
+    if (!for_tests)
+        return ConvertStringSecurityDescriptorToSecurityDescriptorW(L"D:P(D;;GA;;;OW)(A;;GR;;;LS)(A;;GR;;;SY)", SDDL_REVISION_1, out, nullptr)
+                   ? S_OK : HRESULT_FROM_WIN32(GetLastError());
     HANDLE token;
     if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return HRESULT_FROM_WIN32(GetLastError());
     DWORD size = 0;
@@ -65,13 +69,13 @@ PipeServer::~PipeServer() {
     if (io_) CloseHandle(io_);
 }
 
-HRESULT PipeServer::Open() {
+HRESULT PipeServer::Open(bool for_tests) {
     io_ = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     if (!io_) return HRESULT_FROM_WIN32(GetLastError());
     SECURITY_ATTRIBUTES access{sizeof access, nullptr, FALSE};
     HRESULT hr = LetServicesIdentifyUs();
     if (FAILED(hr)) return hr;
-    hr = Descriptor(&access.lpSecurityDescriptor);
+    hr = Descriptor(&access.lpSecurityDescriptor, for_tests);
     if (FAILED(hr)) return hr;
     pipe_ = CreateNamedPipeW(kPipeName, PIPE_ACCESS_OUTBOUND | FILE_FLAG_OVERLAPPED | FILE_FLAG_FIRST_PIPE_INSTANCE,
                              PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
