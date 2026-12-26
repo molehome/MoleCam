@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(MoleCam VERSION 0.5.1 LANGUAGES CXX)
+project(MoleCam VERSION 0.5.2 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -106,6 +106,17 @@ if(WIN32)
   add_test(NAME camera COMMAND source_test $<TARGET_FILE:TestSource>)
   add_test(NAME stranger COMMAND source_test $<TARGET_FILE:MoleCamSource> stranger)
   set_tests_properties(camera stranger PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)
+
+  # What each file is, as its Properties show it. Signing will insist on this.
+  function(describe target what)
+    set(WHAT "${what}")
+    configure_file(common/version.rc.in version_${target}.rc @ONLY)
+    target_sources(${target} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/version_${target}.rc)
+  endfunction()
+  describe(MoleCam "MoleCam")
+  describe(MoleCamUpdate "MoleCam updater")
+  describe(MoleCamSource "MoleCam virtual camera")
+  describe(molecam-probe "MoleCam camera check")
 
   # What ONNX Runtime needs beside it. The Visual C++ files are included, so nothing has to be installed first.
   add_custom_target(runtime ALL

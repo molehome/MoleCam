@@ -25,6 +25,11 @@ jobs:
           python tests/no_network.py dist/MoleCam-arm64
           if ($LASTEXITCODE) { exit 1 }
           Get-ChildItem dist/MoleCam-arm64 -Recurse -File | Format-Table Length, Name
+          $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
+          foreach ($f in Get-Item dist/MoleCam-arm64/MoleCam*.exe, dist/MoleCam-arm64/MoleCam*.dll) {
+              $i = $f.VersionInfo; Write-Host "$($f.Name): $($i.ProductName) $($i.ProductVersion), $($i.FileDescription)"
+              if ($i.ProductName -ne 'MoleCam' -or $i.ProductVersion -ne $version) { throw "$($f.Name) does not say what it is" }
+          }
       - name: Make the installer
         run: |
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
@@ -89,7 +94,7 @@ jobs:
           ./tools/release/sign.ps1 release/MoleCam-setup.exe $version
           $env:UPDATE_KEY = $null
           $hash = (Get-FileHash release/MoleCam-setup.exe).Hash
-          "Download **MoleCam-setup.exe** and run it. If you have MoleCam already, it offers this update itself.`n`nSHA-256: ``$hash``" | Set-Content notes.md
+          "Download **MoleCam-setup.exe** and run it. If you have MoleCam already, it offers this update itself.`n`nSHA-256: ``$hash```n`n[What changed](https://github.com/molehome/MoleCam/commits/v$version) | [Privacy](https://github.com/molehome/MoleCam/blob/main/CODE_SIGNING.md#privacy) | [Code signing policy](https://github.com/molehome/MoleCam/blob/main/CODE_SIGNING.md): not signed by Windows' rules yet" | Set-Content notes.md
           $files = 'release/MoleCam-setup.exe', 'release/update.txt', 'release/update.sig'
           # Making the tag on GitHub's website makes an empty pre-release with it, which this fills in and then makes public as the newest.
           gh release view "v$version" --json tagName 2>$null | Out-Null

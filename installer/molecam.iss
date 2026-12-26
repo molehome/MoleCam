@@ -1,11 +1,12 @@
 ; Makes MoleCam-setup.exe with Inno Setup 6.
-;   ISCC /DPackage=<full path of the packaged folder> /DVersion=0.5.1 /O<where to put it> installer\molecam.iss
+;   ISCC /DPackage=<full path of the packaged folder> /DVersion=0.5.2 /O<where to put it> installer\molecam.iss
 [Setup]
 AppId={{7C0E8B52-3B0E-4B0D-9C4B-5E0B7A1D6F24}
 AppName=MoleCam
 AppVersion={#Version}
 AppVerName=MoleCam {#Version}
 AppPublisher=molehome
+AppCopyright=Copyright 2026 molehome
 AppPublisherURL=https://github.com/molehome/MoleCam
 VersionInfoVersion={#Version}
 OutputBaseFilename=MoleCam-setup
@@ -29,7 +30,7 @@ SolidCompression=yes
 [Messages]
 ReadyLabel2a=Close your calls first: this restarts Windows' camera services, so any camera in use will stop.
 ReadyLabel2b=Close your calls first: this restarts Windows' camera services, so any camera in use will stop.
-FinishedLabel=In your call, choose the camera called MoleCam.%n%nThe menu is under the ring with an orange centre, near the clock. Blur is on. Gestures are off until you turn them on there, under Gestures > Turn gestures on.%n%nTo remove MoleCam, use Settings > Apps > Installed apps.
+FinishedLabel=In your call, choose the camera called MoleCam.%n%nThe menu is under the ring with an orange centre, near the clock. Blur is on. Gestures are off until you turn them on there, under Gestures > Turn gestures on.%n%nMoleCam looks for a newer version on GitHub once a day, and sends nothing about you. To turn that off, use Updates in the same menu.%n%nTo remove MoleCam, use Settings > Apps > Installed apps.
 FinishedLabelNoIcons=In your call, choose the camera called MoleCam.
 ConfirmUninstall=Remove MoleCam, its camera, its settings and its log?%n%nClose your calls first: this restarts Windows' camera services.
 
