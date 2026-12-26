@@ -23,13 +23,16 @@ over the account, or GitHub itself, could sign an update. Two-factor sign-in and
 same way, release, and tell people to install that version by hand.
 
 ## Each release
-1. Set the version in `CMakeLists.txt`, and wait for the build of `main` to pass.
+1. Set the version in `CMakeLists.txt`, and write its news at the top of **What's new** in `site/public/index.html`, marked
+   `data-from="1.2.3"`. The build fails without it. The website shows it by itself once that version is out, and not before. Mark anything else
+   on the page that changes with the release in the same way, or with `data-until`. Wait for the build of `main` to pass.
 2. Tag that commit. On GitHub: **Releases > Draft a new release**, make the tag, for example `v1.2.3`, on `main`, tick **Set as a
    pre-release** and publish. It is empty, and nobody is offered it yet. Without that tick, molecam.fyi warns people
    off it until the files arrive. Or push the tag with git. GitHub builds and tests it all again.
 3. GitHub then asks for approval. Look at the run, and choose **Review deployments > Approve**. No AI or automation may do this.
 4. The setup program, `update.txt`, `update.sig`, and the website's copies of those two, `site.txt` and `site.sig`, are added, and it becomes the newest release. Each copy of MoleCam notices within a day,
    and [molecam.fyi](https://molecam.fyi) within minutes of its next visitor.
+5. **Look at [molecam.fyi](https://molecam.fyi/#new)** and see that it has the new version and its news. A release is not finished until it does.
 
 To stop a bad release, delete it, or publish a newer one. MoleCam never goes back to an older version.
 

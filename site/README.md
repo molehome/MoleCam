@@ -10,7 +10,9 @@ The website: one page that shows what MoleCam does, and where to download it. It
 | `public/fonts/` | Caprasimo and Hanken Grotesk, under the SIL Open Font License |
 | `src/index.js` | The Worker: security headers, `www` to the bare name, `security.txt`, and the newest release |
 
-- **Nothing to do for a release.** The Worker looks for the newest release at most every five minutes, and checks molehome's signature on it
+- **For every release, write its news** at the top of **What's new**, marked `data-from` with its version. The Worker leaves out whatever is marked
+  for a version that is not out yet, or `data-until` one that is, so the page changes by itself on the day. A test fails if the news is missing.
+- **The download looks after itself.** The Worker looks for the newest release at most every five minutes, and checks molehome's signature on it
   with the public key in `src/release.mjs`, as MoleCam does. The release's notes are not believed, since whoever can swap the setup program
   can edit those too. It reads `site.txt` and `site.sig`, never `update.txt`: GitHub's count of that is the count of copies in use.
 - **What visitors see.** Signed: the download, and a command with the signed SHA-256. Not signed, or the files are missing: no download, and a

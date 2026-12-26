@@ -6,57 +6,30 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 | | |
 |---|---|
 | Public release | **0.5.2** (26 December). Its files, signature and molecam.fyi's offer of it were checked. Signed for updates with molehome's key, but not signed for Windows |
+| On its way | **0.5.3**: Intel and AMD, a shortcut that cannot fail quietly, a private link to the camera, actions back in the tray menu |
 | Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. It checks a release's signature before offering it |
 | Tried on a real laptop | 0.5.0 or earlier, in Teams: vanishing (black, mole, empty room) and zoom work well, thumbs up less so before 0.4.1 |
-| Not tried on a real laptop yet | Updating itself, the black start-up picture and the settings window in 0.5.2 |
+| Not tried on a real laptop yet | Anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
 
 ## Next
 
-### 1. SignPath application
-SignPath signs open-source Windows programs for free. The form is at [signpath.org/apply](https://signpath.org/apply), and its rules at
-[signpath.org/terms](https://signpath.org/terms). **The owner submits it himself:** it has a CAPTCHA, and terms to agree to.
-
-**Before it goes in**
-- [ ] The owner decides when to apply, and fills in the links and the download count under Reputation.
-
-**Answers**
-
-| Field | Answer |
-|---|---|
-| Project name | MoleCam |
-| Repository URL | https://github.com/molehome/MoleCam |
-| Homepage URL | https://molecam.fyi |
-| Download URL | https://molecam.fyi/#install |
-| Privacy policy URL | https://molecam.fyi/#private |
-| Wikipedia URL | Leave blank |
-| Category | Productivity. There is nothing for video |
-| Tagline | A free virtual camera that blurs your room and lets you vanish from a video call with a gesture. |
-| Maintainer type | Individual |
-| Build system | GitHub Actions |
-| Name and email | The owner's own |
-| Company | Leave blank: a personal project |
-| How you found them | The closest to an AI assistant (Claude) |
-
-> **Description.** MoleCam is a free, open-source virtual camera for Windows 11 on ARM. It sits between a webcam and video-calling apps
-> such as Teams, Meet and Zoom, blurs the room, and answers to hand gestures: vanishing from the picture, zooming, and showing confetti or
-> hearts. Video is processed entirely on the user's own computer and is never recorded or sent. MoleCam is licensed under Apache 2.0, and
-> is built and tested in public on GitHub Actions.
-
-> **Reputation.** Discussion: [link]. Independent review or article: [link]. Downloads: [number] since 26 December 2026.
+### 1. SignPath
+The owner applied on 26 December 2026, and is waiting for an answer.
 
 **If it is accepted:** the release job has to sign our `.exe` and `.dll` files *before* Setup is made, then Setup itself, and only then run
 `sign.ps1`, because signing changes the file that `update.txt` describes. Then update `CODE_SIGNING.md`, the README and the website.
 
-### 2. Try 0.5.2 on the laptop
-It is **the first real test of MoleCam updating itself.**
+### 2. Try 0.5.3
+- [ ] On an Intel or AMD laptop with Windows 11: install it, a real Teams call, each gesture, vanishing, and uninstall. How fast it is there is
+      in the log, as "Effects took".
+- [ ] On the ARM laptop: the menu, the settings window on a second screen with another scale, and a call opening in black.
+- [ ] Once Intel has been tried, say so in `README.md` and on the website, which both say it is new.
 
-- [ ] The owner updates from 0.5.1 with **Updates > Look now** in its tray menu.
-- [ ] A real call: it should open in black.
-- [ ] The settings window on a second screen, best of all one with another scale.
+Updating itself has worked on a real laptop, from 0.5.1 to 0.5.2.
 
 ### 3. Security review
 Claude reviewed the code, the release steps and the website on 26 December. What it found on the website is fixed. The rest is **in the
-owner's private report, not here**: ask him for it before planning the next app release after 0.5.2.
+owner's private report, not here**: ask him for it before planning a release.
 
 ### 4. Then
 - Tell people about it, for example on Reddit, with credit to Slipring and a short clip.

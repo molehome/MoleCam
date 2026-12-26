@@ -1,7 +1,7 @@
 # Code signing policy
 
-**Status, 26 December 2026: MoleCam is not signed yet.** We plan to apply to the [SignPath Foundation](https://signpath.org), which
-signs open-source software for free. It has not accepted or endorsed MoleCam. Until it does, check a download's SHA-256
+**Status, 26 December 2026: MoleCam is not signed yet.** We applied on that day to the [SignPath Foundation](https://signpath.org),
+which signs open-source software for free. It has not accepted or endorsed MoleCam. Until it does, check a download's SHA-256
 as the [README](README.md#install) describes.
 
 If it accepts, this policy applies to every signed release, and this line will appear here and beside each download:

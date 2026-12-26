@@ -8,6 +8,8 @@ The owner does not write code: Claude makes the changes in chat. Starting fresh?
   `docs/RELEASING.md`, `NOTICE.md` for anything used from elsewhere, and `site/public/index.html`, which repeats much of the README.
 - **Only the owner releases.** He makes the tag and approves the signing. Never ask for, or handle, the signing key.
 - **Never publish a claim that has not been checked.** Say what the tests do not cover: a real webcam, Teams and Zoom.
+- **Every release updates the website, every time.** Its news goes in **What's new** with the version number, and the page is checked after
+  the release. See `docs/RELEASING.md`.
 - **Pushing to `main` deploys the website** if `site/` changed, and builds the app if anything else did (about 13 minutes, Windows on ARM).
 - One chat at a time should change this repository. Fetch before starting: another may have been here.
 - When what MoleCam does changes, its entry in the private project register changes too (`molehome/ruxleyhq-ops`, `projects.js`).

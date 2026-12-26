@@ -2,7 +2,7 @@
 
 **[molecam.fyi](https://molecam.fyi)** shows what it does, and has the download.
 
-A camera for Windows 11 on ARM that sits between your webcam and your video calls. It blurs your room and answers to your hands.
+A camera for Windows 11 that sits between your webcam and your video calls. It blurs your room and answers to your hands.
 You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 
 | Do this | And this happens |
@@ -21,11 +21,12 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 
 ## Where the idea came from
 MoleCam was inspired by **[Slipring](https://github.com/AhsanAyaz/slipring)** by [Ahsan Ayaz](https://github.com/AhsanAyaz), which he shared on Reddit: touch two fingers to your
-forehead and vanish from the call. It runs on Linux with an NVIDIA card, so MoleCam was written separately for Windows on ARM. Slipring is
+forehead and vanish from the call. It runs on Linux with an NVIDIA card, so MoleCam was written separately for Windows. Slipring is
 under the GPL 3.0 or later, and none of its code is used here. If you are on Linux, try the original.
 
 ## Install
-You need Windows 11 on ARM and administrator rights.
+You need Windows 11 and administrator rights. From version 0.5.3, the same setup program is for ARM processors, such as Snapdragon, and for
+Intel and AMD. The Intel and AMD version is new, and has not been tried on a real laptop yet, so please say how it goes.
 
 1. Download **MoleCam-setup.exe** from the [newest release](https://github.com/molehome/MoleCam/releases/latest).
 2. MoleCam is [not signed yet](CODE_SIGNING.md), so check that the file is the one that was built. In PowerShell, in that folder:
@@ -53,8 +54,16 @@ place:
     Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run MoleCam -ErrorAction SilentlyContinue
 
 ## Use
-Click the tray icon, a ring with an orange centre, and choose **Settings** or **Close MoleCam**. To practise, open the Windows **Camera**
+Click the tray icon, a ring with an orange centre, for its menu. To practise, open the Windows **Camera**
 app and switch to MoleCam.
+
+| Menu | |
+|---|---|
+| Vanish, Freeze, Confetti, Hearts | The same without a gesture |
+| Back to normal | Undoes black, freeze and zoom |
+| Pause video | Turns the webcam off and shows a card |
+| Settings | Everything below |
+| Close MoleCam | The camera stays in your list and shows a card until you start the app again |
 
 **Settings** opens in the middle of the screen. Changes take effect at once. Move it anywhere, such as a second screen, and leave it open
 if you like: closing it leaves MoleCam running. It is an ordinary window, so people can see it if you share the screen it is on.
@@ -62,18 +71,15 @@ if you like: closing it leaves MoleCam running. It is an ordinary window, so peo
 | Settings | |
 |---|---|
 | Blur background | On or off |
-| Pause video | Turns the webcam off and shows a card |
 | Webcam | Which real camera to use |
 | Gestures | Turn them on, and choose which |
 | When I vanish | Whether others see black, the mole or [an empty room](#leaving-an-empty-room), and whether to zap first |
-| Do it now | Vanish, freeze, confetti or hearts without a gesture. **Back to normal** undoes black, freeze and zoom |
+| Shortcuts | What they are, and whether another app has taken one |
 | MoleCam | Start with Windows, and look for updates now or once a day. **Install** appears here when there is a newer version |
-
-After **Close MoleCam**, the camera stays in your list and shows a card until you start the app again.
 
 | Shortcut | |
 |---|---|
-| Ctrl+Alt+Shift+V | Vanish, or come back. Always at once and to black, even from an empty room |
+| Ctrl+Alt+Shift+V | Vanish, or come back. Always at once and to black, even from an empty room. A gesture cannot undo it: only this or the menu brings you back |
 | Ctrl+Alt+Shift+F | Freeze, or carry on |
 | Ctrl+Alt+Shift+N | Back to normal |
 
@@ -114,8 +120,8 @@ installed until you say so and Windows has asked for permission, and never while
 | CAMERA ACCESS IS BLOCKED | Turn on camera access, and access for desktop apps, in Settings > Privacy & security > Camera |
 | The wrong camera | Pick another under **Webcam** in MoleCam's settings |
 | Blur you cannot turn off, or gestures that rarely work | Turn off background blur in your webcam's own settings, such as Logitech's app for a Brio. It blurs your hands before MoleCam sees them |
-| A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. **Show what it sees**, in Settings, gives the live measurements against what is needed. The buttons and shortcuts do not need your hands to be seen |
-| A shortcut does nothing | Another app may already use those keys: the log says so. If the effects could not start, **Do it now** in Settings is grey and vanishing is not available. Try the shortcut before a call that matters, and use **Pause video** if in doubt |
+| A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. **Show what it sees**, in Settings, gives the live measurements against what is needed. The menu and shortcuts do not need your hands to be seen |
+| A shortcut does nothing | Another app has taken those keys. MoleCam warns you when it starts and as each call begins, and Settings shows which. Close that app and it works again within seconds, or use the menu. Vanishing with the shortcut works even if the effects could not start |
 
 The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events, timings and your webcam's name, never pictures.
 With **Show what it sees** on, it also holds measurements of your hands.
@@ -148,15 +154,15 @@ With **Show what it sees** on, it also holds measurements of your hands.
   but the updater could reach the network.
 
 ## Build and test
-On Windows 11 on ARM with Visual Studio 2022 or later and its C++ ARM64 tools:
+On Windows with Visual Studio 2022 or later and its C++ tools. For Intel and AMD, use `-A x64`:
 
     cmake -S . -B build -A ARM64
     cmake --build build --config Release
     ctest --test-dir build -C Release --output-on-failure
 
-`motion/` and its tests also build on Linux with the same commands, without `-A ARM64`.
+`motion/` and its tests also build on Linux with the same commands, without `-A`.
 
-Every push that changes more than `site/` does this on GitHub, on Windows 11 on ARM, then:
+Every push that changes more than `site/` does this on GitHub for both kinds of processor, makes one setup program for both, and then:
 - `tests/end_to_end.ps1` runs the setup program, looks at the camera through Windows and Microsoft Edge, then uninstalls it and checks
   that nothing is left
 - `tests/update.ps1` tries forged, damaged, swapped and older updates, then installs a real one
