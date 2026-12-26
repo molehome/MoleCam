@@ -25,7 +25,7 @@ constexpr wchar_t kSettings[] = L"Software\\MoleCam";
 constexpr wchar_t kRun[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr wchar_t kWindow[] = L"MoleCamTray";
 enum : UINT { kPause = 100, kStartup, kExit, kBlur, kGestures, kAllowVanish, kAllowFreeze, kAllowZoom, kAllowConfetti, kAllowHearts,
-              kVanish, kFreeze, kReset, kConfetti, kHearts, kFirstCamera = 1000 };
+              kVanish, kFreeze, kReset, kConfetti, kHearts, kZap, kCard, kExplain, kFirstCamera = 1000 };
 
 Engine engine;
 std::vector<CameraInfo> listed;  // what the open menu shows
@@ -51,11 +51,14 @@ struct Choice { UINT command; const wchar_t* name; const wchar_t* text; bool& (*
 const Choice kChoices[] = {
     {kBlur, L"Blur", L"Blur background", [](Settings& s) -> bool& { return s.blur; }},
     {kGestures, L"Gestures", L"Turn gestures on", [](Settings& s) -> bool& { return s.gestures; }},
-    {kAllowVanish, L"Vanish", L"Two fingers to temple: cut to black", [](Settings& s) -> bool& { return s.allowed.vanish; }},
+    {kAllowVanish, L"Vanish", L"Two fingers to temple: vanish", [](Settings& s) -> bool& { return s.allowed.vanish; }},
     {kAllowFreeze, L"Freeze", L"Open palm, held still: freeze", [](Settings& s) -> bool& { return s.allowed.freeze; }},
     {kAllowZoom, L"Zoom", L"Pinch both hands and stretch: zoom", [](Settings& s) -> bool& { return s.allowed.zoom; }},
     {kAllowConfetti, L"Confetti", L"Thumbs up: confetti", [](Settings& s) -> bool& { return s.allowed.confetti; }},
     {kAllowHearts, L"Hearts", L"Heart with both hands: hearts", [](Settings& s) -> bool& { return s.allowed.hearts; }},
+    {kZap, L"Zap", L"Zap out of existence first", [](Settings& s) -> bool& { return s.zap; }},
+    {kCard, L"Mole", L"Show the mole instead of black", [](Settings& s) -> bool& { return s.card; }},
+    {kExplain, L"Explain", L"Show what it sees (writes hand positions to the log)", [](Settings& s) -> bool& { return s.explain; }},
 };
 
 Settings LoadSettings() {
@@ -78,7 +81,7 @@ const wchar_t* Describe() {
         case Status::Live:
             if (Motion* m = engine.Effects()) {
                 const Report r = m->Now();
-                if (r.vanished) return L"Invisible. Others see black";
+                if (r.vanished) return engine.Chosen().card ? L"Invisible. Others see the mole" : L"Invisible. Others see black";
                 if (r.frozen) return L"Frozen";
             }
             return L"Live";
@@ -99,7 +102,7 @@ void UpdateLabel() {
     Motion* m = engine.Effects();
     if (!m) return;
     const Report r = m->Now();
-    if (r.vanished != vanished) { vanished = r.vanished; Log(vanished ? L"Cut to black" : L"Back from black"); }
+    if (r.vanished != vanished) { vanished = r.vanished; Log(vanished ? L"Vanished" : L"Back"); }
     if (r.frozen != frozen) { frozen = r.frozen; Log(frozen ? L"Frozen" : L"Unfrozen"); }
     static int parties = 0;
     if (r.parties != parties) { parties = r.parties; Log(L"Confetti or hearts"); }
@@ -110,8 +113,16 @@ void UpdateLabel() {
         Log(L"%ls", text.c_str());
     }
     if (!engine.Watched() || engine.Paused()) SetLabel(L"", false);
-    else if (r.vanished) SetLabel(L"INVISIBLE  \x00B7  others see black  \x00B7  your mic is not affected", true);
+    else if (r.vanished) SetLabel(engine.Chosen().card ? L"INVISIBLE  \x00B7  others see the mole  \x00B7  your mic is not affected"
+                                                       : L"INVISIBLE  \x00B7  others see black  \x00B7  your mic is not affected", true);
     else if (r.frozen) SetLabel(L"FROZEN  \x00B7  others see a still picture  \x00B7  your mic is not affected", true);
+    else if (!r.seen.empty() && engine.Chosen().explain) {
+        // For working out why a gesture is not noticed. Numbers about hands, never a picture.
+        static ULONGLONG said = 0;
+        const std::wstring seen(r.seen.begin(), r.seen.end());
+        SetLabel(seen, false);
+        if (const ULONGLONG t = GetTickCount64(); t - said > 500 && !seen.starts_with(L"No hands")) { said = t; Log(L"Sees %ls", seen.c_str()); }
+    }
     else if (GetTickCount64() < note_until) SetLabel(text, false);
     else if (r.zoom > 1.05f) { wchar_t z[32]; swprintf_s(z, L"ZOOM  %.1f\x00D7", r.zoom); SetLabel(z, false); }
     else SetLabel(L"", false);
@@ -160,17 +171,22 @@ void ShowMenu(HWND window, POINT at) {
             AppendMenuW(to, MF_STRING | (c.of(s) ? MF_CHECKED : 0), c.command, c.text);
         }
     };
-    HMENU gestures = CreatePopupMenu(), now = CreatePopupMenu();
+    HMENU gestures = CreatePopupMenu(), now = CreatePopupMenu(), away = CreatePopupMenu();
+    tick(away, kZap);
+    tick(away, kCard);
     tick(gestures, kGestures);
     AppendMenuW(gestures, MF_SEPARATOR, 0, nullptr);
     for (UINT c : {kAllowVanish, kAllowFreeze, kAllowZoom, kAllowConfetti, kAllowHearts}) tick(gestures, c);
+    AppendMenuW(gestures, MF_SEPARATOR, 0, nullptr);
+    tick(gestures, kExplain);
     const Report state = effects ? engine.Effects()->Now() : Report{};
-    AppendMenuW(now, MF_STRING | (state.vanished ? MF_CHECKED : 0), kVanish, L"Cut to black\tCtrl+Alt+Shift+V");
+    AppendMenuW(now, MF_STRING | (state.vanished ? MF_CHECKED : 0), kVanish, L"Vanish");
     AppendMenuW(now, MF_STRING | (state.frozen ? MF_CHECKED : 0), kFreeze, L"Freeze\tCtrl+Alt+Shift+F");
     AppendMenuW(now, MF_STRING, kConfetti, L"Confetti");
     AppendMenuW(now, MF_STRING, kHearts, L"Hearts");
     tick(menu, kBlur);
     AppendMenuW(menu, MF_POPUP | (effects ? 0 : MF_GRAYED), UINT_PTR(gestures), L"Gestures");
+    AppendMenuW(menu, MF_POPUP | (effects ? 0 : MF_GRAYED), UINT_PTR(away), L"When I vanish");
     AppendMenuW(menu, MF_POPUP | (effects ? 0 : MF_GRAYED), UINT_PTR(now), L"Do it now");
     AppendMenuW(menu, MF_STRING | (effects ? 0 : MF_GRAYED), kReset, L"Back to normal\tCtrl+Alt+Shift+N");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -232,7 +248,9 @@ LRESULT CALLBACK Handle(HWND window, UINT message, WPARAM w, LPARAM l) {
                     Log(L"Another app already uses the shortcut Ctrl+Alt+Shift+%c", key);
             return 0;
         case WM_HOTKEY:
-            Choose(window, UINT(w));
+            // The shortcut is for when it matters, so it never waits for the zap.
+            if (Motion* m = engine.Effects(); m && w == kVanish) m->ToggleVanish(true);
+            else Choose(window, UINT(w));
             return 0;
         case WM_TIMER: {
             UpdateLabel();

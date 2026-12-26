@@ -5,7 +5,7 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 
 | Do this | And this happens |
 |---|---|
-| **Two fingers to your temple or forehead**, other fingers folded, held 0.5 s | Cut to black. Do it again to come back |
+| **Two fingers to your temple or forehead**, other fingers folded, held 0.5 s | You zap out of existence, leaving black or [the mole](docs/gone-underground.jpg). Do it again to come back |
 | **Open palm**, raised and held still 1.2 s | Freeze, using a moment from before your hand came up. Again to carry on |
 | **Pinch with both hands and stretch** | Zoom in, up to 3×. Push together to zoom out |
 | **Thumbs up**, held 0.7 s | Confetti |
@@ -56,7 +56,8 @@ Click the tray icon, a ring with an orange centre. To practise, open the Windows
 |---|---|
 | Blur background | On or off |
 | Gestures | Turn them on, and choose which |
-| Do it now | Cut to black, freeze, confetti or hearts without a gesture |
+| When I vanish | Whether to zap first, and whether others then see black or the mole |
+| Do it now | Vanish, freeze, confetti or hearts without a gesture |
 | Back to normal | Undoes black, freeze and zoom |
 | Webcam | Which real camera to use |
 | Pause video | Turns the webcam off and shows a card |
@@ -64,11 +65,11 @@ Click the tray icon, a ring with an orange centre. To practise, open the Windows
 
 | Shortcut | |
 |---|---|
-| Ctrl+Alt+Shift+V | Cut to black, or come back |
+| Ctrl+Alt+Shift+V | Vanish, or come back. Always at once, with no zap |
 | Ctrl+Alt+Shift+F | Freeze, or carry on |
 | Ctrl+Alt+Shift+N | Back to normal |
 
-A label at the top of your screen says when others see black or a still picture. It is left out of screen sharing.
+A label at the top of your screen says when others cannot see you, or see a still picture. It is left out of screen sharing.
 
 If you are black or frozen when a call closes, the next one opens in black, until you come back or exit the app. A frozen picture
 is never carried into another call, and it stays frozen if your webcam changes.
@@ -81,9 +82,10 @@ is never carried into another call, and it stays frozen if your webcam changes.
 | CAMERA IS IN USE | Close the other app that is using your real webcam |
 | CAMERA ACCESS IS BLOCKED | Turn on camera access, and access for desktop apps, in Settings > Privacy & security > Camera |
 | The wrong camera | Pick another under **Webcam** in the tray menu |
-| A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. The menu and shortcuts always work |
+| A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. **Gestures > Show what it sees** gives the live measurements against what is needed. The menu and shortcuts always work |
 
 The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events, timings and your webcam's name, never pictures.
+With **Show what it sees** on, it also holds measurements of your hands.
 
 ## How it works
 
@@ -96,6 +98,7 @@ The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events, timings and your w
 | `source/` | The camera itself, which Windows loads into its camera service |
 | `common/` | The picture format, resizing and the cards |
 | `models/` | Google's hand, face and person models |
+| `pictures/` | The mole and its molehill. `tools/pictures/` renders them |
 | `installer/` | The setup program |
 
 - `motion/vision.cpp` finds hands, the face and your outline. `motion/gestures.cpp` decides what is a gesture, and holds every
@@ -103,7 +106,7 @@ The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events, timings and your w
 - Hands are followed on a second thread, so a slow picture there never holds up the video.
 - The camera takes pictures only from the `MoleCam.exe` installed beside it, so another program cannot pose as the app.
 - `installer/molecam.iss` is the setup program and the uninstaller, made with Inno Setup.
-- While you are black, the live picture is not used at all. If an effect fails, callers see a card, never the plain picture.
+- While you are gone, the live picture is not used at all. A zap takes about a second, so until it ends people can still see parts of you. If an effect fails, callers see a card, never the plain picture.
 - The models run on the processor with ONNX Runtime **1.26.0, on purpose**: later official builds can send usage figures to
   Microsoft, and Google's own MediaPipe library sends them to Google. `tests/no_network.py` fails the build if any shipped file
   could reach the network.

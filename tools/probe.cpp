@@ -31,13 +31,14 @@ static bool Bars(const std::vector<BYTE>& p, UINT32 w, UINT32 h, UINT32 left, UI
            near_(p[chroma], 100) && near_(p[chroma + 1], 212);
 }
 
-// Cards are drawn, not photographed, so the middle row of one is enough to say which it is.
+// Every pixel of a card is known, so the row through its words is enough to say which it is.
 static std::string Card(const std::vector<BYTE>& p, UINT32 w, UINT32 h) {
     static std::vector<molecam::Frame> cards;
+    const size_t row = molecam::CardRow(h);
     if (cards.empty())
         for (UINT32 i = 1; i <= UINT32(molecam::Status::NoBlur); ++i) cards.push_back(molecam::DrawCard(molecam::Status(i), w, h));
     for (size_t i = 0; i < cards.size(); ++i)
-        if (cards[i].nv12.size() <= p.size() && std::equal(p.begin() + size_t{w} * (h / 2), p.begin() + size_t{w} * (h / 2 + 1), cards[i].nv12.begin() + size_t{w} * (h / 2)))
+        if (cards[i].nv12.size() <= p.size() && std::equal(p.begin() + ptrdiff_t(w * row), p.begin() + ptrdiff_t(w * (row + 1)), cards[i].nv12.begin() + ptrdiff_t(w * row)))
             return std::string("card: ") + molecam::CardText(molecam::Status(i + 1));
     return "";
 }
@@ -62,6 +63,9 @@ int main(int argc, char** argv) {
         if (arg == "share") share = true;
         if (arg.starts_with("name=")) wanted.assign(arg.begin() + 5, arg.end());
     }
+    wchar_t self[MAX_PATH] = {};
+    GetModuleFileNameW(nullptr, self, MAX_PATH);
+    molecam::UseCardPicture(std::filesystem::path(self).parent_path() / L"pictures");
     OK(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
     OK(MFStartup(MF_VERSION));
     ComPtr<IMFAttributes> a;

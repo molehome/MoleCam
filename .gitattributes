@@ -1,2 +1,4 @@
 * text=auto
 *.ico binary
+*.nv12 binary
+*.onnx binary

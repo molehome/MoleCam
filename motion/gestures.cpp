@@ -1,5 +1,7 @@
 #include "gestures.h"
 
+#include <cstdio>
+
 namespace molecam {
 namespace {
 
@@ -23,6 +25,9 @@ double Hold(Gesture g) {
     }
 }
 
+// Distances between fingertips, in palm lengths.
+constexpr float kPinch = 0.36f, kHeart = 0.65f, kThumbClear = 0.28f;
+
 constexpr double kFlicker = 0.2;  // a pose may be lost for this long without starting again
 
 }  // namespace
@@ -34,7 +39,7 @@ Shape Describe(const Hand& h) {
     const bool thumb = Dot(a, b) / (Length(a) * Length(b) + 1e-3f) > 0.8f && Distance(h.at[ThumbTip], h.at[LittleKnuckle]) > Distance(h.at[ThumbKnuckle], h.at[LittleKnuckle]) * 1.1f;
     return {Straight(i), Straight(m), Straight(r), Straight(l), thumb, Folded(i), Folded(m), Folded(r), Folded(l),
             // In a fist the thumb rests on the finger too, but there the fingertip is tucked in.
-            Distance(h.at[ThumbTip], h.at[IndexTip]) < 0.28f * size && i.reach > 0.82f};
+            Distance(h.at[ThumbTip], h.at[IndexTip]) < kPinch * size && i.reach > 0.82f};
 }
 
 Gesture Pose(const std::vector<Hand>& hands, const std::optional<Face>& face, Point& where) {
@@ -43,8 +48,8 @@ Gesture Pose(const std::vector<Hand>& hands, const std::optional<Face>& face, Po
         const auto &a = hands[0].at, &b = hands[1].at;
         const float size = (hands[0].Size() + hands[1].Size()) / 2;
         const Point top = (a[IndexTip] + b[IndexTip]) * 0.5f, low = (a[ThumbTip] + b[ThumbTip]) * 0.5f;
-        if (Distance(a[IndexTip], b[IndexTip]) < 0.45f * size && Distance(a[ThumbTip], b[ThumbTip]) < 0.45f * size &&
-            low.y - top.y > 0.35f * size && Distance(a[Wrist], b[Wrist]) > 0.7f * size) {
+        if (Distance(a[IndexTip], b[IndexTip]) < kHeart * size && Distance(a[ThumbTip], b[ThumbTip]) < kHeart * size &&
+            low.y - top.y > 0.3f * size && Distance(a[Wrist], b[Wrist]) > 0.6f * size) {
             where = (top + low) * 0.5f;
             return Gesture::Hearts;
         }
@@ -74,15 +79,41 @@ Gesture Pose(const std::vector<Hand>& hands, const std::optional<Face>& face, Po
             where = h.Palm();
             return Gesture::Freeze;
         }
-        // Thumb up, all else folded, and the thumb well clear of the fist.
+        // Thumb up, the rest folded, and the thumb well clear of the fist. One finger may be hard to see.
         const float highest = std::min({p[IndexKnuckle].y, p[IndexMiddle].y, p[MiddleMiddle].y});
         const Point thumb = p[ThumbTip] - p[ThumbKnuckle];
-        if (s.index_in && s.middle_in && s.ring_in && s.little_in && !s.index && highest - p[ThumbTip].y > 0.35f * size && -thumb.y > 0.8f * Length(thumb)) {
+        if (s.index_in + s.middle_in + s.ring_in + s.little_in >= 3 && !s.index && !s.middle && !s.ring && !s.little &&
+            highest - p[ThumbTip].y > kThumbClear * size && -thumb.y > 0.72f * Length(thumb)) {
             where = p[ThumbTip];
             return Gesture::Confetti;
         }
     }
     return Gesture::None;
+}
+
+std::string Explain(const std::vector<Hand>& hands, const std::optional<Face>& face) {
+    if (hands.empty()) return "No hands seen";
+    static const char* const names[kGestures] = {"no gesture", "VANISH", "FREEZE", "CONFETTI", "HEART"};
+    Point where;
+    char part[160];
+    std::string out = hands.size() == 1 ? "1 hand" : "2 hands";
+    out += std::string(": ") + names[int(Pose(hands, face, where))];
+    for (const Hand& h : hands) {
+        const Shape s = Describe(h);
+        const auto finger = [](bool straight, bool folded) { return straight ? 'I' : folded ? '.' : '?'; };
+        const float highest = std::min({h.at[IndexKnuckle].y, h.at[IndexMiddle].y, h.at[MiddleMiddle].y});
+        std::snprintf(part, sizeof part, " | fingers %c%c%c%c, thumb up %.2f of %.2f, pinch %.2f of %.2f", finger(s.index, s.index_in), finger(s.middle, s.middle_in),
+                      finger(s.ring, s.ring_in), finger(s.little, s.little_in), (highest - h.at[ThumbTip].y) / h.Size(), kThumbClear,
+                      Distance(h.at[ThumbTip], h.at[IndexTip]) / h.Size(), kPinch);
+        out += part;
+    }
+    if (hands.size() == 2) {
+        const float size = (hands[0].Size() + hands[1].Size()) / 2;
+        std::snprintf(part, sizeof part, " | heart: tips %.2f, thumbs %.2f of %.2f", Distance(hands[0].at[IndexTip], hands[1].at[IndexTip]) / size,
+                      Distance(hands[0].at[ThumbTip], hands[1].at[ThumbTip]) / size, kHeart);
+        out += part;
+    }
+    return out;
 }
 
 Read GestureReader::Update(const std::vector<Hand>& hands, const std::optional<Face>& face, double now, const Allowed& allowed) {

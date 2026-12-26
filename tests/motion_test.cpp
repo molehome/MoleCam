@@ -90,14 +90,14 @@ int main(int argc, char** argv) {
         for (bool blur : {true, false}) {
             s.blur = blur; motion.Use(s);
             run(someone, 5);
-            motion.ToggleVanish();
+            motion.ToggleVanish(true);
             f = someone; motion.Process(f, t += 1 / 30.0);
             CHECK(Black(f) && motion.Now().vanished);  // at once, and completely
             CHECK(Black(run(someone, 30)));
             motion.Celebrate(Gesture::Confetti);
             motion.ToggleFreeze();
             CHECK(Black(run(someone, 10)));            // nothing shows through
-            motion.ToggleVanish();
+            motion.ToggleVanish(true);
             f = someone; motion.Process(f, t += 1 / 30.0);
             CHECK(!Black(f) && !motion.Now().vanished && !motion.Now().frozen);
         }
@@ -141,6 +141,43 @@ int main(int argc, char** argv) {
         run(dark, 15);
         CHECK(!motion.Now().frozen);
     }
+    std::printf("The zap\n");
+    for (bool blur : {true, false}) for (bool card : {false, true}) {
+        Motion motion(models, 1, true);
+        Settings s;
+        s.blur = blur; s.card = card; motion.Use(s);
+        const auto run = [&](const Frame& in, int n) { Frame f; for (int i = 0; i < n; ++i, t += 1 / 30.0) { f = in; motion.Process(f, t); } return f; };
+        const Frame before = run(someone, 10);
+        motion.ToggleVanish();
+        run(someone, 1);
+        const Frame half = run(someone, 14);
+        CHECK(!motion.Now().vanished && half.nv12 != before.nv12 && !Black(half));  // still going, and looking like it
+        motion.Celebrate(Gesture::Confetti);
+        motion.ToggleFreeze();                                                      // neither may interrupt it
+        const Frame gone = run(someone, 40);
+        CHECK(motion.Now().vanished && !motion.Now().frozen && Black(gone) == !card);
+        const Frame dark = InRoom({}, 1280, 720);
+        CHECK(run(dark, 1).nv12 == gone.nv12);                                      // whatever the webcam sees, none of it shows
+        if (card) { CHECK(Rough(gone, 0, 600, 100) > 0.5); CHECK(!Black(run(InRoom({}, 640, 480), 1))); run(someone, 1); }
+        motion.ToggleVanish();
+        CHECK(run(someone, 6).nv12 != before.nv12 && !motion.Now().vanished);       // on the way back
+        run(someone, 40);
+        if (!blur) CHECK(run(someone, 1).nv12 == someone.nv12);                     // and no trace is left
+        motion.ToggleVanish(); run(someone, 5);
+        motion.ToggleVanish(); run(someone, 1);
+        CHECK(motion.Now().vanished);                                               // asked twice: at once
+        motion.ToggleVanish(true); run(someone, 1);
+        CHECK(!motion.Now().vanished);
+        motion.ToggleVanish(); run(someone, 5);
+        motion.Leave();
+        CHECK(motion.Now().vanished);                                               // the call ended half way: gone, not back
+        motion.Reset(); run(someone, 1);
+        CHECK(!motion.Now().vanished);
+        motion.ToggleFreeze(); run(someone, 20);
+        CHECK(motion.Now().frozen);
+        motion.ToggleVanish(); run(dark, 1);
+        CHECK(motion.Now().vanished);                                               // a frozen picture never comes alive on its way out
+    }
     std::printf("Freeze never shows an earlier call, and never lets go by itself\n");
     for (bool blur : {false, true}) for (bool gestures : {false, true}) {
         const auto plain = [](uint32_t w, uint32_t h, uint8_t luma) {
@@ -171,7 +208,7 @@ int main(int argc, char** argv) {
         motion.Leave();
         CHECK(motion.Now().vanished && !motion.Now().frozen);
         CHECK(Black(run(second, 5)));  // frozen when the call ended, so the next one opens in black
-        motion.ToggleVanish();
+        motion.ToggleVanish(true);
         CHECK(near_(run(second, 5), 200) && !motion.Now().vanished);
         motion.Leave();
         CHECK(near_(run(second, 1), 200));  // nothing hidden, nothing changed

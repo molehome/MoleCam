@@ -16,6 +16,9 @@ namespace molecam {
 struct Settings {
     bool blur = true;
     bool gestures = false;
+    bool zap = true;        // dissolve before vanishing, rather than going at once
+    bool card = false;      // while vanished, show a mole at its molehill instead of black
+    bool explain = false;   // say what is made of the hands, in Report::seen
     Allowed allowed;
 };
 
@@ -26,6 +29,7 @@ struct Report {
     int parties = 0;         // bursts of confetti or hearts so far
     std::string note;        // the latest message
     uint64_t note_id = 0;    // changes with each message
+    std::string seen;        // with Settings::explain: numbers about the hands, never a picture
     float track_ms = 0, picture_ms = 0;
 };
 
@@ -39,7 +43,7 @@ public:
 
     // From any thread.
     void Use(const Settings& settings);
-    void ToggleVanish();
+    void ToggleVanish(bool at_once = false);  // at_once: no zap, whatever the settings say
     void ToggleFreeze();
     void Reset();  // back to an ordinary live picture
     void Celebrate(Gesture kind);     // confetti or hearts, without the gesture
@@ -58,13 +62,17 @@ private:
     void Follow(const Frame& frame, double seconds);
     void Act(const Read& read, double now);
     void FindOutline(double now);
-    void Blur(Frame& frame, const Plane& alpha);
+    void Blur(Frame& frame, const Plane& alpha, bool keep = true);  // keep: the person stays, sharp
+    void Zap(Frame& frame, float gone, double now, bool blur);
+    void Hide(Frame& frame, double now, bool card);
+    bool FitCard(uint32_t w, uint32_t h);
     void Zoom(Frame& frame);
     void Burst(Gesture kind, Point where, double now);
     void DrawPieces(Frame& frame, double now);
     void Tell(double began);
     void Say(const std::string& note);
 
+    const std::wstring folder_;
     Crew crew_;
     PersonFinder people_;
     Pyramid small_;
@@ -75,6 +83,10 @@ private:
 
     uint32_t width_ = 0, height_ = 0;
     bool vanished_ = false;
+    bool leaving_ = false, arriving_ = false;  // part way through a zap
+    double zap_at_ = 0, hidden_at_ = -10;
+    Frame plate_, card_, card_full_;  // card_ is card_full_ at the size of the picture
+    bool card_read_ = false;
 
     bool frozen_ = false, thaw_wanted_ = false;
     double freeze_at_ = -10, thaw_wanted_at_ = 0;
@@ -99,7 +111,7 @@ private:
     mutable std::mutex lock_;
     Settings settings_;
     Report report_;
-    bool want_vanish_ = false, want_freeze_ = false, want_reset_ = false;
+    bool want_vanish_ = false, want_black_ = false, want_freeze_ = false, want_reset_ = false;
 
     // Tracking.
     HandFinder hands_;

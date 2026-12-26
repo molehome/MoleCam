@@ -29,7 +29,7 @@ Everyone with one of these roles must use two-factor sign-in for GitHub and Sign
 ## Privacy
 This program will not transfer any information to other networked systems. The app has no network code, and the installer adds a firewall
 rule that blocks it. Your pictures are never saved. The log holds events, timings and
-the name of your webcam, and stays on your computer.
+the name of your webcam, and hand measurements if you ask for them, and stays on your computer.
 
 ONNX Runtime can report usage in some versions. MoleCam uses one that has no network code, and the build fails if any shipped file
 could reach the network.

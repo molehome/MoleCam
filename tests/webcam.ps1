@@ -140,11 +140,14 @@ try {
     Check 'sharp to begin with' (Sharp)
     Menu 103; Start-Sleep 1; Check 'blurred' (-not (Sharp))
     Menu 103; Start-Sleep 1; Check 'sharp again' (Sharp)
-    Menu 110; Expect 'black' 1
+    Menu 110; Expect 'black' 3                                  # after the zap
     Menu 103; Menu 113; Menu 111; Start-Sleep 1; Check 'stays black whatever else is asked for' ((Seen) -eq 'black'); Menu 103
     Stop-Process -Id $watch.Id; Start-Sleep 2; Start-Watch; Expect 'black' 5
     Check 'nothing shows through on reopening' (-not ((Get-Content "$lab\watch.txt") -match 'pattern|live'))
-    Menu 110; Expect 'pattern' 1
+    Menu 110; Expect 'pattern' 3
+    Send 0x312 110 0; Expect 'black' 0.5                        # the shortcut does not wait for the zap
+    Menu 116; Start-Sleep 1; Expect 'live' 1; Menu 116; Expect 'black' 2   # the mole, and back to black
+    Send 0x312 110 0; Expect 'pattern' 3
     Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match '  Frozen$'); $a = "$(& "$to\molecam-probe.exe" pattern 3 share)"
     Write-Host "         $a"
     Check 'the frozen picture grows old' ($a -match 'delay (\d+) ms' -and [int]$Matches[1] -gt 800)

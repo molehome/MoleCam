@@ -8,6 +8,8 @@
 #include <propvarutil.h>
 
 #include <algorithm>
+#include <filesystem>
+#include <mutex>
 #include <vector>
 
 namespace molecam {
@@ -319,6 +321,14 @@ HRESULT Stream::Fill(IMFSample* sample, const Frame& frame) {
 // ---------------------------------------------------------------- Source
 
 HRESULT Source::RuntimeClassInitialize(IMFAttributes* activation) {
+    static std::once_flag once;
+    std::call_once(once, [] {
+        HMODULE self = nullptr;
+        wchar_t path[MAX_PATH] = {};
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(&once), &self);
+        GetModuleFileNameW(self, path, MAX_PATH);
+        try { UseCardPicture(std::filesystem::path(path).parent_path() / L"pictures"); } catch (...) {}  // then cards are plain
+    });
     MOLECAM_TRY(MFCreateAttributes(&attributes_, 4));
     if (activation) MOLECAM_TRY(activation->CopyAllItems(attributes_.Get()));
 

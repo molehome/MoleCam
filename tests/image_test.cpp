@@ -115,7 +115,19 @@ static void Stamps() {
 }
 
 int main(int argc, char** argv) {
-    Headers(); Sizes(); Bars(); Unpack(); Modes(); Stamps(); Cards(argc > 1 ? argv[1] : nullptr);
+    Headers(); Sizes(); Bars(); Unpack(); Modes(); Stamps(); Cards(nullptr);
+    if (argc > 1) {  // the pictures' folder, and perhaps one to write the cards to
+        const Frame plain = DrawCard(Status::Starting, 1280, 720);
+        UseCardPicture("nowhere"); CHECK(DrawCard(Status::Starting, 1280, 720).nv12 == plain.nv12);
+        UseCardPicture(argv[1]); CHECK(DrawCard(Status::Starting, 1280, 720).nv12 != plain.nv12);
+        Cards(argc > 2 ? argv[2] : nullptr);
+        std::vector<Frame> all;
+        for (uint32_t i = 1; i <= uint32_t(Status::NoBlur); ++i) all.push_back(DrawCard(Status(i), 1920, 1080));
+        for (size_t i = 0; i < all.size(); ++i) for (size_t j = 0; j < i; ++j) {  // tests tell them apart by one row
+            const auto row = [&](size_t k) { return all[k].nv12.begin() + 1920 * ptrdiff_t(CardRow(1080)); };
+            CHECK(!std::equal(row(i), row(i) + 1920, row(j)) || CardText(Status(i + 1)) == std::string(CardText(Status(j + 1))));
+        }
+    }
     std::printf(failures ? "%d checks failed\n" : "All image tests passed\n", failures);
     return failures != 0;
 }

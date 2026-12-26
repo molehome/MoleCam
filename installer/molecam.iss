@@ -1,5 +1,5 @@
 ; Makes MoleCam-setup.exe with Inno Setup 6.
-;   ISCC /DPackage=<full path of the packaged folder> /DVersion=0.2.1 /O<where to put it> installer\molecam.iss
+;   ISCC /DPackage=<full path of the packaged folder> /DVersion=0.3.0 /O<where to put it> installer\molecam.iss
 [Setup]
 AppId={{7C0E8B52-3B0E-4B0D-9C4B-5E0B7A1D6F24}
 AppName=MoleCam
@@ -29,7 +29,7 @@ SolidCompression=yes
 [Messages]
 ReadyLabel2a=Close your calls first: this restarts Windows' camera services, so any camera in use will stop.
 ReadyLabel2b=Close your calls first: this restarts Windows' camera services, so any camera in use will stop.
-FinishedLabel=In your call, choose the camera called MoleCam.%n%nThe menu is under the ring with an orange centre, near the clock. Blur is on. Gestures are off until you turn them on there.%n%nTo remove MoleCam, use Settings > Apps > Installed apps.
+FinishedLabel=In your call, choose the camera called MoleCam.%n%nThe menu is under the ring with an orange centre, near the clock. Blur is on. Gestures are off until you turn them on there, under Gestures > Turn gestures on.%n%nTo remove MoleCam, use Settings > Apps > Installed apps.
 FinishedLabelNoIcons=In your call, choose the camera called MoleCam.
 ConfirmUninstall=Remove MoleCam, its camera, its settings and its log?%n%nClose your calls first: this restarts Windows' camera services.
 
@@ -38,6 +38,7 @@ ConfirmUninstall=Remove MoleCam, its camera, its settings and its log?%n%nClose 
 Type: files; Name: "{app}\uninstall.ps1"
 Type: filesandordirs; Name: "{app}\models"
 Type: filesandordirs; Name: "{app}\licences"
+Type: filesandordirs; Name: "{app}\pictures"
 
 [Files]
 Source: "{#Package}\*"; Excludes: "MoleCamSource.dll"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion

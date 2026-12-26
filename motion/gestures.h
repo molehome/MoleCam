@@ -1,6 +1,7 @@
 // Turns hand positions into gestures. Pure logic, with no pictures in it.
 #pragma once
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "geometry.h"
@@ -32,6 +33,8 @@ struct Shape {
 };
 Shape Describe(const Hand& hand);
 Gesture Pose(const std::vector<Hand>& hands, const std::optional<Face>& face, Point& where);
+// What it makes of the hands, in words and numbers, for working out why a gesture is not noticed.
+std::string Explain(const std::vector<Hand>& hands, const std::optional<Face>& face);
 
 class GestureReader {
 public:

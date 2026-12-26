@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <fstream>
 
 namespace molecam {
 namespace {
@@ -132,6 +133,45 @@ bool UnpackNv12(const uint8_t* data, size_t length, uint32_t w, uint32_t h, std:
     return true;
 }
 
+Frame LoadPicture(const std::filesystem::path& file, uint32_t w, uint32_t h) {
+    Frame f;
+    f.width = w; f.height = h;
+    f.nv12.resize(Nv12Size(w, h));
+    std::ifstream in(file, std::ios::binary);
+    if (!in.read(reinterpret_cast<char*>(f.nv12.data()), std::streamsize(f.nv12.size()))) return {};
+    return f;
+}
+
+Frame Fill(const Frame& from, uint32_t w, uint32_t h) {
+    Frame f;
+    f.width = w; f.height = h;
+    f.nv12.resize(Nv12Size(w, h));
+    const float k = std::max(float(w) / float(from.width), float(h) / float(from.height));
+    const int n = std::max(1, int(std::ceil(1 / k)));  // enough readings for each point when shrinking
+    const auto plane = [&](const uint8_t* s, uint8_t* d, uint32_t sw, uint32_t sh, uint32_t dw, uint32_t dh, int ch) {
+        const float left = (float(sw) - float(dw) / k) / 2, top = (float(sh) - float(dh) / k) / 2;
+        for (uint32_t y = 0; y < dh; ++y) for (uint32_t x = 0; x < dw; ++x) for (int c = 0; c < ch; ++c) {
+            float sum = 0;
+            for (int j = 0; j < n; ++j) for (int i = 0; i < n; ++i) {
+                const float px = std::clamp(left + (float(x) + (float(i) + 0.5f) / float(n)) / k - 0.5f, 0.0f, float(sw) - 1.001f);
+                const float py = std::clamp(top + (float(y) + (float(j) + 0.5f) / float(n)) / k - 0.5f, 0.0f, float(sh) - 1.001f);
+                const uint32_t ix = uint32_t(px), iy = uint32_t(py);
+                const float fx = px - float(ix), fy = py - float(iy);
+                const uint8_t *a = s + (size_t{iy} * sw + ix) * ch + c, *b = a + size_t{sw} * ch;
+                sum += (a[0] * (1 - fx) + a[ch] * fx) * (1 - fy) + (b[0] * (1 - fx) + b[ch] * fx) * fy;
+            }
+            *d++ = uint8_t(sum / float(n * n) + 0.5f);
+        }
+    };
+    plane(from.nv12.data(), f.nv12.data(), from.width, from.height, w, h, 1);
+    plane(from.nv12.data() + size_t{from.width} * from.height, f.nv12.data() + size_t{w} * h, from.width / 2, from.height / 2, w / 2, h / 2, 2);
+    return f;
+}
+
+static Frame behind_cards;
+void UseCardPicture(const std::filesystem::path& pictures) { behind_cards = LoadPicture(pictures / "molehill.nv12", 960, 540); }
+uint32_t CardRow(uint32_t h) { return behind_cards.nv12.empty() ? h / 2 : h / 5; }
+
 const char* CardText(Status status) {
     switch (status) {
         case Status::Starting: return "STARTING";
@@ -148,14 +188,20 @@ const char* CardText(Status status) {
 Frame DrawCard(Status status, uint32_t w, uint32_t h) {
     Frame f;
     if (!ValidSize(w, h)) return f;
-    f.width = w; f.height = h;
-    f.nv12.resize(Nv12Size(w, h));
-    for (uint32_t y = 0; y < h; ++y) std::memset(&f.nv12[size_t{y} * w], int(30 + 26 * y / h), w);
-    for (size_t i = size_t{w} * h; i < f.nv12.size(); i += 2) { f.nv12[i] = 140; f.nv12[i + 1] = 122; }  // slate blue
+    if (behind_cards.nv12.empty()) {
+        f.width = w; f.height = h;
+        f.nv12.resize(Nv12Size(w, h));
+        for (uint32_t y = 0; y < h; ++y) std::memset(&f.nv12[size_t{y} * w], int(30 + 26 * y / h), w);
+        for (size_t i = size_t{w} * h; i < f.nv12.size(); i += 2) { f.nv12[i] = 140; f.nv12[i + 1] = 122; }  // slate blue
+    } else {
+        f = Fill(behind_cards, w, h);
+        for (size_t i = 0; i < size_t{w} * h; ++i) f.nv12[i] = uint8_t(std::min(16 + (f.nv12[i] - 16) * 3 / 4, 200));  // so that the words stand out
+    }
     const char* text = CardText(status);
     const uint32_t length = uint32_t(std::strlen(text));
-    const uint32_t scale = std::max(1u, std::min(w * 8 / 10 / (length * 6), h / 60));
-    DrawText(f, text, scale, h / 2 - 7 * scale / 2, 225);
+    const uint32_t scale = std::max(1u, std::min(w * 8 / 10 / (length * 6), h / (behind_cards.nv12.empty() ? 60 : 110)));
+    const uint32_t row = CardRow(h);
+    DrawText(f, text, scale, row > 4 * scale ? row - 7 * scale / 2 : 0, 225);
     return f;
 }
 

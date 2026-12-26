@@ -3,12 +3,14 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <filesystem>
 #include <utility>
 
 namespace molecam {
 namespace {
 
 constexpr double kFade = 0.25;
+constexpr double kLeave = 1.1, kArrive = 0.8;  // how long a zap takes
 constexpr float kMaxZoom = 3;
 
 void ToBytes(const Plane& p, float scale, std::vector<uint8_t>& out) {
@@ -24,12 +26,16 @@ void Mix(Frame& to, const Frame& from, float amount) {  // towards `from`
     for (size_t i = 0, n = to.nv12.size(); i < n; ++i) a[i] = uint8_t((a[i] * (256 - k) + b[i] * k + 128) >> 8);
 }
 
+float Smooth(float a, float b, float x) { x = std::clamp((x - a) / (b - a), 0.0f, 1.0f); return x * x * (3 - 2 * x); }
+uint32_t Scramble(uint32_t a, uint32_t b) { a = a * 374761393u + b * 668265263u; a = (a ^ (a >> 13)) * 1274126177u; return a ^ (a >> 16); }
+float Chance(uint32_t a, uint32_t b) { return (Scramble(a, b) & 0xFFFF) / 65536.0f; }
+
 double Clock() { return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 
 }  // namespace
 
 Motion::Motion(const std::wstring& models, unsigned helpers, bool in_step)
-    : crew_(helpers), people_(models), hands_(models), faces_(models), in_step_(in_step) {
+    : folder_(models), crew_(helpers), people_(models), hands_(models), faces_(models), in_step_(in_step) {
     if (!in_step_) tracker_ = std::thread([this] { Track(); });
 }
 
@@ -42,7 +48,7 @@ Motion::~Motion() {
 // ---------------------------------------------------------------- Controls
 
 void Motion::Use(const Settings& s) { std::lock_guard hold(lock_); settings_ = s; }
-void Motion::ToggleVanish() { std::lock_guard hold(lock_); want_vanish_ = true; }
+void Motion::ToggleVanish(bool at_once) { std::lock_guard hold(lock_); (at_once ? want_black_ : want_vanish_) = true; }
 void Motion::ToggleFreeze() { std::lock_guard hold(lock_); want_freeze_ = true; }
 void Motion::Reset() { std::lock_guard hold(lock_); want_reset_ = true; }
 void Motion::Pretend(const Read& read) { std::lock_guard hold(track_lock_); asked_.push_back(read); }
@@ -62,7 +68,8 @@ void Motion::Forget() {
 
 void Motion::Leave() {
     Forget();
-    if (frozen_ && !thaw_wanted_) vanished_ = true;
+    if ((frozen_ && !thaw_wanted_) || leaving_) vanished_ = true;
+    leaving_ = arriving_ = false;
     frozen_ = thaw_wanted_ = false;
     freeze_at_ = -10;
     ice_ = ice_done_ = {};
@@ -99,8 +106,10 @@ void Motion::Track() {
 void Motion::Follow(const Frame& frame, double at) {
     const double began = Clock();
     Allowed allowed;
-    { std::lock_guard hold(lock_); allowed = settings_.allowed; }
+    bool explain;
+    { std::lock_guard hold(lock_); allowed = settings_.allowed; explain = settings_.explain; }
     Read read;
+    std::string seen;
     try {
         track_small_.Build(frame);
         const auto hands = hands_.Find(track_small_, at);
@@ -112,6 +121,7 @@ void Motion::Follow(const Frame& frame, double at) {
             face = faces_.Find(track_small_, across);
         }
         read = reader_.Update(hands, face, at, allowed);
+        if (explain) seen = Explain(hands, face);
         for (Point* p : {&read.where, &read.zoom_from, &read.zoom_at}) { p->x /= frame.width; p->y /= frame.height; }
     } catch (const std::exception&) {
         Say("Gesture tracking had a problem and skipped a picture.");
@@ -121,6 +131,7 @@ void Motion::Follow(const Frame& frame, double at) {
         reads_.emplace_back(read, at);
     }
     std::lock_guard hold(lock_);
+    report_.seen = seen;
     report_.track_ms += (float(Clock() - began) * 1000 - report_.track_ms) * 0.1f;
 }
 
@@ -141,7 +152,7 @@ void Motion::Act(const Read& r, double now) {
         case Gesture::Confetti:
         case Gesture::Hearts:
             // Nobody should burst into confetti while they are supposed to be invisible.
-            if (!vanished_ && !frozen_) { Burst(r.fired, r.where, now); ++report_.parties; }
+            if (!vanished_ && !leaving_ && !frozen_) { Burst(r.fired, r.where, now); ++report_.parties; }
             break;
         default: break;
     }
@@ -219,18 +230,23 @@ void Motion::FindOutline(double now) {
 }
 
 // Blurs everything but the person. With no outline to go by, it blurs everything.
-void Motion::Blur(Frame& frame, const Plane& alpha) {
+void Motion::Blur(Frame& frame, const Plane& alpha, bool keep) {
     static thread_local Pyramid own;
     own.Build(frame);
     const auto& l = own.At(2);
     const uint32_t w = l.w, h = l.h, cw = l.cw, ch = l.ch, W = frame.width, H = frame.height;
     const bool cut = alpha.w == w && alpha.h == h;
     Plane y, weight, u, v, small_weight;
+    // With nobody to put back, what was behind them has to be made up, from well outside their edges and from far away if need be.
+    Plane wide;
+    if (cut && !keep) { wide = alpha; Grow(wide, std::max(2, int(h / 40))); }
+    const Plane& cover = cut && !keep ? wide : alpha;
+    const float least = keep ? 0.002f : 1e-6f;
     y.Size(w, h); weight.Size(w, h); u.Size(cw, ch); v.Size(cw, ch); small_weight.Size(cw, ch);
     // The person is left out of the blur, so that no glow of them spreads into the room.
     for (size_t i = 0; i < y.at.size(); ++i) {
-        const float k = cut ? 1 - std::min(1.0f, alpha.at[i] * 1.5f) : 1;
-        weight.at[i] = k * k + 0.002f;
+        const float k = cut ? 1 - std::min(1.0f, cover.at[i] * 1.5f) : 1;
+        weight.at[i] = k * k + least;
         y.at[i] = l.y[i] * weight.at[i];
     }
     for (uint32_t j = 0; j < ch; ++j)
@@ -240,13 +256,18 @@ void Motion::Blur(Frame& frame, const Plane& alpha) {
             small_weight(i, j) = k; u(i, j) = c[0] * k; v(i, j) = c[1] * k;
         }
     const int r = std::max(2, int(h / 24));
-    std::vector<float> scratch[2];
+    const auto soften = [&](Plane& p, int near_, std::vector<float>& s) {
+        if (keep) { BoxBlur(p, near_, 3, s); return; }
+        Plane far_ = p, further = p;
+        BoxBlur(p, near_, 3, s); BoxBlur(far_, near_ * 3, 3, s); BoxBlur(further, near_ * 7, 3, s);
+        for (size_t i = 0; i < p.at.size(); ++i) p.at[i] += far_.at[i] * 0.02f + further.at[i] * 0.004f;
+    };
     const std::function<void(uint32_t, uint32_t)> blur = [&](uint32_t a, uint32_t b) {
         std::vector<float> s;
         for (uint32_t i = a; i < b; ++i) {
-            if (i == 0) BoxBlur(y, r, 3, s);
-            if (i == 1) BoxBlur(weight, r, 3, s);
-            if (i == 2) { BoxBlur(u, r / 2, 3, s); BoxBlur(v, r / 2, 3, s); BoxBlur(small_weight, r / 2, 3, s); }
+            if (i == 0) soften(y, r, s);
+            if (i == 1) soften(weight, r, s);
+            if (i == 2) { soften(u, r / 2, s); soften(v, r / 2, s); soften(small_weight, r / 2, s); }
         }
     };
     crew_.Rows(3, blur);
@@ -258,29 +279,29 @@ void Motion::Blur(Frame& frame, const Plane& alpha) {
         buv[2 * i] = uint8_t(std::clamp(u.at[i] / small_weight.at[i], 0.0f, 255.0f) + 0.5f);
         buv[2 * i + 1] = uint8_t(std::clamp(v.at[i] / small_weight.at[i], 0.0f, 255.0f) + 0.5f);
     }
-    if (cut) ToBytes(alpha, 255, ba); else ba.assign(size_t{w} * h, 0);
+    if (cut && keep) ToBytes(alpha, 255, ba); else ba.assign(size_t{w} * h, 0);
     Enlarger full, chroma, chroma_alpha;
     full.Set(w, h, W, H);
     chroma.Set(cw, ch, W / 2, H / 2);
     chroma_alpha.Set(w, h, W / 2, H / 2);
     const uint8_t *pby = by.data(), *pbuv = buv.data(), *pba = ba.data();
     crew_.Rows(H / 2, [&](uint32_t a, uint32_t b) {
-        std::vector<uint16_t> back(W + 2), keep(W + 2), s;
+        std::vector<uint16_t> back(W + 2), stay(W + 2), s;
         for (uint32_t row = a * 2; row < b * 2; ++row) {
             full.Row(pby, row, 1, back.data(), s);
-            full.Row(pba, row, 1, keep.data(), s);
+            full.Row(pba, row, 1, stay.data(), s);
             uint8_t* d = &frame.nv12[size_t{row} * W];
             for (uint32_t x = 0; x < W; ++x) {
-                const uint32_t k = (keep[x] + 64u) >> 7;
+                const uint32_t k = (stay[x] + 64u) >> 7;
                 d[x] = uint8_t((d[x] * k + ((back[x] + 64u) >> 7) * (255 - k) + 128) * 257 >> 16);
             }
         }
         for (uint32_t row = a; row < b; ++row) {
             chroma.Row(pbuv, row, 2, back.data(), s);
-            chroma_alpha.Row(pba, row, 1, keep.data(), s);
+            chroma_alpha.Row(pba, row, 1, stay.data(), s);
             uint8_t* d = &frame.nv12[size_t{W} * H + size_t{row} * W];
             for (uint32_t x = 0; x < W / 2; ++x) {
-                const uint32_t k = (keep[x] + 64u) >> 7;
+                const uint32_t k = (stay[x] + 64u) >> 7;
                 for (int c = 0; c < 2; ++c) d[2 * x + c] = uint8_t((d[2 * x + c] * k + ((back[2 * x + c] + 64u) >> 7) * (255 - k) + 128) * 257 >> 16);
             }
         }
@@ -322,27 +343,42 @@ void Motion::Process(Frame& frame, double now) {
         std::lock_guard hold(lock_);
         for (auto& [read, at] : reads) { Act(read, now); hand = read.hand_raised; hands_seen_ = std::move(read.hands); hands_at_ = at; }
     }
-    bool vanish, freeze, reset;
+    bool vanish, black, freeze, reset;
     {
         std::lock_guard hold(lock_);
         vanish = std::exchange(want_vanish_, false);
+        black = std::exchange(want_black_, false);
         freeze = std::exchange(want_freeze_, false);
         reset = std::exchange(want_reset_, false);
     }
 
     if (reset) {
-        vanished_ = frozen_ = thaw_wanted_ = zooming_ = false;
+        vanished_ = leaving_ = arriving_ = frozen_ = thaw_wanted_ = zooming_ = false;
         freeze_at_ = -10;
         zoom_want_ = 1;
         pieces_.clear();
     }
-    if (vanish) {
-        vanished_ = !vanished_;
+    if (vanish || black) {
+        // A frozen picture must not come alive for a moment on its way out, and asking twice means now.
+        const bool gently = settings.zap && !black && !frozen_ && now - freeze_at_ > kFade;
+        if (vanished_) {
+            vanished_ = false;
+            arriving_ = gently;
+        } else if (gently && !leaving_) {
+            leaving_ = true;
+            arriving_ = false;
+        } else {
+            vanished_ = true;
+            leaving_ = arriving_ = false;
+            hidden_at_ = now;
+        }
+        zap_at_ = now;
+        if (!settings.blur) outline_.at.clear();  // the last one may be old
         // Coming back is always to a live picture.
         frozen_ = thaw_wanted_ = false;
         freeze_at_ = -10;
         pieces_.clear();
-    } else if (freeze && !vanished_) {
+    } else if (freeze && !vanished_ && !leaving_ && !arriving_) {
         if (frozen_) {
             thaw_wanted_ = true;  // but not while the hand that asked for it is still up
             thaw_wanted_at_ = now;
@@ -368,11 +404,18 @@ void Motion::Process(Frame& frame, double now) {
     }
     if (thaw_wanted_ && (!hand || now - thaw_wanted_at_ > 2.5)) { thaw_wanted_ = false; if (frozen_) { frozen_ = false; freeze_at_ = now; } }
 
+    float gone = 0;
+    if (settings.card) FitCard(frame.width, frame.height);  // ready before it is wanted
+    if (leaving_) {
+        gone = float((now - zap_at_) / kLeave);
+        if (gone >= 1 || gone < 0) { leaving_ = false; vanished_ = true; hidden_at_ = now; }
+    } else if (arriving_) {
+        gone = 1 - float((now - zap_at_) / kArrive);
+        if (gone <= 0 || gone > 1) { arriving_ = false; gone = 0; }
+    }
+
     if (vanished_) {
-        // Black, and nothing else: the live picture is not used at all.
-        const size_t luma = size_t{frame.width} * frame.height;
-        std::fill_n(frame.nv12.begin(), luma, uint8_t(16));
-        std::fill(frame.nv12.begin() + ptrdiff_t(luma), frame.nv12.end(), uint8_t(128));
+        Hide(frame, now, settings.card);  // the live picture is not used at all
         zoom_ = zoom_want_;
         look_ = look_want_;
         last_ = now;
@@ -381,7 +424,7 @@ void Motion::Process(Frame& frame, double now) {
     }
 
     if (!settings.gestures || !settings.allowed.freeze) past_.clear();
-    if (settings.blur) FindOutline(now);
+    if (settings.blur || gone > 0) FindOutline(now);
     if (settings.gestures && settings.allowed.freeze && !frozen_ && (past_.empty() || now - past_.back().at > 0.15)) {
         Past p;
         if (past_.size() >= 20) { p = std::move(past_.front()); past_.pop_front(); }
@@ -406,7 +449,8 @@ void Motion::Process(Frame& frame, double now) {
         frame = ice_done_;
         frame.sequence = sequence;
     } else {
-        if (settings.blur) Blur(frame, outline_ok_ ? outline_ : Plane{});
+        if (gone > 0) Zap(frame, gone, now, settings.blur);
+        else if (settings.blur) Blur(frame, outline_ok_ ? outline_ : Plane{});
         if (mix > 0) Mix(frame, ice_done_, mix);
     }
 
@@ -420,6 +464,164 @@ void Motion::Process(Frame& frame, double now) {
     if (!pieces_.empty()) DrawPieces(frame, now);
 
     Tell(began);
+}
+
+// Reads the mole's picture the first time, and fits it to the size wanted. False if it is missing.
+bool Motion::FitCard(uint32_t w, uint32_t h) {
+    if (!card_read_) {
+        card_read_ = true;
+        card_full_ = LoadPicture(std::filesystem::path(folder_).parent_path() / "pictures" / "after_hours.nv12", 1920, 1080);
+    }
+    if (card_full_.nv12.empty()) return false;
+    if (card_.width != w || card_.height != h) card_ = Fill(card_full_, w, h);
+    return true;
+}
+
+// Black, or the mole at its molehill. Nothing of the webcam's picture gets this far.
+void Motion::Hide(Frame& frame, double now, bool card) {
+    const size_t luma = size_t{frame.width} * frame.height;
+    if (!card || !FitCard(frame.width, frame.height)) {
+        std::fill_n(frame.nv12.begin(), luma, uint8_t(16));
+        std::fill(frame.nv12.begin() + ptrdiff_t(luma), frame.nv12.end(), uint8_t(128));
+        return;
+    }
+    std::copy(card_.nv12.begin(), card_.nv12.end(), frame.nv12.begin());
+    // A moment of dim static, like an old set finding the channel.
+    const float fuzz = 1 - Smooth(0, 0.35f, float(now - hidden_at_));
+    if (fuzz <= 0) return;
+    const int k = int(fuzz * 256);
+    const uint32_t tick = uint32_t(std::fmod(now * 30, 1e6));
+    crew_.Rows(frame.height, [&](uint32_t a, uint32_t b) {
+        for (uint32_t y = a; y < b; ++y) {
+            uint8_t* d = &frame.nv12[size_t{y} * frame.width];
+            for (uint32_t x = 0; x < frame.width; ++x) d[x] = uint8_t((d[x] * (256 - k) + (16 + (Scramble(x / 2 + tick * 7919, y / 2) & 63)) * k) >> 8);
+        }
+    });
+    for (size_t i = luma; i < frame.nv12.size(); ++i) frame.nv12[i] = uint8_t((frame.nv12[i] * (256 - k) + 128 * k) >> 8);
+}
+
+// Part of the way out of existence: 0 is all there, 1 is gone, and then the room goes dark too.
+void Motion::Zap(Frame& frame, float gone, double now, bool blur) {
+    const uint32_t W = frame.width, H = frame.height, w = small_.At(2).w, h = small_.At(2).h;
+    const float T = float(std::fmod(now, 1000.0));
+    Plane body = outline_;
+    const bool found = outline_ok_ && body.w == w && body.h == h;
+    if (!found) { body.Size(w, h); std::fill(body.at.begin(), body.at.end(), 1.0f); }  // then the whole picture goes
+
+    // The room without them: what is behind them can only be guessed at, so there it is blurred.
+    plate_ = frame;
+    if (found) Blur(plate_, body, false);
+    else { std::fill_n(plate_.nv12.begin(), size_t{W} * H, uint8_t(16)); std::fill(plate_.nv12.begin() + ptrdiff_t(size_t{W} * H), plate_.nv12.end(), uint8_t(128)); }
+    Plane hole;
+    if (found && !blur) { hole = body; Grow(hole, std::max(1, int(h / 40))); BoxBlur(hole, std::max(1, int(h / 60)), 2, scratch_); }
+    Plane glow = body;
+    BoxBlur(glow, std::max(1, int(h / 22)), 2, scratch_);
+
+    // Where they are
+    float sum = 0, mid = 0, top = float(h), low = 0;
+    for (uint32_t y = 0; y < h; ++y) for (uint32_t x = 0; x < w; ++x)
+        if (const float a = body(x, y); a > 0.5f) { sum += a; mid += a * x; top = std::min(top, float(y)); low = std::max(low, float(y)); }
+    mid = sum > 0 ? mid / sum * W / w : W / 2.0f;
+    top = top * H / h; low = std::max(low * H / h, top + 1);
+
+    const float wave = Smooth(0, 0.35f, gone), thin = 1 - 0.985f * Smooth(0.45f, 0.82f, gone), heat = Smooth(0.35f, 0.8f, gone);
+    const float shrink = Smooth(0.82f, 0.97f, gone), dust = Smooth(0.5f, 0.95f, gone) * 0.75f, room = 1 - Smooth(0.8f, 1, gone);
+    const float centre = (top + low) / 2, tall = (low - top) / 2 * (1 - shrink) + H * 0.004f;
+    const uint32_t beat = uint32_t(T * 12), grain = std::max(2u, H / 120);
+    const Frame& back = plate_;
+    spare_.resize(frame.nv12.size());
+
+    struct Spot { float person, light; float x; float y; };
+    // What covers a point: how much of them, how much glow, and which part of the live picture to take.
+    const auto spot = [&](float x, float y, float shift) {
+        const float sx = mid + (x - mid - shift) / thin, sy = y;
+        const float qx = sx * w / W - 0.5f, qy = sy * h / H - 0.5f;
+        Spot s{0, 0, sx, sy};
+        const bool inside = qx >= 0 && qx < w;
+        s.person = inside ? body.Sample(qx, qy) : 0;
+        s.light = inside ? glow.Sample(qx, qy) : 0;
+        const float past = std::abs(y - centre) - tall;  // the beam closes up from both ends
+        if (shrink > 0 && past > 0) { const float k = std::max(0.0f, 1 - past / (H * 0.03f)); s.person *= k; s.light *= k; }
+        return s;
+    };
+    const auto shift_at = [&](uint32_t row) {
+        const float y = float(row) / H;
+        float s = W * 0.045f * wave * (0.6f * std::sin(y * 38 + T * 21) + 0.4f * std::sin(y * 15 - T * 13));
+        const uint32_t band = row * 26 / H;
+        if (Chance(band, beat) > 1 - 0.3f * wave) s += (Chance(band + 97, beat) - 0.5f) * W * 0.16f * wave;  // torn strips
+        return s * (0.15f + 0.85f * thin);
+    };
+    // Bright wavy lines running over them
+    const auto lines = [&](float x, float y) {
+        float v = 0;
+        for (int i = 0; i < 4; ++i) {
+            const float at = top + (low - top) * std::fmod(i * 0.25f + T * 0.9f, 1.0f) + H * 0.018f * std::sin(x / H * 26 + T * 24 + i * 2.1f);
+            const float d = (y - at) / (H * 0.0045f);
+            if (const float q = 1 - d * d / 16; q > 0) v += q * q * (0.25f + q * q * q * q);
+        }
+        return v * wave;
+    };
+    const uint8_t *live = frame.nv12.data(), *live_uv = live + size_t{W} * H, *plate = back.nv12.data(), *plate_uv = plate + size_t{W} * H;
+    uint8_t *out = spare_.data(), *out_uv = out + size_t{W} * H;
+    crew_.Rows(H / 2, [&](uint32_t a, uint32_t b) {
+        for (uint32_t pair = a; pair < b; ++pair) {
+            const float shift = shift_at(pair * 2);
+            for (uint32_t r = 0; r < 2; ++r) {
+                const uint32_t row = pair * 2 + r;
+                const bool dim = row * 180 / H % 2;  // scan lines
+                const uint8_t *from_plate = plate + size_t{row} * W, *from_live = live + size_t{row} * W;
+                uint8_t* to = out + size_t{row} * W;
+                // Two points at a time share everything but the picture itself: the soft parts do not need more.
+                for (uint32_t x = 0; x + 1 < W; x += 2) {
+                    const float behind = !blur && found ? hole.Sample((x + 1.0f) * w / W - 0.5f, (row + 0.5f) * h / H - 0.5f) : 1;
+                    const Spot s = spot(x + 0.5f, float(row), shift);
+                    const bool busy = s.light > 0.004f || s.person > 0;
+                    float k = s.person, add = 0;
+                    if (busy) {
+                        if (dust > 0) {
+                            const float left = Chance(x / grain + 4001, row / grain) - dust;
+                            if (left < 0) k = 0; else if (left < 0.06f) add = 90 * k;  // each speck flares as it goes
+                        }
+                        add += s.light * (1 - s.person) * 150 * wave * (0.5f + 0.5f * heat);
+                        if (wave > 0 && shrink < 1) add += lines(x + 0.5f, float(row)) * 105 * std::min(1.0f, s.light * 1.6f) * (1 - shrink);
+                    }
+                    for (uint32_t i = x; i < x + 2; ++i) {
+                        float v = from_live[i] + (from_plate[i] - from_live[i]) * behind;
+                        v = 16 + (v - 16) * room;
+                        if (busy) {
+                            float p = from_live[uint32_t(std::clamp(s.x + (i == x ? -0.5f : 0.5f), 0.0f, W - 1.0f))];
+                            p += (225 - p) * heat * 0.9f;
+                            if (dim) p *= 1 - 0.28f * wave * (1 - heat);
+                            v += (p - v) * k + add;
+                        }
+                        to[i] = uint8_t(std::clamp(v, 16.0f, 235.0f));
+                    }
+                }
+            }
+            for (uint32_t x = 0; x < W / 2; ++x) {
+                const size_t at = size_t{pair} * W + 2 * x;
+                float u = plate_uv[at], c = plate_uv[at + 1];
+                if (!blur && found) { const float k = hole.Sample((2 * x + 1.0f) * w / W - 0.5f, (2 * pair + 1.0f) * h / H - 0.5f); u = live_uv[at] * (1 - k) + u * k; c = live_uv[at + 1] * (1 - k) + c * k; }
+                u = 128 + (u - 128) * room; c = 128 + (c - 128) * room;
+                const Spot s = spot(2 * x + 0.5f, 2 * pair + 0.5f, shift);
+                if (s.light > 0.004f || s.person > 0) {
+                    float k = s.person;
+                    if (dust > 0 && Chance(2 * x / grain + 4001, 2 * pair / grain) < dust) k = 0;
+                    // The colours part company, then all turn electric blue.
+                    const float apart = W * 0.012f * wave;
+                    const size_t ua = size_t{pair} * W + 2 * size_t(std::clamp((s.x - apart) / 2, 0.0f, W / 2 - 1.0f)), ca = size_t{pair} * W + 2 * size_t(std::clamp((s.x + apart) / 2, 0.0f, W / 2 - 1.0f));
+                    const float blue = std::min(1.0f, 0.35f * wave + 0.75f * heat);
+                    const float pu = live_uv[ua] + (160 - live_uv[ua]) * blue, pc = live_uv[ca + 1] + (100 - live_uv[ca + 1]) * blue;
+                    u += (pu - u) * k; c += (pc - c) * k;
+                    const float tint = std::min(1.0f, s.light * wave * 1.2f) * (1 - s.person * 0.75f);
+                    u += (172 - u) * tint; c += (88 - c) * tint;
+                }
+                out_uv[at] = uint8_t(std::clamp(u, 16.0f, 240.0f));
+                out_uv[at + 1] = uint8_t(std::clamp(c, 16.0f, 240.0f));
+            }
+        }
+    });
+    std::swap(frame.nv12, spare_);
 }
 
 void Motion::Tell(double began) {
