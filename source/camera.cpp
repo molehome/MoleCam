@@ -10,7 +10,7 @@
 #include <algorithm>
 #include <vector>
 
-namespace wcm {
+namespace molecam {
 namespace {
 
 constexpr DWORD kStreamId = 0;
@@ -30,25 +30,25 @@ HRESULT MakeType(REFGUID format, UINT32 width, UINT32 height, IMFMediaType** out
     const bool nv12 = format == MFVideoFormat_NV12;
     const UINT32 size = nv12 ? width * height * 3 / 2 : width * height * 2;
     ComPtr<IMFMediaType> type;
-    WCM_TRY(MFCreateMediaType(&type));
-    WCM_TRY(type->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video));
-    WCM_TRY(type->SetGUID(MF_MT_SUBTYPE, format));
-    WCM_TRY(type->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive));
-    WCM_TRY(type->SetUINT32(MF_MT_ALL_SAMPLES_INDEPENDENT, TRUE));
-    WCM_TRY(type->SetUINT32(MF_MT_FIXED_SIZE_SAMPLES, TRUE));
-    WCM_TRY(type->SetUINT32(MF_MT_SAMPLE_SIZE, size));
-    WCM_TRY(type->SetUINT32(MF_MT_DEFAULT_STRIDE, nv12 ? width : width * 2));
-    WCM_TRY(type->SetUINT32(MF_MT_AVG_BITRATE, size * 8 * kFps));
-    WCM_TRY(MFSetAttributeSize(type.Get(), MF_MT_FRAME_SIZE, width, height));
-    WCM_TRY(MFSetAttributeRatio(type.Get(), MF_MT_FRAME_RATE, kFps, 1));
-    WCM_TRY(MFSetAttributeRatio(type.Get(), MF_MT_PIXEL_ASPECT_RATIO, 1, 1));
+    MOLECAM_TRY(MFCreateMediaType(&type));
+    MOLECAM_TRY(type->SetGUID(MF_MT_MAJOR_TYPE, MFMediaType_Video));
+    MOLECAM_TRY(type->SetGUID(MF_MT_SUBTYPE, format));
+    MOLECAM_TRY(type->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive));
+    MOLECAM_TRY(type->SetUINT32(MF_MT_ALL_SAMPLES_INDEPENDENT, TRUE));
+    MOLECAM_TRY(type->SetUINT32(MF_MT_FIXED_SIZE_SAMPLES, TRUE));
+    MOLECAM_TRY(type->SetUINT32(MF_MT_SAMPLE_SIZE, size));
+    MOLECAM_TRY(type->SetUINT32(MF_MT_DEFAULT_STRIDE, nv12 ? width : width * 2));
+    MOLECAM_TRY(type->SetUINT32(MF_MT_AVG_BITRATE, size * 8 * kFps));
+    MOLECAM_TRY(MFSetAttributeSize(type.Get(), MF_MT_FRAME_SIZE, width, height));
+    MOLECAM_TRY(MFSetAttributeRatio(type.Get(), MF_MT_FRAME_RATE, kFps, 1));
+    MOLECAM_TRY(MFSetAttributeRatio(type.Get(), MF_MT_PIXEL_ASPECT_RATIO, 1, 1));
     return type.CopyTo(out);
 }
 
 HRESULT DescribeStream(IMFAttributes* to) {
-    WCM_TRY(to->SetGUID(MF_DEVICESTREAM_STREAM_CATEGORY, PINNAME_VIDEO_CAPTURE));
-    WCM_TRY(to->SetUINT32(MF_DEVICESTREAM_STREAM_ID, kStreamId));
-    WCM_TRY(to->SetUINT32(MF_DEVICESTREAM_FRAMESERVER_SHARED, 1));
+    MOLECAM_TRY(to->SetGUID(MF_DEVICESTREAM_STREAM_CATEGORY, PINNAME_VIDEO_CAPTURE));
+    MOLECAM_TRY(to->SetUINT32(MF_DEVICESTREAM_STREAM_ID, kStreamId));
+    MOLECAM_TRY(to->SetUINT32(MF_DEVICESTREAM_FRAMESERVER_SHARED, 1));
     return to->SetUINT32(MF_DEVICESTREAM_ATTRIBUTE_FRAMESOURCE_TYPES, MFFrameSourceTypes_Color);
 }
 
@@ -68,42 +68,42 @@ HRESULT Stream::RuntimeClassInitialize(IMFMediaSource* source) {
     std::vector<IMFMediaType*> list;
     for (const Mode& m : Modes()) {
         types.emplace_back();
-        WCM_TRY(MakeType(m.format, m.width, m.height, &types.back()));
+        MOLECAM_TRY(MakeType(m.format, m.width, m.height, &types.back()));
         list.push_back(types.back().Get());
     }
-    WCM_TRY(MFCreateStreamDescriptor(kStreamId, DWORD(list.size()), list.data(), &descriptor_));
+    MOLECAM_TRY(MFCreateStreamDescriptor(kStreamId, DWORD(list.size()), list.data(), &descriptor_));
     ComPtr<IMFMediaTypeHandler> handler;
-    WCM_TRY(descriptor_->GetMediaTypeHandler(&handler));
-    WCM_TRY(handler->SetCurrentMediaType(list[0]));
-    WCM_TRY(DescribeStream(descriptor_.Get()));
-    WCM_TRY(MFCreateAttributes(&attributes_, 4));
-    WCM_TRY(DescribeStream(attributes_.Get()));
-    WCM_TRY(MFCreateEventQueue(&queue_));
+    MOLECAM_TRY(descriptor_->GetMediaTypeHandler(&handler));
+    MOLECAM_TRY(handler->SetCurrentMediaType(list[0]));
+    MOLECAM_TRY(DescribeStream(descriptor_.Get()));
+    MOLECAM_TRY(MFCreateAttributes(&attributes_, 4));
+    MOLECAM_TRY(DescribeStream(attributes_.Get()));
+    MOLECAM_TRY(MFCreateEventQueue(&queue_));
     source_ = source;
     return S_OK;
 }
 
 IFACEMETHODIMP Stream::BeginGetEvent(IMFAsyncCallback* callback, IUnknown* state) {
     ComPtr<IMFMediaEventQueue> queue;
-    WCM_TRY(TakeQueue(lock_, queue_, queue));
+    MOLECAM_TRY(TakeQueue(lock_, queue_, queue));
     return queue->BeginGetEvent(callback, state);
 }
 
 IFACEMETHODIMP Stream::EndGetEvent(IMFAsyncResult* result, IMFMediaEvent** event) {
     ComPtr<IMFMediaEventQueue> queue;
-    WCM_TRY(TakeQueue(lock_, queue_, queue));
+    MOLECAM_TRY(TakeQueue(lock_, queue_, queue));
     return queue->EndGetEvent(result, event);
 }
 
 IFACEMETHODIMP Stream::GetEvent(DWORD flags, IMFMediaEvent** event) {
     ComPtr<IMFMediaEventQueue> queue;
-    WCM_TRY(TakeQueue(lock_, queue_, queue));
+    MOLECAM_TRY(TakeQueue(lock_, queue_, queue));
     return queue->GetEvent(flags, event);
 }
 
 IFACEMETHODIMP Stream::QueueEvent(MediaEventType type, REFGUID extended, HRESULT status, const PROPVARIANT* data) {
     ComPtr<IMFMediaEventQueue> queue;
-    WCM_TRY(TakeQueue(lock_, queue_, queue));
+    MOLECAM_TRY(TakeQueue(lock_, queue_, queue));
     return queue->QueueEventParamVar(type, extended, status, data);
 }
 
@@ -180,7 +180,7 @@ HRESULT Stream::SetAllocator(IUnknown* allocator) {
 HRESULT Stream::Start(IMFMediaType* type) {
     std::lock_guard hold(lock_);
     if (!queue_) return MF_E_SHUTDOWN;
-    WCM_TRY(Begin(type));
+    MOLECAM_TRY(Begin(type));
     return queue_->QueueEventParamVar(MEStreamStarted, GUID_NULL, S_OK, nullptr);
 }
 
@@ -207,11 +207,11 @@ HRESULT Stream::Begin(IMFMediaType* type) {
     Halt();
     GUID format;
     UINT32 width = 0, height = 0;
-    WCM_TRY(type->GetGUID(MF_MT_SUBTYPE, &format));
-    WCM_TRY(MFGetAttributeSize(type, MF_MT_FRAME_SIZE, &width, &height));
+    MOLECAM_TRY(type->GetGUID(MF_MT_SUBTYPE, &format));
+    MOLECAM_TRY(MFGetAttributeSize(type, MF_MT_FRAME_SIZE, &width, &height));
     if ((format != MFVideoFormat_NV12 && format != MFVideoFormat_YUY2) || !ValidSize(width, height)) return MF_E_INVALIDMEDIATYPE;
-    if (!allocator_) WCM_TRY(MFCreateVideoSampleAllocatorEx(IID_PPV_ARGS(&allocator_)));
-    WCM_TRY(allocator_->InitializeSampleAllocator(10, type));
+    if (!allocator_) MOLECAM_TRY(MFCreateVideoSampleAllocatorEx(IID_PPV_ARGS(&allocator_)));
+    MOLECAM_TRY(allocator_->InitializeSampleAllocator(10, type));
     type_ = type;
     format_ = format;
     width_ = width;
@@ -293,12 +293,12 @@ void Stream::Pump(ComPtr<IMFMediaEventQueue> queue, ComPtr<IMFVideoSampleAllocat
 HRESULT Stream::Fill(IMFSample* sample, const Frame& frame) {
     ComPtr<IMFMediaBuffer> buffer;
     ComPtr<IMF2DBuffer2> plane;
-    WCM_TRY(sample->GetBufferByIndex(0, &buffer));
-    WCM_TRY(buffer.As(&plane));
+    MOLECAM_TRY(sample->GetBufferByIndex(0, &buffer));
+    MOLECAM_TRY(buffer.As(&plane));
     BYTE *first = nullptr, *start = nullptr;
     LONG pitch = 0;
     DWORD length = 0;
-    WCM_TRY(plane->Lock2DSize(MF2DBuffer_LockFlags_Write, &first, &pitch, &start, &length));
+    MOLECAM_TRY(plane->Lock2DSize(MF2DBuffer_LockFlags_Write, &first, &pitch, &start, &length));
     const bool nv12 = format_ == MFVideoFormat_NV12;
     const uint64_t rows = nv12 ? uint64_t{height_} * 3 / 2 : height_;
     HRESULT hr = S_OK;
@@ -319,46 +319,46 @@ HRESULT Stream::Fill(IMFSample* sample, const Frame& frame) {
 // ---------------------------------------------------------------- Source
 
 HRESULT Source::RuntimeClassInitialize(IMFAttributes* activation) {
-    WCM_TRY(MFCreateAttributes(&attributes_, 4));
-    if (activation) WCM_TRY(activation->CopyAllItems(attributes_.Get()));
+    MOLECAM_TRY(MFCreateAttributes(&attributes_, 4));
+    if (activation) MOLECAM_TRY(activation->CopyAllItems(attributes_.Get()));
 
     // Apps that know nothing of camera profiles rely on the "legacy" one being there.
     ComPtr<IMFSensorProfileCollection> profiles;
     ComPtr<IMFSensorProfile> profile;
-    WCM_TRY(MFCreateSensorProfileCollection(&profiles));
-    WCM_TRY(MFCreateSensorProfile(KSCAMERAPROFILE_Legacy, 0, nullptr, &profile));
-    WCM_TRY(profile->AddProfileFilter(kStreamId, L"((RES==;FRT<=30,1;SUT==))"));
-    WCM_TRY(profiles->AddProfile(profile.Get()));
-    WCM_TRY(attributes_->SetUnknown(MF_DEVICEMFT_SENSORPROFILE_COLLECTION, profiles.Get()));
+    MOLECAM_TRY(MFCreateSensorProfileCollection(&profiles));
+    MOLECAM_TRY(MFCreateSensorProfile(KSCAMERAPROFILE_Legacy, 0, nullptr, &profile));
+    MOLECAM_TRY(profile->AddProfileFilter(kStreamId, L"((RES==;FRT<=30,1;SUT==))"));
+    MOLECAM_TRY(profiles->AddProfile(profile.Get()));
+    MOLECAM_TRY(attributes_->SetUnknown(MF_DEVICEMFT_SENSORPROFILE_COLLECTION, profiles.Get()));
 
-    WCM_TRY(Microsoft::WRL::MakeAndInitialize<Stream>(&stream_, static_cast<IMFMediaSourceEx*>(this)));
+    MOLECAM_TRY(Microsoft::WRL::MakeAndInitialize<Stream>(&stream_, static_cast<IMFMediaSourceEx*>(this)));
     ComPtr<IMFStreamDescriptor> stream;
-    WCM_TRY(stream_->GetStreamDescriptor(&stream));
-    WCM_TRY(MFCreatePresentationDescriptor(1, stream.GetAddressOf(), &descriptor_));
+    MOLECAM_TRY(stream_->GetStreamDescriptor(&stream));
+    MOLECAM_TRY(MFCreatePresentationDescriptor(1, stream.GetAddressOf(), &descriptor_));
     return MFCreateEventQueue(&queue_);
 }
 
 IFACEMETHODIMP Source::BeginGetEvent(IMFAsyncCallback* callback, IUnknown* state) {
     ComPtr<IMFMediaEventQueue> queue;
-    WCM_TRY(TakeQueue(lock_, queue_, queue));
+    MOLECAM_TRY(TakeQueue(lock_, queue_, queue));
     return queue->BeginGetEvent(callback, state);
 }
 
 IFACEMETHODIMP Source::EndGetEvent(IMFAsyncResult* result, IMFMediaEvent** event) {
     ComPtr<IMFMediaEventQueue> queue;
-    WCM_TRY(TakeQueue(lock_, queue_, queue));
+    MOLECAM_TRY(TakeQueue(lock_, queue_, queue));
     return queue->EndGetEvent(result, event);
 }
 
 IFACEMETHODIMP Source::GetEvent(DWORD flags, IMFMediaEvent** event) {
     ComPtr<IMFMediaEventQueue> queue;
-    WCM_TRY(TakeQueue(lock_, queue_, queue));
+    MOLECAM_TRY(TakeQueue(lock_, queue_, queue));
     return queue->GetEvent(flags, event);
 }
 
 IFACEMETHODIMP Source::QueueEvent(MediaEventType type, REFGUID extended, HRESULT status, const PROPVARIANT* data) {
     ComPtr<IMFMediaEventQueue> queue;
-    WCM_TRY(TakeQueue(lock_, queue_, queue));
+    MOLECAM_TRY(TakeQueue(lock_, queue_, queue));
     return queue->QueueEventParamVar(type, extended, status, data);
 }
 
@@ -399,24 +399,24 @@ IFACEMETHODIMP Source::Start(IMFPresentationDescriptor* wanted, const GUID* time
     DWORD count = 0;
     BOOL selected = FALSE, was = FALSE;
     ComPtr<IMFStreamDescriptor> stream, ours;
-    WCM_TRY(wanted->GetStreamDescriptorCount(&count));
+    MOLECAM_TRY(wanted->GetStreamDescriptorCount(&count));
     if (count != 1) return E_INVALIDARG;
-    WCM_TRY(wanted->GetStreamDescriptorByIndex(0, &selected, &stream));
-    WCM_TRY(descriptor_->GetStreamDescriptorByIndex(0, &was, &ours));
+    MOLECAM_TRY(wanted->GetStreamDescriptorByIndex(0, &selected, &stream));
+    MOLECAM_TRY(descriptor_->GetStreamDescriptorByIndex(0, &was, &ours));
     // A new descriptor starts out selected, before any stream has been announced.
     was = was && started_;
     if (selected) {
         ComPtr<IMFMediaTypeHandler> handler;
         ComPtr<IMFMediaType> type;
-        WCM_TRY(stream->GetMediaTypeHandler(&handler));
-        WCM_TRY(handler->GetCurrentMediaType(&type));
-        WCM_TRY(descriptor_->SelectStream(0));
-        WCM_TRY(queue_->QueueEventParamUnk(was ? MEUpdatedStream : MENewStream, GUID_NULL, S_OK,
+        MOLECAM_TRY(stream->GetMediaTypeHandler(&handler));
+        MOLECAM_TRY(handler->GetCurrentMediaType(&type));
+        MOLECAM_TRY(descriptor_->SelectStream(0));
+        MOLECAM_TRY(queue_->QueueEventParamUnk(was ? MEUpdatedStream : MENewStream, GUID_NULL, S_OK,
                                            static_cast<IMFMediaStream2*>(stream_.Get())));
-        WCM_TRY(stream_->Start(type.Get()));
+        MOLECAM_TRY(stream_->Start(type.Get()));
     } else if (was) {
-        WCM_TRY(descriptor_->DeselectStream(0));
-        WCM_TRY(stream_->Stop());
+        MOLECAM_TRY(descriptor_->DeselectStream(0));
+        MOLECAM_TRY(stream_->Stop());
     }
     started_ = true;
     PROPVARIANT now;
@@ -429,8 +429,8 @@ IFACEMETHODIMP Source::Stop() {
     if (!queue_) return MF_E_SHUTDOWN;
     if (!started_) return MF_E_INVALID_STATE_TRANSITION;
     started_ = false;
-    WCM_TRY(stream_->Stop());
-    WCM_TRY(descriptor_->DeselectStream(0));
+    MOLECAM_TRY(stream_->Stop());
+    MOLECAM_TRY(descriptor_->DeselectStream(0));
     PROPVARIANT now;
     InitPropVariantFromInt64(MFGetSystemTime(), &now);
     return queue_->QueueEventParamVar(MESourceStopped, GUID_NULL, S_OK, &now);
@@ -478,4 +478,4 @@ IFACEMETHODIMP Source::KsProperty(PKSPROPERTY, ULONG, LPVOID, ULONG, ULONG* retu
 IFACEMETHODIMP Source::KsMethod(PKSMETHOD, ULONG, LPVOID, ULONG, ULONG* returned) { return NoControl(returned); }
 IFACEMETHODIMP Source::KsEvent(PKSEVENT, ULONG, LPVOID, ULONG, ULONG* returned) { return NoControl(returned); }
 
-}  // namespace wcm
+}  // namespace molecam

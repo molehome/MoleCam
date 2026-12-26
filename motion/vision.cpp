@@ -9,7 +9,7 @@
 #include <filesystem>
 #include <numbers>
 
-namespace wcm {
+namespace molecam {
 namespace {
 
 constexpr float kPi = std::numbers::pi_v<float>;
@@ -22,7 +22,7 @@ Ort::Env& Environment() {
         setenv("ORT_DISABLE_TELEMETRY", "1", 1);
 #endif
         Ort::InitApi();
-        auto* e = new Ort::Env(ORT_LOGGING_LEVEL_FATAL, "WinCamMotion");  // never destroyed: other threads may outlive main
+        auto* e = new Ort::Env(ORT_LOGGING_LEVEL_FATAL, "MoleCam");  // never destroyed: other threads may outlive main
         e->DisableTelemetryEvents();
         return e;
     }();
@@ -329,4 +329,4 @@ void PersonFinder::Find(const Pyramid& picture, Mask& mask) {
     for (size_t i = 0; i < mask.at.size(); ++i) mask.at[i] = uint8_t(std::clamp(out[i], 0.0f, 1.0f) * 255 + 0.5f);
 }
 
-}  // namespace wcm
+}  // namespace molecam

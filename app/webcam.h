@@ -8,7 +8,7 @@
 
 #include "image.h"
 
-namespace wcm {
+namespace molecam {
 
 struct CameraInfo {
     std::wstring name, id;
@@ -27,4 +27,4 @@ public:
 std::unique_ptr<PictureSource> MakeWebcam(const std::wstring& id, bool share);  // an empty id means the first real one
 std::unique_ptr<PictureSource> MakePattern();
 
-}  // namespace wcm
+}  // namespace molecam

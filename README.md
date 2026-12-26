@@ -1,7 +1,7 @@
-# WinCam Motion
+# MoleCam
 
 A camera for Windows 11 on ARM that sits between your webcam and your video calls. It blurs your room and answers to your hands.
-You pick **WinCam Motion** as your camera in Teams, Meet or Zoom.
+You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 
 | Do this | And this happens |
 |---|---|
@@ -20,7 +20,7 @@ You pick **WinCam Motion** as your camera in Teams, Meet or Zoom.
 ## Install
 You need Windows 11 on ARM and administrator rights.
 
-1. Get **WinCamMotion-arm64** from the newest green run under **Actions > Build**, and extract it.
+1. Get **MoleCam-arm64** from the newest green run under **Actions > Build**, and extract it.
 2. In PowerShell **as administrator**, in the extracted folder:
 
        (Get-FileHash .\install.ps1).Hash
@@ -31,15 +31,15 @@ You need Windows 11 on ARM and administrator rights.
        Unblock-File .\install.ps1
        .\install.ps1
 
-4. In your call, choose the camera **WinCam Motion (Windows Virtual Camera)**. Restart the call app if it was already open.
+4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.
 
 Do the same with a newer download to update. Close anything that is using a camera first, because it restarts Windows' camera
 services. To remove everything, in PowerShell as administrator:
 
-    & "$env:ProgramFiles\WinCam Motion\uninstall.ps1"
+    & "$env:ProgramFiles\MoleCam\uninstall.ps1"
 
 ## Use
-Click the tray icon, a ring with an orange centre. To practise, open the Windows **Camera** app and switch to WinCam Motion.
+Click the tray icon, a ring with an orange centre. To practise, open the Windows **Camera** app and switch to MoleCam.
 
 | Menu | |
 |---|---|
@@ -65,18 +65,18 @@ is never carried into another call, and it stays frozen if your webcam changes.
 ## If something goes wrong
 | You see | Do this |
 |---|---|
-| WINCAM MOTION IS NOT RUNNING | Start **WinCam Motion** from the Start menu. A copy run from any other folder is not accepted |
+| MOLECAM IS NOT RUNNING | Start **MoleCam** from the Start menu. A copy run from any other folder is not accepted |
 | BLUR IS NOT AVAILABLE | A file is missing, and it will not show your room by accident. Install again, or turn blur off |
 | CAMERA IS IN USE | Close the other app that is using your real webcam |
 | CAMERA ACCESS IS BLOCKED | Turn on camera access, and access for desktop apps, in Settings > Privacy & security > Camera |
 | The wrong camera | Pick another under **Webcam** in the tray menu |
 | A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. The menu and shortcuts always work |
 
-The log is `%LOCALAPPDATA%\WinCamMotion\log.txt`. It holds events and timings, never pictures.
+The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events and timings, never pictures.
 
 ## How it works
 
-    webcam -> WinCamMotion.exe (tray app: blur, hands, effects) -> pipe -> WinCamMotionSource.dll (in Windows' camera service) -> your call
+    webcam -> MoleCam.exe (tray app: blur, hands, effects) -> pipe -> MoleCamSource.dll (in Windows' camera service) -> your call
 
 | Folder | |
 |---|---|
@@ -89,7 +89,7 @@ The log is `%LOCALAPPDATA%\WinCamMotion\log.txt`. It holds events and timings, n
 - `motion/vision.cpp` finds hands, the face and your outline. `motion/gestures.cpp` decides what is a gesture, and holds every
   hold time and distance. `motion/motion.cpp` draws the effects.
 - Hands are followed on a second thread, so a slow picture there never holds up the video.
-- The camera takes pictures only from the `WinCamMotion.exe` installed beside it, so another program cannot pose as the app.
+- The camera takes pictures only from the `MoleCam.exe` installed beside it, so another program cannot pose as the app.
 - `install.ps1` installs only the files that the build listed in it, and checks each one's SHA-256 inside Program Files first.
 - While you are black, the live picture is not used at all. If an effect fails, callers see a card, never the plain picture.
 - The models run on the processor with ONNX Runtime **1.26.0, on purpose**: later official builds can send usage figures to
@@ -113,5 +113,5 @@ Every push does this on GitHub, on Windows 11 on ARM, then:
 **Not covered by tests:** a real webcam, the Teams and Zoom apps, and how each gesture feels with a real person.
 
 ## Licence
-Copyright 2026 molehome. WinCam Motion's own code is under the [Apache License 2.0](LICENSE). It comes with no warranty.
+Copyright 2026 molehome. MoleCam's own code is under the [Apache License 2.0](LICENSE). It comes with no warranty.
 See [NOTICE.md](NOTICE.md) for the other work it uses, and the licences of that work.

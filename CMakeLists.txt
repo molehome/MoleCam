@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(WinCamMotion VERSION 0.2.0 LANGUAGES CXX)
+project(MoleCam VERSION 0.2.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -56,11 +56,11 @@ add_test(NAME motion COMMAND motion_test ${CMAKE_SOURCE_DIR}/models ${CMAKE_SOUR
 if(WIN32)
   set(MF mfplat mfuuid mf mfreadwrite mfsensorgroup propsys ole32 advapi32 user32 gdi32 shell32 winmm)
 
-  add_library(WinCamMotionSource SHARED source/dllmain.cpp source/camera.cpp source/feed.cpp source/exports.def)
-  target_include_directories(WinCamMotionSource PRIVATE source)
-  target_link_libraries(WinCamMotionSource PRIVATE common ${MF})
+  add_library(MoleCamSource SHARED source/dllmain.cpp source/camera.cpp source/feed.cpp source/exports.def)
+  target_include_directories(MoleCamSource PRIVATE source)
+  target_link_libraries(MoleCamSource PRIVATE common ${MF})
 
-  # Test only: a webcam for WinCam Motion to read. Its headers come first, so they replace feed.h, ids.h and modes.h.
+  # Test only: a webcam for MoleCam to read. Its headers come first, so they replace feed.h, ids.h and modes.h.
   add_library(FakeWebcam SHARED source/dllmain.cpp source/camera.cpp source/exports.def)
   target_include_directories(FakeWebcam PRIVATE tests/fake)
   target_link_libraries(FakeWebcam PRIVATE common ${MF})
@@ -76,35 +76,35 @@ if(WIN32)
   target_include_directories(applink PUBLIC app)
   target_link_libraries(applink PUBLIC common ${MF})
 
-  add_executable(WinCamMotion WIN32 app/main.cpp app/engine.cpp app/webcam.cpp app/registration.cpp app/label.cpp app/app.rc)
-  target_link_options(WinCamMotion PRIVATE /MANIFEST:NO /DELAYLOAD:onnxruntime.dll)  # app.rc carries the manifest
-  target_link_libraries(WinCamMotion PRIVATE applink motion delayimp)
+  add_executable(MoleCam WIN32 app/main.cpp app/engine.cpp app/webcam.cpp app/registration.cpp app/label.cpp app/app.rc)
+  target_link_options(MoleCam PRIVATE /MANIFEST:NO /DELAYLOAD:onnxruntime.dll)  # app.rc carries the manifest
+  target_link_libraries(MoleCam PRIVATE applink motion delayimp)
 
-  add_executable(wcm-probe tools/probe.cpp)
-  target_link_libraries(wcm-probe PRIVATE common ${MF})
+  add_executable(molecam-probe tools/probe.cpp)
+  target_link_libraries(molecam-probe PRIVATE common ${MF})
 
   add_executable(source_test tests/source_test.cpp)
   target_link_libraries(source_test PRIVATE applink)
   # The camera takes pictures only from the app, so most tests use a copy that takes them from the test program instead.
   add_library(TestSource SHARED source/dllmain.cpp source/camera.cpp source/feed.cpp source/exports.def)
   target_include_directories(TestSource PRIVATE source)
-  target_compile_definitions(TestSource PRIVATE WCM_SENDER=L"source_test.exe")
+  target_compile_definitions(TestSource PRIVATE MOLECAM_SENDER=L"source_test.exe")
   target_link_libraries(TestSource PRIVATE common ${MF})
   add_test(NAME camera COMMAND source_test $<TARGET_FILE:TestSource>)
-  add_test(NAME stranger COMMAND source_test $<TARGET_FILE:WinCamMotionSource> stranger)
+  add_test(NAME stranger COMMAND source_test $<TARGET_FILE:MoleCamSource> stranger)
   set_tests_properties(camera stranger PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE)
 
   # What ONNX Runtime needs beside it. The Visual C++ files are included, so nothing has to be installed first.
   add_custom_target(runtime ALL
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ORT_BIN}/onnxruntime.dll $<TARGET_FILE_DIR:WinCamMotion>)
-  add_dependencies(runtime WinCamMotion)  # which makes the folder
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${ORT_BIN}/onnxruntime.dll $<TARGET_FILE_DIR:MoleCam>)
+  add_dependencies(runtime MoleCam)  # which makes the folder
   set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
   set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE)
   include(InstallRequiredSystemLibraries)
 
-  set(P WinCamMotion-arm64)
-  install(TARGETS WinCamMotion wcm-probe RUNTIME DESTINATION ${P})
-  install(TARGETS WinCamMotionSource RUNTIME DESTINATION ${P} ARCHIVE DESTINATION unused)
+  set(P MoleCam-arm64)
+  install(TARGETS MoleCam molecam-probe RUNTIME DESTINATION ${P})
+  install(TARGETS MoleCamSource RUNTIME DESTINATION ${P} ARCHIVE DESTINATION unused)
   install(FILES ${ORT_BIN}/onnxruntime.dll ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION ${P})
   install(DIRECTORY models DESTINATION ${P})
   install(FILES README.md NOTICE.md scripts/uninstall.ps1 DESTINATION ${P})

@@ -7,12 +7,12 @@
 
 #include "ids.h"
 
-namespace wcm {
+namespace molecam {
 namespace {
 // Windows recognises the camera by these exact arguments, so adding and removing must share them.
 HRESULT Find(Microsoft::WRL::ComPtr<IMFVirtualCamera>& camera) {
     return MFCreateVirtualCamera(MFVirtualCameraType_SoftwareCameraSource, MFVirtualCameraLifetime_System,
-                                 MFVirtualCameraAccess_CurrentUser, WCM_CAMERA_NAME, WCM_CLSID_WIDE, nullptr, 0, &camera);
+                                 MFVirtualCameraAccess_CurrentUser, MOLECAM_CAMERA_NAME, MOLECAM_CLSID_WIDE, nullptr, 0, &camera);
 }
 }  // namespace
 
@@ -28,4 +28,4 @@ HRESULT RemoveCamera() {
     return FAILED(hr) ? hr : camera->Remove();
 }
 
-}  // namespace wcm
+}  // namespace molecam

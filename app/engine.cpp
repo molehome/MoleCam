@@ -9,7 +9,7 @@
 #include "pipe_server.h"
 #include "webcam.h"
 
-namespace wcm {
+namespace molecam {
 
 HRESULT Engine::Start(bool pattern) {
     pattern_ = pattern;
@@ -176,4 +176,4 @@ void Engine::Serve(PipeServer& pipe) {
     }
 }
 
-}  // namespace wcm
+}  // namespace molecam

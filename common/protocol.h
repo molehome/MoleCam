@@ -3,9 +3,9 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace wcm {
+namespace molecam {
 
-inline constexpr wchar_t kPipeName[] = L"\\\\.\\pipe\\WinCamMotion.Frames.v1";
+inline constexpr wchar_t kPipeName[] = L"\\\\.\\pipe\\MoleCam.Frames.v1";
 inline constexpr uint32_t kMagic = 0x4D434D57;  // "WMCM"
 inline constexpr uint16_t kVersion = 1;
 inline constexpr uint32_t kMaxWidth = 3840, kMaxHeight = 2160;
@@ -39,4 +39,4 @@ constexpr bool Valid(const Header& h) {
     return h.kind == Kind::Frame && ValidSize(h.width, h.height) && h.payload == Nv12Size(h.width, h.height);
 }
 
-}  // namespace wcm
+}  // namespace molecam

@@ -11,7 +11,7 @@
 #include "motion.h"
 #include "protocol.h"
 
-namespace wcm {
+namespace molecam {
 
 class PipeServer;
 
@@ -53,4 +53,4 @@ private:
     Settings settings_;
 };
 
-}  // namespace wcm
+}  // namespace molecam

@@ -16,7 +16,7 @@
 
 using Microsoft::WRL::ComPtr;
 
-namespace wcm {
+namespace molecam {
 namespace {
 
 constexpr DWORD kVideo = DWORD(MF_SOURCE_READER_FIRST_VIDEO_STREAM);
@@ -55,7 +55,7 @@ CameraInfo Describe(IMFActivate* device) {
     return c;
 }
 
-bool Ours(const CameraInfo& c) { return c.name.starts_with(WCM_CAMERA_NAME); }
+bool Ours(const CameraInfo& c) { return c.name.starts_with(MOLECAM_CAMERA_NAME); }
 
 Status Explain(HRESULT hr) {
     switch (hr) {
@@ -313,4 +313,4 @@ std::vector<CameraInfo> ListCameras() {
 std::unique_ptr<PictureSource> MakeWebcam(const std::wstring& id, bool share) { return std::make_unique<Webcam>(id, share); }
 std::unique_ptr<PictureSource> MakePattern() { return std::make_unique<Pattern>(); }
 
-}  // namespace wcm
+}  // namespace molecam

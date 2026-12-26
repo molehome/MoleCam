@@ -5,7 +5,7 @@
 #include <cstring>
 #include <utility>
 
-namespace wcm {
+namespace molecam {
 namespace {
 
 constexpr double kFade = 0.25;
@@ -524,4 +524,4 @@ void Motion::DrawPieces(Frame& frame, double now) {
     }
 }
 
-}  // namespace wcm
+}  // namespace molecam

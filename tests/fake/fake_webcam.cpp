@@ -16,7 +16,7 @@ int wmain(int argc, wchar_t** argv) {
     MFStartup(MF_VERSION);
     Microsoft::WRL::ComPtr<IMFVirtualCamera> camera;
     HRESULT hr = MFCreateVirtualCamera(MFVirtualCameraType_SoftwareCameraSource, MFVirtualCameraLifetime_System,
-                                       MFVirtualCameraAccess_CurrentUser, argv[2], WCM_CLSID_WIDE, nullptr, 0, &camera);
+                                       MFVirtualCameraAccess_CurrentUser, argv[2], MOLECAM_CLSID_WIDE, nullptr, 0, &camera);
     if (SUCCEEDED(hr)) hr = wcscmp(argv[1], L"add") ? camera->Remove() : camera->Start(nullptr);
     if (FAILED(hr)) std::printf("%ls %ls: 0x%08lX\n", argv[1], argv[2], hr);
     return FAILED(hr);

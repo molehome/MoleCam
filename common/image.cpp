@@ -4,7 +4,7 @@
 #include <cmath>
 #include <cstring>
 
-namespace wcm {
+namespace molecam {
 namespace {
 
 struct Rect { uint32_t x, y, w, h; };
@@ -135,7 +135,7 @@ bool UnpackNv12(const uint8_t* data, size_t length, uint32_t w, uint32_t h, std:
 const char* CardText(Status status) {
     switch (status) {
         case Status::Starting: return "STARTING";
-        case Status::NoApp: return "WINCAM MOTION IS NOT RUNNING";
+        case Status::NoApp: return "MOLECAM IS NOT RUNNING";
         case Status::NoCamera: return "NO CAMERA FOUND";
         case Status::CameraBusy: return "CAMERA IS IN USE";
         case Status::CameraBlocked: return "CAMERA ACCESS IS BLOCKED";
@@ -183,4 +183,4 @@ int ScoreMode(uint32_t w, uint32_t h, double fps, bool uncompressed) {
     return std::max(0, score + (uncompressed ? 20 : 0));
 }
 
-}  // namespace wcm
+}  // namespace molecam

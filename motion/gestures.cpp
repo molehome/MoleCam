@@ -1,6 +1,6 @@
 #include "gestures.h"
 
-namespace wcm {
+namespace molecam {
 namespace {
 
 struct Finger { float line, reach; };  // 1 when straight, and how far the tip is out compared with the middle joint
@@ -150,4 +150,4 @@ Read GestureReader::Update(const std::vector<Hand>& hands, const std::optional<F
     return out;
 }
 
-}  // namespace wcm
+}  // namespace molecam

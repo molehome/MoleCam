@@ -4,7 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace wcm {
+namespace molecam {
 // Milliseconds on a clock that every program on the computer shares.
 inline uint16_t StampNow() {
     return uint16_t(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
@@ -24,4 +24,4 @@ inline bool ReadStamp(const uint8_t* luma, uint32_t pitch, uint32_t left, uint32
     }
     return true;
 }
-}  // namespace wcm
+}  // namespace molecam

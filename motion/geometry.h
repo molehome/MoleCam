@@ -4,7 +4,7 @@
 #include <cmath>
 #include <vector>
 
-namespace wcm {
+namespace molecam {
 
 struct Point {
     float x = 0, y = 0;
@@ -44,4 +44,4 @@ struct Face {
     float score = 0;
 };
 
-}  // namespace wcm
+}  // namespace molecam

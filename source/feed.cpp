@@ -3,14 +3,14 @@
 #include <chrono>
 #include <string>
 
-namespace wcm {
+namespace molecam {
 namespace {
 constexpr DWORD kRetry = 250;       // between attempts to find the app
 constexpr ULONGLONG kStale = 1500;  // a picture older than this is no longer "live"
 
 // The program that may send pictures. Only an administrator can put a file beside this DLL. The tests build it with their own name.
-#ifndef WCM_SENDER
-#define WCM_SENDER L"WinCamMotion.exe"
+#ifndef MOLECAM_SENDER
+#define MOLECAM_SENDER L"MoleCam.exe"
 #endif
 
 // Any program can make a pipe with our name before the app does, so see who is at the other end. If in doubt, no.
@@ -25,7 +25,7 @@ bool FromOurApp(HANDLE pipe) {
     std::wstring wanted(text, length);
     const size_t slash = wanted.find_last_of(L'\\');
     if (slash == std::wstring::npos) return false;
-    wanted.replace(slash + 1, std::wstring::npos, WCM_SENDER);
+    wanted.replace(slash + 1, std::wstring::npos, MOLECAM_SENDER);
 
     ULONG id = 0;
     if (!GetNamedPipeServerProcessId(pipe, &id)) return false;
@@ -141,4 +141,4 @@ bool Feed::Read(HANDLE pipe, void* to, DWORD bytes) {
     return true;
 }
 
-}  // namespace wcm
+}  // namespace molecam

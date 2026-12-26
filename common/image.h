@@ -5,7 +5,7 @@
 
 #include "protocol.h"
 
-namespace wcm {
+namespace molecam {
 
 struct Frame {
     uint32_t width = 0, height = 0;
@@ -37,4 +37,4 @@ void DrawPattern(Frame& frame, uint32_t w, uint32_t h, uint32_t tick);
 // How well a camera mode suits a call; the highest wins. Below zero means unusable.
 int ScoreMode(uint32_t w, uint32_t h, double fps, bool uncompressed);
 
-}  // namespace wcm
+}  // namespace molecam

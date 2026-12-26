@@ -17,7 +17,7 @@
 #include "pipe_server.h"
 
 using Microsoft::WRL::ComPtr;
-using namespace wcm;
+using namespace molecam;
 
 static int failures = 0;
 #define CHECK(x) do { if (!(x)) { std::printf("FAILED line %d: %s\n", __LINE__, #x); ++failures; } } while (0)
@@ -145,7 +145,7 @@ int main(int argc, char** argv) {
     if (!dll) { std::printf("Could not load %s: %lu\n", argv[1], GetLastError()); return 1; }
     auto get = reinterpret_cast<HRESULT(STDAPICALLTYPE*)(REFCLSID, REFIID, void**)>(GetProcAddress(dll, "DllGetClassObject"));
     auto idle = reinterpret_cast<HRESULT(STDAPICALLTYPE*)()>(GetProcAddress(dll, "DllCanUnloadNow"));
-    CLSID clsid; OK(CLSIDFromString(WCM_CLSID_WIDE, &clsid));
+    CLSID clsid; OK(CLSIDFromString(MOLECAM_CLSID_WIDE, &clsid));
     {
         ComPtr<IClassFactory> factory; ComPtr<IMFActivate> activate; ComPtr<IUnknown> none;
         OK(get(clsid, IID_PPV_ARGS(&factory)));

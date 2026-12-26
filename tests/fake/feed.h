@@ -12,7 +12,7 @@
 #include "image.h"
 #include "stamp.h"
 
-namespace wcm {
+namespace molecam {
 
 class Feed {
 public:
@@ -25,7 +25,7 @@ public:
         for (uint32_t i = 0; i < 2; ++i) DrawPattern(ready_[i], w_, h_, i * 10);
         if (shape == fake::Person) {  // a photograph, made ready by the test script
             FILE* f = nullptr;
-            if (fopen_s(&f, "C:\\WinCamMotionTest\\person.nv12", "rb") == 0 && f) {
+            if (fopen_s(&f, "C:\\MoleCamTest\\person.nv12", "rb") == 0 && f) {
                 fread(ready_[0].nv12.data(), 1, ready_[0].nv12.size(), f);
                 fclose(f);
                 ready_[1] = ready_[0];
@@ -34,7 +34,7 @@ public:
         woken_ = false;
         next_ = Clock::now();
         // Lets the tests see whether the webcam's "light" is on.
-        light_ = CreateFileW(L"C:\\WinCamMotionTest\\light", GENERIC_WRITE, FILE_SHARE_DELETE, nullptr, CREATE_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+        light_ = CreateFileW(L"C:\\MoleCamTest\\light", GENERIC_WRITE, FILE_SHARE_DELETE, nullptr, CREATE_ALWAYS, FILE_FLAG_DELETE_ON_CLOSE, nullptr);
         return true;
     }
     void Stop() {
@@ -73,4 +73,4 @@ private:
     HANDLE light_ = INVALID_HANDLE_VALUE;
 };
 
-}  // namespace wcm
+}  // namespace molecam

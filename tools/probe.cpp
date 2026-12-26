@@ -1,6 +1,6 @@
 // Opens the installed camera through Windows, as a video-call app does, and reports what it shows.
-//   wcm-probe [card|pattern|boxed|live] [seconds]    what it shows at the end; fails if that is not as expected
-//   wcm-probe watch [seconds]                        a line each time that what it shows changes
+//   molecam-probe [card|pattern|boxed|live] [seconds]    what it shows at the end; fails if that is not as expected
+//   molecam-probe watch [seconds]                        a line each time that what it shows changes
 // Then, in any order: "share" to join in while another app has it open, and name=... for a different camera.
 #include <windows.h>
 #include <mfapi.h>
@@ -33,12 +33,12 @@ static bool Bars(const std::vector<BYTE>& p, UINT32 w, UINT32 h, UINT32 left, UI
 
 // Cards are drawn, not photographed, so the middle row of one is enough to say which it is.
 static std::string Card(const std::vector<BYTE>& p, UINT32 w, UINT32 h) {
-    static std::vector<wcm::Frame> cards;
+    static std::vector<molecam::Frame> cards;
     if (cards.empty())
-        for (UINT32 i = 1; i <= UINT32(wcm::Status::NoBlur); ++i) cards.push_back(wcm::DrawCard(wcm::Status(i), w, h));
+        for (UINT32 i = 1; i <= UINT32(molecam::Status::NoBlur); ++i) cards.push_back(molecam::DrawCard(molecam::Status(i), w, h));
     for (size_t i = 0; i < cards.size(); ++i)
         if (cards[i].nv12.size() <= p.size() && std::equal(p.begin() + size_t{w} * (h / 2), p.begin() + size_t{w} * (h / 2 + 1), cards[i].nv12.begin() + size_t{w} * (h / 2)))
-            return std::string("card: ") + wcm::CardText(wcm::Status(i + 1));
+            return std::string("card: ") + molecam::CardText(molecam::Status(i + 1));
     return "";
 }
 
@@ -56,7 +56,7 @@ int main(int argc, char** argv) {
     const std::string want = argc > 1 ? argv[1] : "";
     const int seconds = argc > 2 ? atoi(argv[2]) : 5;
     bool share = false;
-    std::wstring wanted = WCM_CAMERA_NAME;
+    std::wstring wanted = MOLECAM_CAMERA_NAME;
     for (int i = 3; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "share") share = true;
@@ -106,8 +106,8 @@ int main(int argc, char** argv) {
         if (!first) first = now; else { ++pictures; longest = std::max(longest, now - previous); }
         previous = now;
         const bool boxed = shown == "boxed"; UINT16 stamp;
-        if ((boxed || shown == "pattern") && wcm::ReadStamp(last.data(), w, boxed ? w / 8 : 0, boxed ? w * 3 / 4 : w, h, stamp))
-            delays.push_back(UINT16(wcm::StampNow() - stamp));
+        if ((boxed || shown == "pattern") && molecam::ReadStamp(last.data(), w, boxed ? w / 8 : 0, boxed ? w * 3 / 4 : w, h, stamp))
+            delays.push_back(UINT16(molecam::StampNow() - stamp));
     }
     std::printf("%ux%u, %.1f pictures a second, longest gap %llu ms, showing: %s", w, h,
                 previous > first ? pictures * 1000.0 / double(previous - first) : 0, longest, shows.c_str());

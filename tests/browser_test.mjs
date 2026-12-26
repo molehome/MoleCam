@@ -14,7 +14,7 @@ try {
   for (const height of [720, 1080]) {
     const r = await page.evaluate(async height => {
       (await navigator.mediaDevices.getUserMedia({ video: true })).getTracks().forEach(t => t.stop());
-      const found = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && d.label.startsWith('WinCam Motion'));
+      const found = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'videoinput' && d.label.startsWith('MoleCam'));
       if (!found) return { error: 'not in the list of cameras' };
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { deviceId: { exact: found.deviceId }, height: { ideal: height }, width: { ideal: height * 16 / 9 } } });

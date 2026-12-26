@@ -10,7 +10,7 @@
 #include "image.h"
 #include "protocol.h"
 
-namespace wcm {
+namespace molecam {
 
 class Feed {
 public:
@@ -41,4 +41,4 @@ private:
     bool woken_ = false;
 };
 
-}  // namespace wcm
+}  // namespace molecam

@@ -8,7 +8,7 @@
 #include <mutex>
 #include <string>
 
-namespace wcm {
+namespace molecam {
 
 void Log(const wchar_t* format, ...) {
     static std::mutex lock;
@@ -16,7 +16,7 @@ void Log(const wchar_t* format, ...) {
     static const std::wstring path = [] {
         PWSTR base = nullptr;
         std::wstring p;
-        if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &base))) p = std::wstring(base) + L"\\WinCamMotion";
+        if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &base))) p = std::wstring(base) + L"\\MoleCam";
         CoTaskMemFree(base);
         if (p.empty()) return p;
         CreateDirectoryW(p.c_str(), nullptr);
@@ -40,4 +40,4 @@ void Log(const wchar_t* format, ...) {
     fclose(file);
 }
 
-}  // namespace wcm
+}  // namespace molecam

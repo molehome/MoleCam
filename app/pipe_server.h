@@ -5,7 +5,7 @@
 
 #include "image.h"
 
-namespace wcm {
+namespace molecam {
 
 class PipeServer {
 public:
@@ -26,4 +26,4 @@ private:
     HANDLE io_ = nullptr;
 };
 
-}  // namespace wcm
+}  // namespace molecam

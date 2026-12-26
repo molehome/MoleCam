@@ -1,10 +1,10 @@
-# Puts WinCam Motion through a rough day with fake webcams. For throwaway machines only: it changes the computer.
+# Puts MoleCam through a rough day with fake webcams. For throwaway machines only: it changes the computer.
 param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Build, [int]$SoakMinutes = 3)
 $ErrorActionPreference = 'Stop'
-$to = Join-Path $env:ProgramFiles 'WinCam Motion'
-$log = Join-Path $env:LOCALAPPDATA 'WinCamMotion\log.txt'
-$lab = 'C:\WinCamMotionTest'
-$key = 'HKLM:\Software\WinCamMotionTest'
+$to = Join-Path $env:ProgramFiles 'MoleCam'
+$log = Join-Path $env:LOCALAPPDATA 'MoleCam\log.txt'
+$lab = 'C:\MoleCamTest'
+$key = 'HKLM:\Software\MoleCamTest'
 $failed = [Collections.Generic.List[string]]::new()
 $script:watch = $null
 
@@ -22,25 +22,25 @@ function Until($seconds, [scriptblock]$test) {
 function Set-Fake($name, $value) { if (-not (Test-Path $key)) { New-Item $key | Out-Null }; Set-ItemProperty $key $name $value -Type DWord }
 function Plug($name)   { & "$lab\fake_webcam.exe" add $name;    if ($LASTEXITCODE) { throw "Could not plug in $name" } }
 function Unplug($name) { & "$lab\fake_webcam.exe" remove $name; if ($LASTEXITCODE) { throw "Could not unplug $name" } }
-function App { Get-Process WinCamMotion -ErrorAction SilentlyContinue }
+function App { Get-Process MoleCam -ErrorAction SilentlyContinue }
 # As an ordinary user would run it, without administrator rights.
 function Start-App {
-    runas /trustlevel:0x20000 "`"$to\WinCamMotion.exe`" --quiet" | Out-Null
-    if (-not (Until 10 { [T.Win]::FindWindowW('WinCamMotionTray', [NullString]::Value) -ne 0 })) { throw 'The app did not start' }
+    runas /trustlevel:0x20000 "`"$to\MoleCam.exe`" --quiet" | Out-Null
+    if (-not (Until 10 { [T.Win]::FindWindowW('MoleCamTray', [NullString]::Value) -ne 0 })) { throw 'The app did not start' }
 }
-function Send($message, $a, $b) { [void][T.Win]::PostMessageW([T.Win]::FindWindowW('WinCamMotionTray', [NullString]::Value), $message, $a, $b) }
+function Send($message, $a, $b) { [void][T.Win]::PostMessageW([T.Win]::FindWindowW('MoleCamTray', [NullString]::Value), $message, $a, $b) }
 function Menu($id) { Send 0x111 $id 0 }                    # what clicking that item sends
 function Open-Menu { Send 0x8001 0 0x7B; Start-Sleep 2 }   # right-click on the icon
 function Close-Menu { Send 0x1F 0 0; Start-Sleep -Milliseconds 300 }
 function Look($want, $seconds = 4) {
-    $out = & "$to\wcm-probe.exe" $want $seconds; $ok = $LASTEXITCODE -eq 0
+    $out = & "$to\molecam-probe.exe" $want $seconds; $ok = $LASTEXITCODE -eq 0
     Write-Host "         $out"; Check "shows $want" $ok
     return "$out"
 }
 function Lit { Test-Path "$lab\light" }
 
 # A viewer that stays open through what follows, like a long call.
-function Start-Watch { $script:watch = Start-Process "$to\wcm-probe.exe" 'watch', '3600' -RedirectStandardOutput "$lab\watch.txt" -PassThru -WindowStyle Hidden }
+function Start-Watch { $script:watch = Start-Process "$to\molecam-probe.exe" 'watch', '3600' -RedirectStandardOutput "$lab\watch.txt" -PassThru -WindowStyle Hidden }
 function Seen { $l = @(Get-Content "$lab\watch.txt" -ErrorAction SilentlyContinue) | Where-Object { $_ -match '^ *[\d.]+s ' }; if ($l) { (@($l)[-1] -replace '^ *[\d.]+s ', '') } else { '' } }
 function Expect($want, $seconds) {
     $t = Get-Date; $ok = Until $seconds { (Seen) -like "$want*" }
@@ -55,7 +55,7 @@ try {
     & "$Build\make_picture.exe" "$PSScriptRoot\pictures" thumb_up "$lab\person.nv12"
     $r = Start-Process regsvr32.exe '/s', "$lab\FakeWebcam.dll" -Wait -PassThru; if ($r.ExitCode) { throw 'The fake webcam would not register' }
     & (Join-Path $Package 'install.ps1') -NoStart
-    New-Item 'HKCU:\Software\WinCamMotion' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\WinCamMotion' Blur 0 -Type DWord   # the colour bars must arrive untouched
+    New-Item 'HKCU:\Software\MoleCam' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\MoleCam' Blur 0 -Type DWord   # the colour bars must arrive untouched
     runas /trustlevel:0x20000 "cmd /c whoami /groups > $lab\who.txt" | Out-Null; Start-Sleep 1
     Check 'the app will run without administrator rights' ((Get-Content "$lab\who.txt" -Raw) -match 'Administrators\s.*deny only')
 
@@ -94,9 +94,9 @@ try {
     Unplug 'Test Webcam A';    Expect 'card' 6
     Expect 'card: NO CAMERA' 8
     Plug 'Test Webcam A';      Expect 'pattern' 12
-    Stop-Process -Id (App).Id -Force; Expect 'card: WINCAM MOTION IS NOT RUNNING' 3
+    Stop-Process -Id (App).Id -Force; Expect 'card: MOLECAM IS NOT RUNNING' 3
     Start-App;                 Expect 'pattern' 8
-    runas /trustlevel:0x20000 "`"$to\WinCamMotion.exe`" --quiet" | Out-Null; Start-Sleep 3
+    runas /trustlevel:0x20000 "`"$to\MoleCam.exe`" --quiet" | Out-Null; Start-Sleep 3
     Check 'starting it twice leaves one running' (@(App).Count -eq 1); Expect 'pattern' 2
 
     Step 'Choosing another webcam, mid-call'
@@ -111,7 +111,7 @@ try {
     Menu 1002; Close-Menu      # the second webcam in the menu
     Check 'the app switches' (Until 6 { (Get-Content $log | Select-Object -Skip $before) -match 'Using "Test Webcam [AB]' })
     Expect 'pattern' 5
-    $chosen = (Get-ItemProperty 'HKCU:\Software\WinCamMotion').Camera
+    $chosen = (Get-ItemProperty 'HKCU:\Software\MoleCam').Camera
     Check 'the choice is remembered' ([bool]$chosen)
     Write-Host '  unplug the chosen one: it should fall back to the other'
     $name = ((Get-Content $log) -match 'Using "')[-1] -replace '.*Using "(Test Webcam .).*', '$1'
@@ -119,22 +119,22 @@ try {
     Unplug $name
     Check "falls back to $other" (Until 10 { ((Get-Content $log) -match 'Using "')[-1] -match $other }); Expect 'pattern' 5
     Open-Menu; Menu 1000; Close-Menu
-    Check 'back to automatic' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\WinCamMotion').Camera })
-    Menu 101; Check 'start with Windows, on'  (Until 3 { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').WinCamMotion })
-    Menu 101; Check 'start with Windows, off' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').WinCamMotion })
+    Check 'back to automatic' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\MoleCam').Camera })
+    Menu 101; Check 'start with Windows, on'  (Until 3 { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').MoleCam })
+    Menu 101; Check 'start with Windows, off' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').MoleCam })
 
     Step 'Two apps watching at once'
-    $out = & "$to\wcm-probe.exe" pattern 5 share; Write-Host "         $out"; Check 'a second app can join' ($LASTEXITCODE -eq 0); Expect 'pattern' 1
+    $out = & "$to\molecam-probe.exe" pattern 5 share; Write-Host "         $out"; Check 'a second app can join' ($LASTEXITCODE -eq 0); Expect 'pattern' 1
 
     Step 'Another app already has the real webcam'
     Menu 100; Expect 'card: VIDEO PAUSED' 3; Start-Sleep 1
-    $rival = Start-Process "$to\wcm-probe.exe" 'watch', '60', "`"name=$other`"" -PassThru -WindowStyle Hidden -RedirectStandardOutput "$lab\rival.txt"
+    $rival = Start-Process "$to\molecam-probe.exe" 'watch', '60', "`"name=$other`"" -PassThru -WindowStyle Hidden -RedirectStandardOutput "$lab\rival.txt"
     Start-Sleep 4; Menu 100; Expect 'pattern' 8
     Check 'both get pictures' (-not $rival.HasExited -and (Get-Content "$lab\rival.txt") -match 'pattern')
     Stop-Process -Id $rival.Id; Start-Sleep 1; Expect 'pattern' 8
 
     Step 'Blur, black and freeze'
-    function Sharp { "$(& "$to\wcm-probe.exe" pattern 3 share)" -match 'delay' }   # the time blocks are too fine to survive a blur
+    function Sharp { "$(& "$to\molecam-probe.exe" pattern 3 share)" -match 'delay' }   # the time blocks are too fine to survive a blur
     Check 'sharp to begin with' (Sharp)
     Menu 103; Start-Sleep 1; Check 'blurred' (-not (Sharp))
     Menu 103; Start-Sleep 1; Check 'sharp again' (Sharp)
@@ -143,7 +143,7 @@ try {
     Stop-Process -Id $watch.Id; Start-Sleep 2; Start-Watch; Expect 'black' 5
     Check 'nothing shows through on reopening' (-not ((Get-Content "$lab\watch.txt") -match 'pattern|live'))
     Menu 110; Expect 'pattern' 1
-    Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match '  Frozen$'); $a = "$(& "$to\wcm-probe.exe" pattern 3 share)"
+    Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match '  Frozen$'); $a = "$(& "$to\molecam-probe.exe" pattern 3 share)"
     Write-Host "         $a"
     Check 'the frozen picture grows old' ($a -match 'delay (\d+) ms' -and [int]$Matches[1] -gt 800)
     Stop-Process -Id $watch.Id; Start-Sleep 2; Start-Watch; Expect 'black' 5
@@ -162,13 +162,13 @@ try {
     $id = (App).Id
     $net = @(Get-NetTCPConnection -OwningProcess $id -ErrorAction SilentlyContinue) + @(Get-NetUDPEndpoint -OwningProcess $id -ErrorAction SilentlyContinue)
     Check 'the app has no network connections' ($net.Count -eq 0)
-    Check 'and could not open one' ([bool](Get-NetFirewallRule -DisplayName 'WinCam Motion: no network' -ErrorAction SilentlyContinue))
+    Check 'and could not open one' ([bool](Get-NetFirewallRule -DisplayName 'MoleCam: no network' -ErrorAction SilentlyContinue))
     Stop-Process -Id $watch.Id; Start-Sleep 2; Write-Host "  $((Get-Content $log) -match 'Effects took' | Select-Object -Last 1)"
     Menu 103; Menu 104
     Unplug $other; Set-Fake Shape 0; Plug $other; Start-Sleep 8; Start-Watch; Expect 'pattern' 12
 
     Step 'Exit from the menu, mid-call'
-    Menu 102; Check 'closes within 5 seconds' (Until 5 { -not (App) }); Expect 'card: WINCAM MOTION IS NOT RUNNING' 3
+    Menu 102; Check 'closes within 5 seconds' (Until 5 { -not (App) }); Expect 'card: MOLECAM IS NOT RUNNING' 3
     Stop-Process -Id $watch.Id; Start-Sleep 2
 
     Step 'A webcam that refuses to start, then behaves'
@@ -183,14 +183,14 @@ try {
 
     Step 'Opened and closed 40 times'
     $bad = 0; $t = Get-Date
-    1..40 | ForEach-Object { & "$to\wcm-probe.exe" '' 1 | Select-String 'showing' | ForEach-Object { if ("$_" -match 'showing: (nothing|live)') { $bad++ } }; if ($LASTEXITCODE) { $bad++ } }
+    1..40 | ForEach-Object { & "$to\molecam-probe.exe" '' 1 | Select-String 'showing' | ForEach-Object { if ("$_" -match 'showing: (nothing|live)') { $bad++ } }; if ($LASTEXITCODE) { $bad++ } }
     Check ("no failures in {0:n0}s" -f ((Get-Date) - $t).TotalSeconds) ($bad -eq 0)
     Look 'pattern' 4 | Out-Null
 
     Step "Watched for $SoakMinutes minutes, with blur and gestures on"
     Menu 103; Menu 104
     $service = { Get-Process -Id (Get-CimInstance Win32_Service -Filter "Name='FrameServer'").ProcessId }
-    $soak = Start-Process "$to\wcm-probe.exe" 'pattern', ($SoakMinutes * 60) -RedirectStandardOutput "$lab\soak.txt" -PassThru -WindowStyle Hidden
+    $soak = Start-Process "$to\molecam-probe.exe" 'pattern', ($SoakMinutes * 60) -RedirectStandardOutput "$lab\soak.txt" -PassThru -WindowStyle Hidden
     $null = $soak.Handle
     Start-Sleep 30
     $a1 = App; $s1 = & $service; $cpu = $a1.CPU; $scpu = $s1.CPU; $t = Get-Date
@@ -210,14 +210,14 @@ try {
     Start-Watch; Expect 'pattern' 8
     Copy-Item $log "$lab\log.txt"
     & "$to\uninstall.ps1"
-    Check 'nothing left behind' (-not (Test-Path $to) -and -not (App) -and -not (Test-Path 'HKCU:\Software\WinCamMotion') -and -not (Get-NetFirewallRule -DisplayName 'WinCam Motion: no network' -ErrorAction SilentlyContinue))
+    Check 'nothing left behind' (-not (Test-Path $to) -and -not (App) -and -not (Test-Path 'HKCU:\Software\MoleCam') -and -not (Get-NetFirewallRule -DisplayName 'MoleCam: no network' -ErrorAction SilentlyContinue))
 } catch {
     $failed.Add("stopped by an error: $_"); Write-Host $_ $_.ScriptStackTrace
 } finally {
     Write-Host "`n=== App log"; if (Test-Path $log) { Get-Content $log | Out-Host } elseif (Test-Path "$lab\log.txt") { Get-Content "$lab\log.txt" | Out-Host }
     Write-Host "`n=== Long call"; Get-Content "$lab\watch.txt" -ErrorAction SilentlyContinue | Out-Host
     $crash = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error'; StartTime = (Get-Date).AddMinutes(-30) } -ErrorAction SilentlyContinue |
-        Where-Object Message -Match 'WinCamMotion|FakeWebcam|FrameServer|wcm-probe'
+        Where-Object Message -Match 'MoleCam|FakeWebcam|FrameServer|molecam-probe'
     Check 'no crashes recorded by Windows' (-not $crash); $crash | ForEach-Object { $_.Message | Out-Host }
 }
 if ($failed.Count) { Write-Host "`n$($failed.Count) FAILED:"; $failed | ForEach-Object { Write-Host "  $_" }; exit 1 }

@@ -12,7 +12,7 @@
 #include "geometry.h"
 #include "image.h"
 
-namespace wcm {
+namespace molecam {
 
 // The picture at full, half, quarter and eighth size, so that shrinking it for a model does not lose thin fingers.
 class Pyramid {
@@ -90,4 +90,4 @@ private:
     Model person_;
 };
 
-}  // namespace wcm
+}  // namespace molecam

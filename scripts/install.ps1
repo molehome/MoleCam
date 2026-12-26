@@ -1,17 +1,17 @@
 #Requires -RunAsAdministrator
-# Installs WinCam Motion for this computer. Run it again to update.
+# Installs MoleCam for this computer. Run it again to update.
 [CmdletBinding()] param([switch]$NoStart)
 $ErrorActionPreference = 'Stop'
 $from = $PSScriptRoot
-$to = Join-Path $env:ProgramFiles 'WinCam Motion'
+$to = Join-Path $env:ProgramFiles 'MoleCam'
 $new = "$to (new)"
 # The build fills this in with the SHA-256 of every file (scripts/seal.cmake). Nothing else is installed.
 $listed = @'
 @FILES@
 '@
-$rule = 'WinCam Motion: no network'
+$rule = 'MoleCam: no network'
 
-if ([Environment]::OSVersion.Version.Build -lt 22000) { throw 'WinCam Motion needs Windows 11.' }
+if ([Environment]::OSVersion.Version.Build -lt 22000) { throw 'MoleCam needs Windows 11.' }
 $files = foreach ($line in $listed -split '\r?\n') { if ($line -match '^([0-9a-f]{64})  (.+)$') { [pscustomobject]@{ Hash = $Matches[1]; Name = $Matches[2].Replace('/', '\') } } }
 if (-not $files) { throw 'This is the installer from the source code. Use the one in a built package.' }
 
@@ -27,13 +27,13 @@ try {
     }
 
     # The DLL must match the computer, because it runs inside a Windows service.
-    $bytes = [IO.File]::ReadAllBytes((Join-Path $new 'WinCamMotionSource.dll'))
+    $bytes = [IO.File]::ReadAllBytes((Join-Path $new 'MoleCamSource.dll'))
     $machine = [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3C) + 4)
     $built = @{ 0xAA64 = 'Arm64'; 0x8664 = 'X64' }[[int]$machine]
     $pc = [Runtime.InteropServices.RuntimeInformation]::OSArchitecture.ToString()
     if ($built -ne $pc) { throw "This download is for $built and this computer is $pc." }
 
-    Get-Process WinCamMotion -ErrorAction SilentlyContinue | Where-Object Path -EQ (Join-Path $to 'WinCamMotion.exe') | Stop-Process -Force
+    Get-Process MoleCam -ErrorAction SilentlyContinue | Where-Object Path -EQ (Join-Path $to 'MoleCam.exe') | Stop-Process -Force
     # Windows keeps the old DLL open. Its camera services start again by themselves when next needed.
     if (Test-Path $to) { Stop-Service FrameServerMonitor, FrameServer -Force -ErrorAction SilentlyContinue; Start-Sleep 1 }
 
@@ -45,21 +45,21 @@ try {
     if (Test-Path -LiteralPath $new) { Remove-Item -LiteralPath $new -Recurse -Force }
 }
 
-$dll = Join-Path $to 'WinCamMotionSource.dll'
+$dll = Join-Path $to 'MoleCamSource.dll'
 $r = Start-Process "$env:SystemRoot\System32\regsvr32.exe" -ArgumentList '/s', "`"$dll`"" -Wait -PassThru
 if ($r.ExitCode) { throw "Windows would not register the camera (regsvr32 returned $($r.ExitCode))." }
 
 # The app has no reason to use the network, so do not let it.
 try {
     Get-NetFirewallRule -DisplayName $rule -ErrorAction SilentlyContinue | Remove-NetFirewallRule
-    New-NetFirewallRule -DisplayName $rule -Direction Outbound -Action Block -Program (Join-Path $to 'WinCamMotion.exe') | Out-Null
+    New-NetFirewallRule -DisplayName $rule -Direction Outbound -Action Block -Program (Join-Path $to 'MoleCam.exe') | Out-Null
 } catch { Write-Warning "Could not add the firewall rule that keeps the app off the network: $_" }
 
-$menu = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'WinCam Motion.lnk'
+$menu = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) 'MoleCam.lnk'
 $link = (New-Object -ComObject WScript.Shell).CreateShortcut($menu)
-$link.TargetPath = Join-Path $to 'WinCamMotion.exe'
+$link.TargetPath = Join-Path $to 'MoleCam.exe'
 $link.Save()
 
 # Through Explorer, so that the app runs as you and not as administrator.
 if (-not $NoStart) { Start-Process explorer.exe -ArgumentList "`"$menu`"" }
-Write-Host "Installed in $to. In your call, choose the camera called WinCam Motion."
+Write-Host "Installed in $to. In your call, choose the camera called MoleCam."

@@ -9,7 +9,7 @@
 
 #include "log.h"
 
-namespace wcm {
+namespace molecam {
 namespace {
 
 // Only this user, and the accounts the Windows camera services run as, may connect.
@@ -142,4 +142,4 @@ bool PipeServer::Send(Status status) {
     return Write(&h, sizeof h);
 }
 
-}  // namespace wcm
+}  // namespace molecam

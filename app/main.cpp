@@ -15,15 +15,15 @@
 #include "resource.h"
 #include "webcam.h"
 
-using namespace wcm;
+using namespace molecam;
 
 namespace {
 
 constexpr UINT kTray = WM_APP + 1;
 constexpr UINT_PTR kTimer = 1;
-constexpr wchar_t kSettings[] = L"Software\\WinCamMotion";
+constexpr wchar_t kSettings[] = L"Software\\MoleCam";
 constexpr wchar_t kRun[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-constexpr wchar_t kWindow[] = L"WinCamMotionTray";
+constexpr wchar_t kWindow[] = L"MoleCamTray";
 enum : UINT { kPause = 100, kStartup, kExit, kBlur, kGestures, kAllowVanish, kAllowFreeze, kAllowZoom, kAllowConfetti, kAllowHearts,
               kVanish, kFreeze, kReset, kConfetti, kHearts, kFirstCamera = 1000 };
 
@@ -125,7 +125,7 @@ NOTIFYICONDATAW Icon(HWND window) {
     n.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP | NIF_SHOWTIP;
     n.uCallbackMessage = kTray;
     n.hIcon = LoadIconW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDI_APP));
-    _snwprintf_s(n.szTip, _TRUNCATE, L"WinCam Motion\n%s", Describe());
+    _snwprintf_s(n.szTip, _TRUNCATE, L"MoleCam\n%s", Describe());
     return n;
 }
 
@@ -175,7 +175,7 @@ void ShowMenu(HWND window, POINT at) {
     AppendMenuW(menu, MF_STRING | (effects ? 0 : MF_GRAYED), kReset, L"Back to normal\tCtrl+Alt+Shift+N");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_POPUP, UINT_PTR(cameras), L"Webcam");
-    AppendMenuW(menu, MF_STRING | (ReadSetting(kRun, L"WinCamMotion").empty() ? 0 : MF_CHECKED), kStartup, L"Start with Windows");
+    AppendMenuW(menu, MF_STRING | (ReadSetting(kRun, L"MoleCam").empty() ? 0 : MF_CHECKED), kStartup, L"Start with Windows");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kExit, L"Exit");
     SetForegroundWindow(window);  // otherwise clicking elsewhere does not close the menu
@@ -206,7 +206,7 @@ void Choose(HWND window, UINT command) {
     if (command == kPause) {
         engine.Pause(!engine.Paused());
     } else if (command == kStartup) {
-        WriteSetting(kRun, L"WinCamMotion", ReadSetting(kRun, L"WinCamMotion").empty() ? StartupCommand() : L"");
+        WriteSetting(kRun, L"MoleCam", ReadSetting(kRun, L"MoleCam").empty() ? StartupCommand() : L"");
     } else if (command == kExit) {
         DestroyWindow(window);
         return;
@@ -261,8 +261,8 @@ int Fail(const wchar_t* what, HRESULT hr, bool quiet) {
     Log(L"%ls: 0x%08lX", what, hr);
     if (!quiet) {
         wchar_t text[600];
-        swprintf_s(text, L"%s\n\nError 0x%08lX. Details are in %%LOCALAPPDATA%%\\WinCamMotion\\log.txt", what, hr);
-        MessageBoxW(nullptr, text, L"WinCam Motion", MB_ICONERROR);
+        swprintf_s(text, L"%s\n\nError 0x%08lX. Details are in %%LOCALAPPDATA%%\\MoleCam\\log.txt", what, hr);
+        MessageBoxW(nullptr, text, L"MoleCam", MB_ICONERROR);
     }
     return 1;
 }
@@ -282,13 +282,13 @@ int Main(HINSTANCE instance) {
         const HRESULT hr = RemoveCamera();
         return FAILED(hr) ? Fail(L"The camera could not be removed.", hr, quiet) : 0;
     }
-    const HANDLE only = CreateMutexW(nullptr, FALSE, L"WinCamMotion.Running");
+    const HANDLE only = CreateMutexW(nullptr, FALSE, L"MoleCam.Running");
     if (!only || GetLastError() == ERROR_ALREADY_EXISTS) return 0;
 
     engine.UseCamera(ReadSetting(kSettings, L"Camera"));
     engine.Use(LoadSettings());
     HRESULT hr = engine.Start(Has(L"--test-pattern"));
-    if (FAILED(hr)) return Fail(L"WinCam Motion could not start.", hr, quiet);
+    if (FAILED(hr)) return Fail(L"MoleCam could not start.", hr, quiet);
     if (FAILED(hr = AddCamera()))
         return Fail(L"Windows would not add the camera. Run install.ps1 as administrator, and check that camera access is on in "
                     L"Settings > Privacy & security > Camera.", hr, quiet);
@@ -300,8 +300,8 @@ int Main(HINSTANCE instance) {
     type.hInstance = instance;
     type.lpszClassName = kWindow;
     RegisterClassW(&type);
-    if (!CreateWindowW(kWindow, L"WinCam Motion", 0, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr))
-        return Fail(L"WinCam Motion could not start.", HRESULT_FROM_WIN32(GetLastError()), quiet);
+    if (!CreateWindowW(kWindow, L"MoleCam", 0, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr))
+        return Fail(L"MoleCam could not start.", HRESULT_FROM_WIN32(GetLastError()), quiet);
     MSG message;
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {
         TranslateMessage(&message);

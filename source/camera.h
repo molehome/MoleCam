@@ -25,7 +25,7 @@
 #include <ids.h>
 #include <modes.h>
 
-namespace wcm {
+namespace molecam {
 
 using Microsoft::WRL::ChainInterfaces;
 using Microsoft::WRL::ClassicCom;
@@ -33,7 +33,7 @@ using Microsoft::WRL::ComPtr;
 using Microsoft::WRL::RuntimeClass;
 using Microsoft::WRL::RuntimeClassFlags;
 
-#define WCM_TRY(x) do { const HRESULT hr_ = (x); if (FAILED(hr_)) return hr_; } while (0)
+#define MOLECAM_TRY(x) do { const HRESULT hr_ = (x); if (FAILED(hr_)) return hr_; } while (0)
 
 class Stream : public RuntimeClass<RuntimeClassFlags<ClassicCom>,
                                    ChainInterfaces<IMFMediaStream2, IMFMediaStream, IMFMediaEventGenerator>, IKsControl> {
@@ -123,4 +123,4 @@ private:
     bool started_ = false;
 };
 
-}  // namespace wcm
+}  // namespace molecam

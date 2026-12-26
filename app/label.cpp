@@ -2,7 +2,7 @@
 
 #include <windows.h>
 
-namespace wcm {
+namespace molecam {
 namespace {
 
 std::wstring shown;
@@ -33,7 +33,7 @@ HWND Window() {
         WNDCLASSW type{};
         type.lpfnWndProc = Handle;
         type.hInstance = GetModuleHandleW(nullptr);
-        type.lpszClassName = L"WinCamMotionLabel";
+        type.lpszClassName = L"MoleCamLabel";
         RegisterClassW(&type);
         // Clicks go straight through it, and it never takes the keyboard.
         HWND h = CreateWindowExW(WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT | WS_EX_LAYERED, type.lpszClassName, L"",
@@ -74,4 +74,4 @@ void SetLabel(const std::wstring& text, bool strong) {
     InvalidateRect(window, nullptr, TRUE);
 }
 
-}  // namespace wcm
+}  // namespace molecam

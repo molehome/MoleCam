@@ -3,10 +3,10 @@
 
 #include <string>
 
-namespace wcm {
+namespace molecam {
 
 // Windows asks for this first. It is a bag of settings that can make the source.
-class __declspec(uuid(WCM_CLSID_TEXT)) Activator
+class __declspec(uuid(MOLECAM_CLSID_TEXT)) Activator
     : public RuntimeClass<RuntimeClassFlags<ClassicCom>, ChainInterfaces<IMFActivate, IMFAttributes>> {
 public:
     HRESULT RuntimeClassInitialize() { return MFCreateAttributes(&bag_, 4); }
@@ -15,7 +15,7 @@ public:
         if (!object) return E_POINTER;
         *object = nullptr;
         std::lock_guard hold(lock_);
-        if (!source_) WCM_TRY(Microsoft::WRL::MakeAndInitialize<Source>(&source_, bag_.Get()));
+        if (!source_) MOLECAM_TRY(Microsoft::WRL::MakeAndInitialize<Source>(&source_, bag_.Get()));
         return source_.CopyTo(iid, object);
     }
     IFACEMETHODIMP ShutdownObject() override { return S_OK; }
@@ -69,15 +69,15 @@ public:
         *object = nullptr;
         if (outer) return CLASS_E_NOAGGREGATION;
         ComPtr<Activator> activator;
-        WCM_TRY(Microsoft::WRL::MakeAndInitialize<Activator>(&activator));
+        MOLECAM_TRY(Microsoft::WRL::MakeAndInitialize<Activator>(&activator));
         return activator.CopyTo(iid, object);
     }
 };
 
-}  // namespace wcm
+}  // namespace molecam
 
 static HMODULE g_module;
-static constexpr wchar_t kClassKey[] = L"Software\\Classes\\CLSID\\" WCM_CLSID_WIDE;
+static constexpr wchar_t kClassKey[] = L"Software\\Classes\\CLSID\\" MOLECAM_CLSID_WIDE;
 
 BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     if (reason == DLL_PROCESS_ATTACH) {
@@ -90,8 +90,8 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
 STDAPI DllGetClassObject(REFCLSID clsid, REFIID iid, LPVOID* object) {
     if (!object) return E_POINTER;
     *object = nullptr;
-    if (clsid != __uuidof(wcm::Activator)) return CLASS_E_CLASSNOTAVAILABLE;
-    const auto factory = Microsoft::WRL::Make<wcm::Factory>();
+    if (clsid != __uuidof(molecam::Activator)) return CLASS_E_CLASSNOTAVAILABLE;
+    const auto factory = Microsoft::WRL::Make<molecam::Factory>();
     return factory ? factory.CopyTo(iid, object) : E_OUTOFMEMORY;
 }
 

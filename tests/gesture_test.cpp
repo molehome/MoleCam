@@ -3,7 +3,7 @@
 
 #include "gestures.h"
 
-using namespace wcm;
+using namespace molecam;
 static int failures = 0;
 #define CHECK(x) do { if (!(x)) { std::printf("FAILED line %d: %s\n", __LINE__, #x); ++failures; } } while (0)
 

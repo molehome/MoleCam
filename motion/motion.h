@@ -11,7 +11,7 @@
 #include "raster.h"
 #include "vision.h"
 
-namespace wcm {
+namespace molecam {
 
 struct Settings {
     bool blur = true;
@@ -117,4 +117,4 @@ private:
     std::vector<Read> asked_;
 };
 
-}  // namespace wcm
+}  // namespace molecam

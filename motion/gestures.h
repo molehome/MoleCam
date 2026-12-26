@@ -5,7 +5,7 @@
 
 #include "geometry.h"
 
-namespace wcm {
+namespace molecam {
 
 enum class Gesture { None, Vanish, Freeze, Confetti, Hearts };
 constexpr int kGestures = 5;
@@ -52,4 +52,4 @@ private:
     double face_seen_ = -10;
 };
 
-}  // namespace wcm
+}  // namespace molecam

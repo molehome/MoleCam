@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace wcm {
+namespace molecam {
 
 Crew::Crew(unsigned helpers) {
     for (unsigned i = 0; i < helpers; ++i) helpers_.emplace_back([this] { Help(); });
@@ -139,4 +139,4 @@ void Enlarger::Row(const uint8_t* from, uint32_t y, int channels, uint16_t* out,
     }
 }
 
-}  // namespace wcm
+}  // namespace molecam

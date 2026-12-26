@@ -4,7 +4,7 @@
 #include <vector>
 
 #include "control.h"
-namespace wcm {
+namespace molecam {
 struct Mode { GUID format; UINT32 width, height; };
 inline std::vector<Mode> Modes() {
     switch (fake::Setting(L"Shape")) {
@@ -15,4 +15,4 @@ inline std::vector<Mode> Modes() {
         default: return {{MFVideoFormat_NV12, 640, 360}, {MFVideoFormat_YUY2, 1920, 1080}, {MFVideoFormat_NV12, 1920, 1080}, {MFVideoFormat_NV12, 3840, 2160}};
     }
 }
-}  // namespace wcm
+}  // namespace molecam

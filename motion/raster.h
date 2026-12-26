@@ -8,7 +8,7 @@
 #include <thread>
 #include <vector>
 
-namespace wcm {
+namespace molecam {
 
 class Crew {
 public:
@@ -56,4 +56,4 @@ private:
     std::vector<uint16_t> f_;
 };
 
-}  // namespace wcm
+}  // namespace molecam
