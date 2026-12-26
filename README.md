@@ -20,7 +20,7 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 ## Install
 You need Windows 11 on ARM and administrator rights.
 
-1. Get **MoleCam-arm64** from the newest green run under **Actions > Build**, and extract it.
+1. Sign in to GitHub, get **MoleCam-arm64** from the newest green run on `main` under **Actions > Build**, and extract it.
 2. In PowerShell **as administrator**, in the extracted folder:
 
        (Get-FileHash .\install.ps1).Hash
@@ -111,6 +111,9 @@ Every push does this on GitHub, on Windows 11 on ARM, then:
   black, freeze and a thumbs up; two apps at once; the camera service restarting; 40 quick openings; and a long watch for leaks
 
 **Not covered by tests:** a real webcam, the Teams and Zoom apps, and how each gesture feels with a real person.
+
+## Reporting a problem
+Open an issue, with the log if you can. For anything to do with security or privacy, see [SECURITY.md](SECURITY.md) instead.
 
 ## Licence
 Copyright 2026 molehome. MoleCam's own code is under the [Apache License 2.0](LICENSE). It comes with no warranty.
