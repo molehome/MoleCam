@@ -49,3 +49,4 @@ $left = @(Get-Leftovers)
 if ($left) { throw "Left behind: $($left -join ', ')" }
 Write-Host '--- nothing left behind'
 Write-Host 'End to end: passed'
+exit 0   # not the exit code of the last look for the camera, which rightly found nothing

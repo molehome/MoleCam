@@ -44,7 +44,7 @@ jobs:
       - name: Put it through a rough day with fake webcams
         if: ${{ !cancelled() }}
         shell: pwsh
-        run: ./tests/webcam.ps1 dist/MoleCam-setup.exe build/Release
+        run: ./tests/webcam.ps1 dist/MoleCam-setup.exe build/Release -SoakMinutes ${{ github.ref_name == 'main' && 3 || 1 }}
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:

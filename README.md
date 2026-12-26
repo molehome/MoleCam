@@ -17,6 +17,11 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 - **Everything stays on your computer.** Nothing is recorded or sent. The app has no network code, and a firewall rule makes sure.
 - Your webcam is only on while an app is watching.
 
+## Where the idea came from
+MoleCam was inspired by **[Slipring](https://github.com/AhsanAyaz/slipring)** by [Ahsan Ayaz](https://github.com/AhsanAyaz), which he shared on Reddit: touch two fingers to your
+forehead and vanish from the call. It runs on Linux with an NVIDIA card, so MoleCam was written separately for Windows on ARM. Slipring is
+under the GPL 3.0 or later, and none of its code is used here. If you are on Linux, try the original.
+
 ## Install
 You need Windows 11 on ARM and administrator rights.
 
