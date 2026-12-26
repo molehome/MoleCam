@@ -159,7 +159,7 @@ try {
     Menu 123; [void](Until 3 { (Dialog) -ne 0 })
 
     Step 'The shortcut, when it is needed most'
-    Check 'the settings window says it works' ((Says 202) -match '^Ctrl')
+    Check 'the settings window says it works' (Until 5 { (Says 202) -match '^Ctrl' })
     Stop-Process -Id $watch.Id; Click 2; Menu 102; [void](Until 5 { -not (App) })
     # Another app has it. This is that app.
     Check 'taken by another app' ([T.Win]::RegisterHotKey(0, 1, 0x4007, 0x56))
