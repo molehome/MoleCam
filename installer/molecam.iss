@@ -44,17 +44,13 @@ Type: filesandordirs; Name: "{app}\pictures"
 [Files]
 ; What is the same for both
 Source: "{#Arm}\*"; Excludes: "*.exe,*.dll"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
-#sub Programs
-Source: "{#From}\*.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: {#When}
-Source: "{#From}\*.dll"; Excludes: "MoleCamSource.dll"; DestDir: "{app}"; Flags: ignoreversion; Check: {#When}
-Source: "{#From}\MoleCamSource.dll"; DestDir: "{app}"; Flags: ignoreversion regserver restartreplace uninsrestartdelete; Check: {#When}
-#endsub
-#define From Arm
-#define When "IsArm64"
-#expr Programs
-#define From Intel
-#define When "not IsArm64"
-#expr Programs
+; And the programs, for this computer's processor
+Source: "{#Arm}\*.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: IsArm64
+Source: "{#Arm}\*.dll"; Excludes: "MoleCamSource.dll"; DestDir: "{app}"; Flags: ignoreversion; Check: IsArm64
+Source: "{#Arm}\MoleCamSource.dll"; DestDir: "{app}"; Flags: ignoreversion regserver restartreplace uninsrestartdelete; Check: IsArm64
+Source: "{#Intel}\*.exe"; DestDir: "{app}"; Flags: ignoreversion; Check: not IsArm64
+Source: "{#Intel}\*.dll"; Excludes: "MoleCamSource.dll"; DestDir: "{app}"; Flags: ignoreversion; Check: not IsArm64
+Source: "{#Intel}\MoleCamSource.dll"; DestDir: "{app}"; Flags: ignoreversion regserver restartreplace uninsrestartdelete; Check: not IsArm64
 
 [UninstallDelete]
 ; The setup program of the last update

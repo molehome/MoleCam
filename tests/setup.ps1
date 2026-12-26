@@ -5,6 +5,10 @@ function Invoke-Setup([string]$File) {
     $log = Join-Path $env:TEMP 'molecam-setup.log'
     $p = Start-Process $File '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
     if ($p.ExitCode) { Get-Content $log -Tail 40 -ErrorAction SilentlyContinue | Out-Host; throw "$(Split-Path $File -Leaf) returned $($p.ExitCode)" }
+    foreach ($name in 'MoleCam.exe', 'MoleCamUpdate.exe', 'MoleCamSource.dll', 'molecam-probe.exe', 'onnxruntime.dll') {
+        $path = Join-Path $env:ProgramFiles "MoleCam\$name"
+        if ($File -notmatch 'unins' -and -not (Test-Path $path)) { throw "Setup did not install $name" }
+    }
     $probe = Join-Path $env:ProgramFiles 'MoleCam\molecam-probe.exe'
     if (Test-Path $probe) { Copy-Item $probe $viewer -Force }
 }
