@@ -20,13 +20,14 @@ Windows will then show **SignPath Foundation** as the publisher, not MoleCam.
 Everyone with one of these roles must use two-factor sign-in for GitHub and SignPath.
 
 ## What gets signed
-- Only files built from this repository: `MoleCam.exe`, `MoleCamSource.dll`, `molecam-probe.exe`, `install.ps1` and `uninstall.ps1`
+- Only files built from this repository: `MoleCam.exe`, `MoleCamSource.dll`, `molecam-probe.exe`, the setup program and its
+  uninstaller
 - Only from a release tag on `main`, built by [the public workflow](.github/workflows/build.yml) on GitHub's own machines, with every
   test passed
 - Never other people's files. ONNX Runtime and the Visual C++ runtime ship as Microsoft signed them
 
 ## Privacy
-This program will not transfer any information to other networked systems. It has no network code, and the installer adds a firewall
+This program will not transfer any information to other networked systems. The app has no network code, and the installer adds a firewall
 rule that blocks it. Your pictures are never saved. The log holds events, timings and
 the name of your webcam, and stays on your computer.
 
@@ -34,8 +35,8 @@ ONNX Runtime can report usage in some versions. MoleCam uses one that has no net
 could reach the network.
 
 ## What installing changes
-The installer needs administrator rights. It copies files to Program Files, registers a camera with Windows, adds a firewall rule and
-a Start menu entry, and restarts Windows' camera services. [Uninstalling](README.md#install) removes all of it.
+The setup program needs administrator rights. It copies files to Program Files, registers a camera with Windows, adds a firewall rule and
+a Start menu entry, and restarts Windows' camera services. [Uninstalling](README.md#remove) removes all of it.
 
 ## If something is wrong
 Report a bad signature, or a signed file that misbehaves, as [SECURITY.md](SECURITY.md) describes. We will stop offering the file,

@@ -20,23 +20,28 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 ## Install
 You need Windows 11 on ARM and administrator rights.
 
-1. Sign in to GitHub, get **MoleCam-arm64** from the newest green run on `main` under **Actions > Build**, and extract it.
-2. In PowerShell **as administrator**, in the extracted folder:
+1. Sign in to GitHub, get **MoleCam-setup** from the newest green run on `main` under **Actions > Build**, and extract it.
+2. MoleCam is [not signed yet](CODE_SIGNING.md), so check that the file is the one that was built. In PowerShell, in that folder:
 
-       (Get-FileHash .\install.ps1).Hash
+       (Get-FileHash .\MoleCam-setup.exe).Hash
 
-   It must match the SHA-256 on that run's **Summary** page. The installer then checks every other file itself.
-3. If it matches:
-
-       Unblock-File .\install.ps1
-       .\install.ps1
-
+   It must match the SHA-256 on that run's **Summary** page.
+3. Close your calls, then double-click **MoleCam-setup.exe**. Because it is not signed, Windows may say it protected your PC. If the
+   SHA-256 matched, choose **More info > Run anyway**. On a work computer that will not allow it, ask your IT team.
 4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.
 
-Do the same with a newer download to update. Close anything that is using a camera first, because it restarts Windows' camera
-services. To remove everything, in PowerShell as administrator:
+To update, run a newer setup over the top. Your settings stay.
 
-    & "$env:ProgramFiles\MoleCam\uninstall.ps1"
+## Remove
+Close your calls, then **Settings > Apps > Installed apps > MoleCam > Uninstall**. That removes the app, the camera, the Start menu
+entry, the firewall rule, your settings and the log. Your real webcam is not affected.
+
+If you sign in as one person and type another person's administrator password to remove it, do this first, as yourself. Windows keeps
+the camera and settings for each person, and the uninstaller would look in the wrong place:
+
+    & "$env:ProgramFiles\MoleCam\MoleCam.exe" --unregister
+    Remove-Item HKCU:\Software\MoleCam, $env:LOCALAPPDATA\MoleCam -Recurse
+    Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run MoleCam -ErrorAction SilentlyContinue
 
 ## Use
 Click the tray icon, a ring with an orange centre. To practise, open the Windows **Camera** app and switch to MoleCam.
@@ -85,12 +90,13 @@ The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events, timings and your w
 | `source/` | The camera itself, which Windows loads into its camera service |
 | `common/` | The picture format, resizing and the cards |
 | `models/` | Google's hand, face and person models |
+| `installer/` | The setup program |
 
 - `motion/vision.cpp` finds hands, the face and your outline. `motion/gestures.cpp` decides what is a gesture, and holds every
   hold time and distance. `motion/motion.cpp` draws the effects.
 - Hands are followed on a second thread, so a slow picture there never holds up the video.
 - The camera takes pictures only from the `MoleCam.exe` installed beside it, so another program cannot pose as the app.
-- `install.ps1` installs only the files that the build listed in it, and checks each one's SHA-256 inside Program Files first.
+- `installer/molecam.iss` is the setup program and the uninstaller, made with Inno Setup.
 - While you are black, the live picture is not used at all. If an effect fails, callers see a card, never the plain picture.
 - The models run on the processor with ONNX Runtime **1.26.0, on purpose**: later official builds can send usage figures to
   Microsoft, and Google's own MediaPipe library sends them to Google. `tests/no_network.py` fails the build if any shipped file
@@ -106,7 +112,8 @@ On Windows 11 on ARM with Visual Studio 2022 or later and its C++ ARM64 tools:
 `motion/` and its tests also build on Linux with the same commands, without `-A ARM64`.
 
 Every push does this on GitHub, on Windows 11 on ARM, then:
-- `tests/end_to_end.ps1` installs the package and looks at the camera through Windows and Microsoft Edge
+- `tests/end_to_end.ps1` runs the setup program, looks at the camera through Windows and Microsoft Edge, then uninstalls it and checks
+  that nothing is left
 - `tests/webcam.ps1` puts it through a rough day with fake webcams: unplugged, frozen, busy and refusing to start; pause, blur,
   black, freeze and a thumbs up; two apps at once; the camera service restarting; 40 quick openings; and a long watch for leaks
 

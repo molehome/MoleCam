@@ -290,7 +290,7 @@ int Main(HINSTANCE instance) {
     HRESULT hr = engine.Start(Has(L"--test-pattern"));
     if (FAILED(hr)) return Fail(L"MoleCam could not start.", hr, quiet);
     if (FAILED(hr = AddCamera()))
-        return Fail(L"Windows would not add the camera. Run install.ps1 as administrator, and check that camera access is on in "
+        return Fail(L"Windows would not add the camera. Install MoleCam again, and check that camera access is on in "
                     L"Settings > Privacy & security > Camera.", hr, quiet);
     Log(L"Started");
 

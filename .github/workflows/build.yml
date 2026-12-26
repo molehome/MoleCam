@@ -25,21 +25,26 @@ jobs:
           python tests/no_network.py dist/MoleCam-arm64
           if ($LASTEXITCODE) { exit 1 }
           Get-ChildItem dist/MoleCam-arm64 -Recurse -File | Format-Table Length, Name
-          $hash = (Get-FileHash dist/MoleCam-arm64/install.ps1).Hash
-          "SHA-256 of ``install.ps1``: ``$hash``" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+      - name: Make the installer
+        run: |
+          $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DPackage=$pwd\dist\MoleCam-arm64" "/DVersion=$version" "/O$pwd\dist" installer\molecam.iss
+          if ($LASTEXITCODE) { exit 1 }
+          $hash = (Get-FileHash dist/MoleCam-setup.exe).Hash
+          "SHA-256 of ``MoleCam-setup.exe`` ${version}: ``$hash``" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v6
         with:
-          name: MoleCam-arm64
-          path: dist/MoleCam-arm64
+          name: MoleCam-setup
+          path: dist/MoleCam-setup.exe
       - name: Install it and look at it through Windows
         shell: pwsh
         run: |
           npm install --prefix tests --no-save --no-package-lock puppeteer-core@24
-          ./tests/end_to_end.ps1 dist/MoleCam-arm64
+          ./tests/end_to_end.ps1 dist/MoleCam-setup.exe
       - name: Put it through a rough day with fake webcams
         if: ${{ !cancelled() }}
         shell: pwsh
-        run: ./tests/webcam.ps1 dist/MoleCam-arm64 build/Release
+        run: ./tests/webcam.ps1 dist/MoleCam-setup.exe build/Release
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:

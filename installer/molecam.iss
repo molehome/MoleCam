@@ -1,0 +1,119 @@
+; Makes MoleCam-setup.exe with Inno Setup 6.
+;   ISCC /DPackage=<full path of the packaged folder> /DVersion=0.2.0 /O<where to put it> installer\molecam.iss
+[Setup]
+AppId={{7C0E8B52-3B0E-4B0D-9C4B-5E0B7A1D6F24}
+AppName=MoleCam
+AppVersion={#Version}
+AppVerName=MoleCam {#Version}
+AppPublisher=molehome
+AppPublisherURL=https://github.com/molehome/MoleCam
+VersionInfoVersion={#Version}
+OutputBaseFilename=MoleCam-setup
+SetupIconFile=..\app\app.ico
+UninstallDisplayName=MoleCam
+UninstallDisplayIcon={app}\MoleCam.exe
+DefaultDirName={autopf}\MoleCam
+DisableDirPage=yes
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+; The camera runs inside a Windows service, so it must be built for the computer's own processor.
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+MinVersion=10.0.22000
+; Done below instead. Otherwise Setup would offer to close the call app.
+CloseApplications=no
+UsedUserAreasWarning=no
+WizardStyle=modern
+SolidCompression=yes
+
+[Messages]
+ReadyLabel2a=Close your calls first: this restarts Windows' camera services, so any camera in use will stop.
+ReadyLabel2b=Close your calls first: this restarts Windows' camera services, so any camera in use will stop.
+FinishedLabel=In your call, choose the camera called MoleCam.%n%nThe menu is under the ring with an orange centre, near the clock. Blur is on. Gestures are off until you turn them on there.%n%nTo remove MoleCam, use Settings > Apps > Installed apps.
+FinishedLabelNoIcons=In your call, choose the camera called MoleCam.
+ConfirmUninstall=Remove MoleCam, its camera, its settings and its log?%n%nClose your calls first: this restarts Windows' camera services.
+
+[InstallDelete]
+; From the zip that came before this installer, or an older version
+Type: files; Name: "{app}\uninstall.ps1"
+Type: filesandordirs; Name: "{app}\models"
+Type: filesandordirs; Name: "{app}\licences"
+
+[Files]
+Source: "{#Package}\*"; Excludes: "MoleCamSource.dll"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+Source: "{#Package}\MoleCamSource.dll"; DestDir: "{app}"; Flags: ignoreversion regserver restartreplace uninsrestartdelete
+
+[Icons]
+Name: "{autoprograms}\MoleCam"; Filename: "{app}\MoleCam.exe"
+
+[Run]
+; As you, not as administrator
+Filename: "{app}\MoleCam.exe"; Description: "Start MoleCam"; Flags: postinstall nowait skipifsilent runasoriginaluser
+
+[Code]
+const
+  Rule = 'MoleCam: no network';
+
+function RunQuietly(const Name, Parameters: String): Boolean;
+var
+  Code: Integer;
+begin
+  Result := Exec(Name, Parameters, '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+  Log(Format('%s %s: %d', [Name, Parameters, Code]));
+end;
+
+{ Windows keeps the camera DLL open. Its services start again by themselves when next needed. }
+procedure StopCameraServices;
+begin
+  RunQuietly(ExpandConstant('{sys}\net.exe'), 'stop FrameServerMonitor /y');
+  RunQuietly(ExpandConstant('{sys}\net.exe'), 'stop FrameServer /y');
+  Sleep(1000);
+end;
+
+procedure StopApp;
+begin
+  RunQuietly(ExpandConstant('{sys}\taskkill.exe'), '/f /im MoleCam.exe');
+end;
+
+procedure RemoveRule;
+begin
+  RunQuietly(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="' + Rule + '"');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  StopApp;
+  if FileExists(ExpandConstant('{app}\MoleCamSource.dll')) then StopCameraServices;
+  Result := '';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep <> ssPostInstall then exit;
+  { The app has no reason to use the network, so do not let it. }
+  RemoveRule;
+  if not RunQuietly(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall add rule name="' + Rule +
+      '" dir=out action=block program="' + ExpandConstant('{app}\MoleCam.exe') + '"') then
+    SuppressibleMsgBox('MoleCam is installed, but Windows would not add the firewall rule that keeps it off the network. ' +
+      'MoleCam has no network code, so this is only the second lock on the door.', mbInformation, MB_OK, IDOK);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  case CurUninstallStep of
+    usUninstall:
+      begin
+        StopApp;
+        { Off the camera list first, so that an open call cannot load the DLL again. }
+        RunQuietly(ExpandConstant('{app}\MoleCam.exe'), '--unregister --quiet');
+        StopCameraServices;
+        RemoveRule;
+      end;
+    usPostUninstall:
+      begin
+        RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'MoleCam');
+        RegDeleteKeyIncludingSubkeys(HKCU, 'Software\MoleCam');
+        DelTree(ExpandConstant('{localappdata}\MoleCam'), True, True, True);
+      end;
+  end;
+end;

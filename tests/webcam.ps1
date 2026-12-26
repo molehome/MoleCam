@@ -1,6 +1,8 @@
 # Puts MoleCam through a rough day with fake webcams. For throwaway machines only: it changes the computer.
-param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$Build, [int]$SoakMinutes = 3)
+param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Build, [int]$SoakMinutes = 3)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'setup.ps1')
+$Setup = (Resolve-Path $Setup).Path
 $to = Join-Path $env:ProgramFiles 'MoleCam'
 $log = Join-Path $env:LOCALAPPDATA 'MoleCam\log.txt'
 $lab = 'C:\MoleCamTest'
@@ -54,7 +56,7 @@ try {
     Copy-Item "$Build\FakeWebcam.dll", "$Build\fake_webcam.exe" $lab
     & "$Build\make_picture.exe" "$PSScriptRoot\pictures" thumb_up "$lab\person.nv12"
     $r = Start-Process regsvr32.exe '/s', "$lab\FakeWebcam.dll" -Wait -PassThru; if ($r.ExitCode) { throw 'The fake webcam would not register' }
-    & (Join-Path $Package 'install.ps1') -NoStart
+    Invoke-Setup $Setup
     New-Item 'HKCU:\Software\MoleCam' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\MoleCam' Blur 0 -Type DWord   # the colour bars must arrive untouched
     runas /trustlevel:0x20000 "cmd /c whoami /groups > $lab\who.txt" | Out-Null; Start-Sleep 1
     Check 'the app will run without administrator rights' ((Get-Content "$lab\who.txt" -Raw) -match 'Administrators\s.*deny only')
@@ -209,8 +211,10 @@ try {
     Step 'Uninstall while it is in use'
     Start-Watch; Expect 'pattern' 8
     Copy-Item $log "$lab\log.txt"
-    & "$to\uninstall.ps1"
-    Check 'nothing left behind' (-not (Test-Path $to) -and -not (App) -and -not (Test-Path 'HKCU:\Software\MoleCam') -and -not (Get-NetFirewallRule -DisplayName 'MoleCam: no network' -ErrorAction SilentlyContinue))
+    Menu 101; Start-Sleep 1   # start with Windows, which must go too
+    Uninstall-MoleCam
+    $left = @(Get-Leftovers); Check "nothing left behind $left" (-not $left)
+    & "$Build\molecam-probe.exe" pattern 8 'name=Test Webcam A' | Out-Host; Check 'the real webcam still works' ($LASTEXITCODE -eq 0)
 } catch {
     $failed.Add("stopped by an error: $_"); Write-Host $_ $_.ScriptStackTrace
 } finally {

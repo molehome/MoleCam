@@ -1,6 +1,8 @@
-# Installs the package, then checks the camera through Windows itself. For throwaway machines only: it changes the computer.
-param([Parameter(Mandatory)][string]$Package)
+# Installs MoleCam, then checks the camera through Windows itself. For throwaway machines only: it changes the computer.
+param([Parameter(Mandatory)][string]$Setup)
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'setup.ps1')
+$Setup = (Resolve-Path $Setup).Path
 $to = Join-Path $env:ProgramFiles 'MoleCam'
 $log = Join-Path $env:LOCALAPPDATA 'MoleCam\log.txt'
 
@@ -9,7 +11,7 @@ function Look($want) {
     if ($LASTEXITCODE) { throw "Expected the camera to show: $want" }
 }
 try {
-    & (Join-Path $Package 'install.ps1') -NoStart
+    Invoke-Setup $Setup
     New-Item 'HKCU:\Software\MoleCam' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\MoleCam' Blur 0 -Type DWord   # the colour bars must arrive untouched
     $app = Start-Process "$to\MoleCam.exe" '--test-pattern', '--quiet' -PassThru
     Start-Sleep 5
@@ -24,24 +26,26 @@ try {
     node (Join-Path $PSScriptRoot 'browser_test.mjs') $edge | Out-Host
     if ($LASTEXITCODE) { throw 'The browser did not show the camera properly' }
     Write-Host '--- installing over the top'
-    & (Join-Path $Package 'install.ps1') -NoStart; Look card
-    Write-Host '--- a download with an extra file in it: the file is left out'
-    $odd = Join-Path $env:TEMP 'MoleCam-odd'
-    Copy-Item $Package $odd -Recurse
-    Set-Content "$odd\winmm.dll" 'planted'
-    & "$odd\install.ps1" -NoStart
-    if (Test-Path "$to\winmm.dll") { throw 'A file that is not part of the app was installed' }
-    Write-Host '--- a download with a changed DLL: refused, and what was installed still works'
-    $before = (Get-FileHash "$to\MoleCamSource.dll").Hash
-    Add-Content "$odd\MoleCamSource.dll" 'changed'
+    Invoke-Setup $Setup; Look card
+    Write-Host '--- a damaged download: refused, and a good one puts it right'
+    $bad = Join-Path $env:TEMP 'MoleCam-damaged.exe'
+    $bytes = [IO.File]::ReadAllBytes($Setup)
+    for ($i = [int]($bytes.Length / 2); $i -lt $bytes.Length / 2 + 4096; $i++) { $bytes[$i] = $bytes[$i] -bxor 255 }
+    [IO.File]::WriteAllBytes($bad, $bytes)
     $refused = $false
-    try { & "$odd\install.ps1" -NoStart } catch { $refused = "$_" -match 'not the file that was built'; Write-Host "  $_" }
-    if (-not $refused) { throw 'A changed DLL was installed' }
-    if ((Get-FileHash "$to\MoleCamSource.dll").Hash -ne $before -or (Test-Path "$to (new)")) { throw 'The refused install left a mark' }
-    Look card
+    try { Invoke-Setup $bad } catch { $refused = $true; Write-Host "  $_" }
+    if (-not $refused) { throw 'A damaged download was installed' }
+    Invoke-Setup $Setup; Look card
+    Write-Host '--- removing it'
+    $there = @(Get-Leftovers); Write-Host "  there before: $($there -join ', ')"
+    foreach ($thing in 'the program', 'the log', 'the settings', 'the camera registration', 'the entry in Settings', 'the Start menu entry', 'the firewall rule', "the camera in Windows' list") {
+        if ($there -notcontains $thing) { throw "The check for leftovers cannot see $thing" }
+    }
 } finally {
     if (Test-Path $log) { Get-Content $log | Out-Host }
 }
-& "$to\uninstall.ps1"
-if (Test-Path $to) { throw 'Files were left behind' }
+Uninstall-MoleCam
+$left = @(Get-Leftovers)
+if ($left) { throw "Left behind: $($left -join ', ')" }
+Write-Host '--- nothing left behind'
 Write-Host 'End to end: passed'
