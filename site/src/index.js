@@ -1,21 +1,21 @@
-// molecam.fyi: serves public/, and puts the newest release's version, size and SHA-256 on the page.
+// molecam.fyi: serves public/, and puts the newest release's version and SHA-256 on the page.
 const RELEASES = 'https://github.com/molehome/MoleCam/releases';
 const FRESH = 5 * 60, KEEP = 7 * 24 * 3600;  // seconds: when to look again, and how long to rely on an old answer
 
-// update.txt is the small file, made with every release, that MoleCam's own updater reads.
-export function parse(text) {
-  const all = Object.fromEntries(text.split(/\r?\n/).map(l => l.trim().split(' ')).filter(l => l.length === 2));
-  if (!/^\d+\.\d+\.\d+$/.test(all.version) || all.file !== 'MoleCam-setup.exe' || !/^\d{6,10}$/.test(all.size) || !/^[0-9a-f]{64}$/i.test(all.sha256)) return null;
-  return { version: all.version, size: Number(all.size), sha256: all.sha256.toUpperCase() };
+// Reads GitHub's page for the newest release (never a pre-release): the version is in its address, the SHA-256 in its notes.
+// Not update.txt: GitHub counts each fetch of that, and stats.ruxleyhq.com takes the count for copies of MoleCam in use.
+export function parse(address, page) {
+  const version = address.match(/\/releases\/tag\/v(\d+\.\d+\.\d+)$/)?.[1], sha256 = page.match(/SHA-256:\s*<code[^>]*>([0-9A-Fa-f]{64})<\/code>/)?.[1];
+  return version && sha256 ? { version, sha256: sha256.toUpperCase() } : null;
 }
 
 async function release(ctx) {
-  const cache = caches.default, key = new Request('https://molecam.fyi/_release');
+  const cache = caches.default, key = new Request('https://molecam.fyi/_release2');
   const kept = await cache.match(key).then(r => r?.json()).catch(() => null);
   const look = async () => {
     try {
-      const r = await fetch(`${RELEASES}/latest/download/update.txt`, { headers: { 'User-Agent': 'molecam.fyi' }, signal: AbortSignal.timeout(4000) });
-      const found = r.ok ? parse((await r.text()).slice(0, 2000)) : null;
+      const r = await fetch(`${RELEASES}/latest`, { headers: { 'User-Agent': 'molecam.fyi' }, signal: AbortSignal.timeout(6000) });
+      const found = r.ok ? parse(r.url, await r.text()) : null;
       if (found) await cache.put(key, Response.json({ ...found, at: Date.now() }, { headers: { 'Cache-Control': `max-age=${KEEP}` } }));
       return found;
     } catch { return null; }
@@ -32,7 +32,7 @@ function fill(page, r) {
   return new HTMLRewriter()
     .on('[data-download]', { element: e => { e.setAttribute('href', file); } })
     .on('[data-version]', text(`Version ${r.version}, for`))
-    .on('[data-file]', text(`Version ${r.version}, ${Math.round(r.size / 1e6)} MB, from GitHub.`))
+    .on('[data-file]', text(`Version ${r.version}, about 60 MB, from GitHub.`))
     .on('[data-expect]', text('It must answer True.'))
     .on('[data-command]', text(`(Get-FileHash .\\MoleCam-setup.exe).Hash -eq '${r.sha256}'`))
     .transform(page);
@@ -41,7 +41,7 @@ function fill(page, r) {
 function secure(from, nonce) {
   const r = new Response(from.body, from), h = r.headers;
   // The nonce is for the script that Cloudflare's bot check adds to the page.
-  h.set('Content-Security-Policy', `default-src 'none'; script-src 'self'${nonce ? ` 'nonce-${nonce}'` : ''}; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
+  h.set('Content-Security-Policy', `default-src 'none'; script-src 'self' https://static.cloudflareinsights.com${nonce ? ` 'nonce-${nonce}'` : ''}; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
   h.set('X-Content-Type-Options', 'nosniff');
   h.set('X-Frame-Options', 'DENY');
   h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
