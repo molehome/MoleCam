@@ -5,8 +5,7 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 ## Where things are
 | | |
 |---|---|
-| Public release | **0.5.1** (26 December), the first one. Signed for updates with molehome's key, but not signed for Windows |
-| On `main` | **0.5.2**, built and tested, **not released** |
+| Public release | **0.5.2** (26 December). Its files, signature and molecam.fyi's offer of it were checked. Signed for updates with molehome's key, but not signed for Windows |
 | Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. It checks a release's signature before offering it |
 | Tried on a real laptop | 0.5.0 or earlier, in Teams: vanishing (black, mole, empty room) and zoom work well, thumbs up less so before 0.4.1 |
 | Not tried on a real laptop yet | Updating itself, the black start-up picture and the settings window in 0.5.2 |
@@ -48,19 +47,12 @@ SignPath signs open-source Windows programs for free. The form is at [signpath.o
 **If it is accepted:** the release job has to sign our `.exe` and `.dll` files *before* Setup is made, then Setup itself, and only then run
 `sign.ps1`, because signing changes the file that `update.txt` describes. Then update `CODE_SIGNING.md`, the README and the website.
 
-### 2. Release 0.5.2
-What it changes for people: the tray menu is now just Settings and Close MoleCam, with everything else in a settings window that can be
-moved and left open. Calls open in black instead of the STARTING picture, each file says what it is in its Properties, and Setup
-mentions the daily look for updates. It is also **the first real test of MoleCam updating itself.**
+### 2. Try 0.5.2 on the laptop
+It is **the first real test of MoleCam updating itself.**
 
-- [ ] The owner installs 0.5.1 first, if he has not. Anything older cannot update itself.
-- [ ] Check that the newest **Build** run on `main` is green.
-- [ ] The owner opens
-      [this link](https://github.com/molehome/MoleCam/releases/new?tag=v0.5.2&target=main&title=MoleCam%200.5.2&prerelease=1), checks that
-      **Set as a pre-release** is ticked, publishes, and approves the run about 15 minutes later. [RELEASING.md](RELEASING.md) has the rest.
-- [ ] Check what was published: five files, a good signature, and molecam.fyi offering 0.5.2 with no warning. `site.txt` and `site.sig`
-      are made for the first time in this release, so look closely.
-- [ ] The owner chooses **Look now** (in 0.5.1, under **Updates** in the menu) and installs it that way. Then a real call, to see the black start.
+- [ ] The owner updates from 0.5.1 with **Updates > Look now** in its tray menu.
+- [ ] A real call: it should open in black.
+- [ ] The settings window on a second screen, best of all one with another scale.
 
 ### 3. Security review
 Claude reviewed the code, the release steps and the website on 26 December. What it found on the website is fixed. The rest is **in the
