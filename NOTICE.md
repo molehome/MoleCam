@@ -11,6 +11,7 @@ project. No code was taken from the projects below.
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.26.0 by Microsoft | MIT | Runs the models. Shipped as `onnxruntime.dll` |
 | Visual C++ runtime by Microsoft | Visual Studio redistributable terms | Shipped as `msvcp140*.dll`, `vcruntime140*.dll` and `concrt140.dll` |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) by Jordan Russell and Martijn Laan | Inno Setup License | Makes the setup program, and is part of it |
+| [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft | MIT, in `site/art/LICENSE-fluent-emoji.txt` | The hands on the website, two of them altered. Not part of the app |
 | [Windows-Camera samples](https://github.com/microsoft/Windows-Camera) by Microsoft, [VCamSample](https://github.com/smourier/VCamSample) by Simon Mourier | MIT | Showed how Windows 11 expects a virtual camera to behave |
 | [Slipring](https://github.com/AhsanAyaz/slipring) by Ahsan Ayaz | GPL 3.0 or later | The idea of vanishing from a call with a gesture. None of its code is here |
 
