@@ -14,6 +14,7 @@ The website: one page that shows what MoleCam does, and where to download it. It
   size and SHA-256 on the page. If GitHub does not answer, it uses the last it saw, or sends people to the release's page.
 - **Keep it true.** When a gesture, a requirement or anything about privacy or signing changes in the main README, change it here too.
 - **Deploying:** push to `main`. Cloudflare Workers Builds deploys when anything in `site/` changes. A change only here does not build the app.
+  This needs the Cloudflare app on GitHub to have access to this repository (GitHub: Settings > Applications).
 - **Trying it:** `npx wrangler dev` in this folder.
 - **No analytics.** The footer says so. Change it if that changes. Cloudflare's Bot Fight Mode adds a script of its own, which is what the
   nonce in the page's security policy is for.
