@@ -1,39 +1,38 @@
-// molecam.fyi: serves public/, and puts the newest release's version and SHA-256 on the page.
+// molecam.fyi: serves public/, and puts the newest release's version and SHA-256 on the page once its signature has been checked.
+import { newest } from './release.mjs';
+
 const RELEASES = 'https://github.com/molehome/MoleCam/releases';
 const FRESH = 5 * 60, KEEP = 7 * 24 * 3600;  // seconds: when to look again, and how long to rely on an old answer
 
-// Reads GitHub's page for the newest release (never a pre-release): the version is in its address, the SHA-256 in its notes.
-// Not update.txt: GitHub counts each fetch of that, and stats.ruxleyhq.com takes the count for copies of MoleCam in use.
-export function parse(address, page) {
-  const version = address.match(/\/releases\/tag\/v(\d+\.\d+\.\d+)$/)?.[1], sha256 = page.match(/SHA-256:\s*<code[^>]*>([0-9A-Fa-f]{64})<\/code>/)?.[1];
-  return version && sha256 ? { version, sha256: sha256.toUpperCase() } : null;
-}
-
 async function release(ctx) {
-  const cache = caches.default, key = new Request('https://molecam.fyi/_release2');
+  const cache = caches.default, key = new Request('https://molecam.fyi/_release3');
   const kept = await cache.match(key).then(r => r?.json()).catch(() => null);
   const look = async () => {
-    try {
-      const r = await fetch(`${RELEASES}/latest`, { headers: { 'User-Agent': 'molecam.fyi' }, signal: AbortSignal.timeout(6000) });
-      const found = r.ok ? parse(r.url, await r.text()) : null;
-      if (found) await cache.put(key, Response.json({ ...found, at: Date.now() }, { headers: { 'Cache-Control': `max-age=${KEEP}` } }));
-      return found;
-    } catch { return null; }
+    const found = await newest();
+    if (found?.state === 'bad') console.error(`Release ${found.version} is not signed as it should be`);
+    if (found) await cache.put(key, Response.json({ ...found, at: Date.now() }, { headers: { 'Cache-Control': `max-age=${KEEP}` } }));
+    return found;
   };
+  // An old good answer can wait: its SHA-256 was signed, so at worst it is a version behind. A bad one is looked at again first.
   if (!kept) return look();
-  if (Date.now() - kept.at > FRESH * 1000) ctx.waitUntil(look());
+  if (Date.now() - kept.at < FRESH * 1000) return kept;
+  if (kept.state === 'bad') return await look() ?? kept;
+  ctx.waitUntil(look());
   return kept;
 }
 
 const text = value => ({ element: e => { e.setInnerContent(value); } });
+const show = { element: e => { e.removeAttribute('hidden'); } }, remove = { element: e => { e.remove(); } };
 function fill(page, r) {
-  if (!r) return page;  // the page then sends people to GitHub's newest release instead
+  if (!r) return page;  // the page then sends people to GitHub, and tells them to wait for the check
+  if (r.state !== 'good') return new HTMLRewriter().on('[data-warning]', show).on('[data-get]', remove).on('[data-check]', remove).transform(page);
   const file = `${RELEASES}/download/v${r.version}/MoleCam-setup.exe`;
   return new HTMLRewriter()
     .on('[data-download]', { element: e => { e.setAttribute('href', file); } })
     .on('[data-version]', text(`Version ${r.version}, for`))
-    .on('[data-file]', text(`Version ${r.version}, about 60 MB, from GitHub.`))
-    .on('[data-expect]', text('It must answer True.'))
+    .on('[data-file]', text(`Version ${r.version}, about ${Math.round(r.size / 1e6)} MB, from GitHub.`))
+    .on('[data-wait]', remove)
+    .on('[data-ready]', show)
     .on('[data-command]', text(`(Get-FileHash .\\MoleCam-setup.exe).Hash -eq '${r.sha256}'`))
     .transform(page);
 }

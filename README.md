@@ -32,7 +32,8 @@ You need Windows 11 on ARM and administrator rights.
 
        (Get-FileHash .\MoleCam-setup.exe).Hash
 
-   It must match the SHA-256 on the release's page.
+   It must match the SHA-256 on [molecam.fyi](https://molecam.fyi/#install), which checks molehome's signature on it first. Do not rely on the
+   one on the release's page alone: whoever could swap the file could change that too.
 3. Close your calls, then double-click **MoleCam-setup.exe**. Because it is not signed, Windows may say it protected your PC. If the
    SHA-256 matched, choose **More info > Run anyway**. On a work computer that will not allow it, ask your IT team.
 4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.

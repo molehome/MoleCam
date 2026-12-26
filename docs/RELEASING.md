@@ -25,9 +25,10 @@ same way, release, and tell people to install that version by hand.
 ## Each release
 1. Set the version in `CMakeLists.txt`, and wait for the build of `main` to pass.
 2. Tag that commit. On GitHub: **Releases > Draft a new release**, make the tag, for example `v1.2.3`, on `main`, tick **Set as a
-   pre-release** and publish. It is empty, and nobody is offered it yet. Or push the tag with git. GitHub builds and tests it all again.
+   pre-release** and publish. It is empty, and nobody is offered it yet. Without that tick, molecam.fyi warns people
+   off it until the files arrive. Or push the tag with git. GitHub builds and tests it all again.
 3. GitHub then asks for approval. Look at the run, and choose **Review deployments > Approve**. No AI or automation may do this.
-4. The setup program, `update.txt` and `update.sig` are added, and it becomes the newest release. Each copy of MoleCam notices within a day,
+4. The setup program, `update.txt`, `update.sig`, and the website's copies of those two, `site.txt` and `site.sig`, are added, and it becomes the newest release. Each copy of MoleCam notices within a day,
    and [molecam.fyi](https://molecam.fyi) within minutes of its next visitor.
 
 To stop a bad release, delete it, or publish a newer one. MoleCam never goes back to an older version.
@@ -35,3 +36,7 @@ To stop a bad release, delete it, or publish a newer one. MoleCam never goes bac
 ## What the files say
 `update.txt` holds the version, and the size and SHA-256 of the setup program. `update.sig` signs those exact bytes: ECDSA on the curve
 P-256 with SHA-256, 64 bytes, r then s. `tools/release/sign.ps1` writes both.
+
+`site.txt` and `site.sig` are the same two files under other names. molecam.fyi checks them against its own copy of the public key, in
+`site/src/release.mjs`, and warns people off a release that lacks them or fails. If you ever change the key, change it there as well: a
+test fails if the two differ.
