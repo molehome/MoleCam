@@ -11,7 +11,7 @@ function Ask { $p = Start-Process "$to\MoleCamUpdate.exe" $args -PassThru -Wait;
 function Installed { (Get-ItemProperty $entry).DisplayVersion }
 function NewKey {
     $how = New-Object Security.Cryptography.CngKeyCreationParameters; $how.ExportPolicy = 'AllowPlaintextExport'
-    $k = [Security.Cryptography.CngKey]::Create([Security.Cryptography.CngAlgorithm]::ECDsaP256, $null, $how)
+    $k = [Security.Cryptography.CngKey]::Create([Security.Cryptography.CngAlgorithm]::ECDsaP256, [NullString]::Value, $how); if (-not $k.IsEphemeral) { throw "Windows kept the key" }
     $b = $k.Export([Security.Cryptography.CngKeyBlobFormat]::EccPrivateBlob)
     @{ Private = [Convert]::ToBase64String($b); Public = -join ($b[8..71] | ForEach-Object { $_.ToString('x2') }) }
 }

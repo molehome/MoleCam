@@ -14,7 +14,8 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 - **Gestures are off until you turn them on** in the tray menu. Each can be turned off by itself.
 - **Background blur is on from the start.** Turn off the blur in Teams, or it will blur the effects too.
 - **Your microphone is never touched.** When you cut to black, people can still hear you.
-- **Everything stays on your computer.** Nothing is recorded or sent. The app has no network code, and a firewall rule makes sure.
+- **Your pictures stay on your computer.** Nothing is recorded or sent. The app has no network code, and a firewall rule makes sure.
+  A separate program looks for [updates](#updates) once a day, which you can turn off.
 - Your webcam is only on while an app is watching.
 
 ## Where the idea came from
