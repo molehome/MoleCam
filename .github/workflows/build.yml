@@ -90,5 +90,14 @@ jobs:
           $env:UPDATE_KEY = $null
           $hash = (Get-FileHash release/MoleCam-setup.exe).Hash
           "Download **MoleCam-setup.exe** and run it. If you have MoleCam already, it offers this update itself.`n`nSHA-256: ``$hash``" | Set-Content notes.md
-          gh release create "v$version" release/MoleCam-setup.exe release/update.txt release/update.sig --verify-tag --title "MoleCam $version" --notes-file notes.md --generate-notes
+          $files = 'release/MoleCam-setup.exe', 'release/update.txt', 'release/update.sig'
+          # Making the tag on GitHub's website makes an empty pre-release with it, which this fills in and then makes public as the newest.
+          gh release view "v$version" --json tagName 2>$null | Out-Null
+          if ($LASTEXITCODE) {
+              gh release create "v$version" $files --verify-tag --latest --title "MoleCam $version" --notes-file notes.md
+          } else {
+              gh release upload "v$version" $files --clobber
+              if ($LASTEXITCODE) { exit 1 }
+              gh release edit "v$version" --draft=false --prerelease=false --latest --title "MoleCam $version" --notes-file notes.md
+          }
           if ($LASTEXITCODE) { exit 1 }
