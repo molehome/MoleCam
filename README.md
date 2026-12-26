@@ -169,7 +169,7 @@ Every push that changes more than `site/` does this on GitHub for both kinds of 
 - `tests/webcam.ps1` puts it through a rough day with fake webcams: unplugged, frozen, busy and refusing to start; pause, blur,
   black, freeze and a thumbs up; two apps at once; the camera service restarting; 40 quick openings; and a long watch for leaks
 
-**Not covered by tests:** a real webcam, the Teams and Zoom apps, and how each gesture feels with a real person.
+**Not covered by tests:** a real webcam, an ordinary Intel or AMD laptop (those tests run on Windows Server 2025), the Teams and Zoom apps, and how each gesture feels with a real person.
 
 ## Reporting a problem
 Open an issue, with the log if you can. For anything to do with security or privacy, see [SECURITY.md](SECURITY.md) instead.
