@@ -84,7 +84,9 @@ int main() {
     { Actor a; a.For(2, {Salute(temple)}, std::nullopt); CHECK(a.All() == 0); }                            // nobody there
     { Actor a; a.For(2, {Salute({640, 360})}); CHECK(a.All() == 0); }                                      // fingers on the lips
     { Actor a; a.For(2, {Salute({950, 300})}); CHECK(a.All() == 0); }                                      // away from the head
-    { Actor a; Hand v = Make(kVictory, 800, 400); Shift(v, temple - (v.at[IndexTip] + v.at[MiddleTip]) * 0.5f); a.For(2, {v}); CHECK(a.All() == 0); }  // a V-sign by the eye
+    // Fingers a little apart count too: that is how people really do it. So a V-sign counts at the temple, but not beside the head.
+    { Actor a; Hand v = Make(kVictory, 800, 400); Shift(v, temple - (v.at[IndexTip] + v.at[MiddleTip]) * 0.5f); a.For(2, {v}); CHECK(a.count[1] == 1 && a.All() == 1); }
+    { Actor a; Hand v = Make(kVictory, 800, 400); Shift(v, Point{850, 235} - (v.at[IndexTip] + v.at[MiddleTip]) * 0.5f); a.For(2, {v}); CHECK(a.All() == 0); }
 
     { Actor a; a.For(3, {Make(kOpen, 900, 400)}); CHECK(a.count[int(Gesture::Freeze)] == 1 && a.All() == 1); }
     { Actor a; a.For(1.0, {Make(kOpen, 900, 400)}); a.For(1, {}); CHECK(a.All() == 0); }

@@ -55,8 +55,8 @@ Gesture Pose(const std::vector<Hand>& hands, const std::optional<Face>& face, Po
         const Shape s = Describe(h);
         const float size = h.Size();
         const auto& p = h.at;
-        // Two fingers, held together, touching the temple.
-        if (face && s.index && s.middle && s.ring_in && s.little_in && Distance(p[IndexTip], p[MiddleTip]) < 0.42f * size) {
+        // Two fingers touching the temple or forehead. Many people spread them a little.
+        if (face && s.index && s.middle && s.ring_in && s.little_in && Distance(p[IndexTip], p[MiddleTip]) < 0.7f * size) {
             const Point tip = (p[IndexTip] + p[MiddleTip]) * 0.5f;
             const int side = Distance(tip, face->eye[1]) < Distance(tip, face->eye[0]);
             const Point off = (tip - (face->eye[side] + face->ear[side]) * 0.5f) * (1 / face->box.w);

@@ -5,7 +5,7 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 
 | Do this | And this happens |
 |---|---|
-| **Two fingers to your temple**, held 0.5 s | Cut to black. Do it again to come back |
+| **Two fingers to your temple or forehead**, other fingers folded, held 0.5 s | Cut to black. Do it again to come back |
 | **Open palm**, raised and held still 1.2 s | Freeze, using a moment from before your hand came up. Again to carry on |
 | **Pinch with both hands and stretch** | Zoom in, up to 3×. Push together to zoom out |
 | **Thumbs up**, held 0.7 s | Confetti |
