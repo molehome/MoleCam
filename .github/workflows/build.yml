@@ -35,7 +35,8 @@ jobs:
           Get-ChildItem $package -Recurse -File | Format-Table Length, Name
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
           $machine = @{ arm64 = 0xAA64; x64 = 0x8664 }['${{ matrix.cpu }}']
-          foreach ($f in Get-ChildItem $package -Recurse -File -Include *.exe, *.dll) {
+          # Microsoft's vcruntime140_1.dll for ARM really is for Intel: only programs being emulated load it.
+          foreach ($f in Get-ChildItem $package -Recurse -File -Include *.exe, *.dll -Exclude vcruntime140_1.dll) {
               $b = [IO.File]::ReadAllBytes($f.FullName); $is = [BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 60) + 4)
               if ($is -ne $machine) { throw "$($f.Name) is for another processor" }
           }
