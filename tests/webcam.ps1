@@ -16,6 +16,7 @@ Add-Type -Namespace T -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr w);
 [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr w, int id);
 [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
+[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr w, IntPtr dc, uint flags);
 [StructLayout(LayoutKind.Sequential)] public struct Rect { public int L, T, R, B; }
 [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, out Rect r);
 '@
@@ -43,12 +44,13 @@ function Dialog { [T.Win]::FindWindowW('#32770', 'MoleCam settings') }
 function Click($id, $what = 0) { [void][T.Win]::PostMessageW((Dialog), 0x111, ($what -shl 16) -bor $id, 0) }   # what a control there sends
 function Pick-Webcam($n) { [void][T.Win]::PostMessageW([T.Win]::GetDlgItem((Dialog), 1000), 0x14E, $n, 0); Click 1000 1 }
 function Setting($name) { (Get-ItemProperty 'HKCU:\Software\MoleCam').$name }
-function Picture($name) {
+function Picture($window, $file) {   # of the window itself, whatever is in front of it
     try {
-        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-        $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $shot = [Drawing.Bitmap]::new($b.Width, $b.Height)
-        [Drawing.Graphics]::FromImage($shot).CopyFromScreen(0, 0, 0, 0, $shot.Size); $shot.Save("$PWD\$name.png")
-    } catch { Write-Host "  (no screenshot: $_)" }
+        Add-Type -AssemblyName System.Drawing
+        $r = [T.Win+Rect]::new(); [void][T.Win]::GetWindowRect($window, [ref]$r)
+        $shot = [Drawing.Bitmap]::new($r.R - $r.L, $r.B - $r.T); $g = [Drawing.Graphics]::FromImage($shot); $dc = $g.GetHdc()
+        [void][T.Win]::PrintWindow($window, $dc, 2); $g.ReleaseHdc($dc); $shot.Save($file)
+    } catch { Write-Host "  (no picture: $_)" }
 }
 function Look($want, $seconds = 4) {
     $out = & "$to\molecam-probe.exe" $want $seconds; $ok = $LASTEXITCODE -eq 0
@@ -119,9 +121,9 @@ try {
 
     Step 'Choosing another webcam, mid-call'
     Plug 'Test Webcam B'
-    Open-Menu; Picture 'menu'; Close-Menu
+    Open-Menu; Picture ([T.Win]::FindWindowW('#32768', [NullString]::Value)) "$PWD\menu.png"; Close-Menu
     Menu 123; Check 'the settings window opens' (Until 3 { $d = Dialog; $d -ne 0 -and [T.Win]::IsWindowVisible($d) })
-    Start-Sleep 1; Picture 'settings'
+    Start-Sleep 1; Picture (Dialog) "$PWD\settings.png"
     $before = (Get-Content $log).Count
     Pick-Webcam 2              # the second webcam in the list
     Check 'the app switches' (Until 6 { (Get-Content $log | Select-Object -Skip $before) -match 'Using "Test Webcam [AB]' })
