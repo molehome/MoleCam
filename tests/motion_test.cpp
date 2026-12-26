@@ -1,5 +1,7 @@
 // Runs the real models on known photographs, then the whole chain of effects.
+#include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <functional>
 #include <thread>
@@ -177,6 +179,87 @@ int main(int argc, char** argv) {
         CHECK(motion.Now().frozen);
         motion.ToggleVanish(); run(dark, 1);
         CHECK(motion.Now().vanished);                                               // a frozen picture never comes alive on its way out
+    }
+    std::printf("Leaving an empty room\n");
+    {
+        const Frame empty = InRoom({}, 1280, 720), other = InRoom(thumb, 1280, 720);
+        const auto change = [](Frame f, int by) { for (size_t i = 0; i < size_t{f.width} * f.height; ++i) f.nv12[i] = uint8_t(std::clamp(f.nv12[i] + by, 16, 235)); return f; };
+        const auto slide = [](const Frame& f, uint32_t by) { Frame g = f; for (uint32_t y = 0; y < f.height * 3 / 2; ++y) for (uint32_t x = 0; x + by < f.width; ++x) g.nv12[size_t{y} * f.width + x] = f.nv12[size_t{y} * f.width + x + by]; return g; };
+        const auto lean = [&](uint32_t by) {  // the person moves across, and the room does not
+            Frame f = empty;
+            const uint32_t x0 = (f.width - portrait.width) / 2 & ~1u;
+            for (uint32_t y = 0; y < f.height * 3 / 2; ++y)
+                if (y >= f.height - portrait.height && (y < f.height || y >= f.height + (f.height - portrait.height) / 2))
+                    std::copy_n(&someone.nv12[size_t{y} * f.width + x0], portrait.width, &f.nv12[size_t{y} * f.width + x0 + by]);
+            return f;
+        };
+        PersonFinder people(models);
+        const auto person = [&](const Frame& f) { Pyramid p; Mask m; p.Build(f); people.Find(p, m); return m.Share(); };
+        const auto mean = [](const Frame& f, uint32_t x0, uint32_t y0, uint32_t n) { double s = 0; for (uint32_t y = y0; y < y0 + n; ++y) for (uint32_t x = x0; x < x0 + n; ++x) s += f.nv12[size_t{y} * f.width + x]; return s / n / n; };
+        CHECK(person(someone) > 0.05f);
+        for (bool blur : {false, true}) {
+            Motion motion(models, 1, true);
+            Settings s;
+            s.blur = blur; s.room = true; motion.Use(s);
+            const auto run = [&](const Frame& in, int n) { Frame f; for (int i = 0; i < n; ++i, t += 1 / 30.0) { f = in; motion.Process(f, t); } return f; };
+            run(someone, 10);
+            motion.ToggleVanish(); run(someone, 40);
+            CHECK(motion.Now().vanished && !motion.Now().empty && Black(run(someone, 1)));   // too soon: nothing learned, so black
+            motion.ToggleVanish(); run(someone, 40);
+            run(someone, 90);
+            CHECK(motion.Now().note.starts_with("Room learned"));
+            motion.ToggleVanish();
+            const Frame half = run(someone, 15);
+            CHECK(!motion.Now().vanished && person(half) > 0.05f);
+            const Frame gone = run(someone, 30);
+            CHECK(motion.Now().vanished && motion.Now().empty && !Black(gone) && person(gone) < 0.01f);
+            if (!blur) CHECK(std::abs(Rough(gone, 40, 100, 100) - Rough(empty, 40, 100, 100)) < 1);  // the rest of the room is live
+            else CHECK(Rough(gone, 40, 100, 100) < 3);
+            for (int i = 0; i < 24; ++i) { const Frame f = run(lean(8 * std::min(i, 24 - i)), 1); CHECK(motion.Now().empty && person(f) < 0.01f); }
+            const Frame dim = run(change(someone, -35), 12);                                  // somebody turns a lamp off
+            CHECK(motion.Now().empty && person(dim) < 0.01f);
+            CHECK(std::abs((mean(dim, 600, 500, 80) - mean(gone, 600, 500, 80)) + 35) < 12);  // and it does so behind them too
+            run(someone, 12);
+            CHECK(motion.Now().empty);
+            motion.ToggleVanish();
+            run(someone, 40);
+            CHECK(!motion.Now().vanished && !motion.Now().empty && person(run(someone, 1)) > 0.05f);
+            motion.ToggleVanish(true); run(someone, 1);
+            CHECK(motion.Now().vanished && !motion.Now().empty && Black(run(someone, 1)));   // the shortcut is always black
+            motion.ToggleVanish(true); run(someone, 30);
+            motion.ToggleVanish(); run(someone, 40);
+            CHECK(motion.Now().empty);
+            motion.ToggleVanish(true);
+            CHECK(Black(run(someone, 1)) && motion.Now().vanished);                          // from an empty room too
+            motion.ToggleVanish(true); run(someone, 30);
+            motion.ToggleVanish(); run(someone, 40);
+            CHECK(motion.Now().empty);
+            CHECK(Black(run(slide(someone, 100), 2)) && motion.Now().vanished);              // the laptop is moved: black, not a glimpse
+            motion.ToggleVanish(); run(someone, 90);
+            motion.ToggleVanish(); run(someone, 40);
+            CHECK(motion.Now().empty);
+            motion.Leave();
+            CHECK(motion.Now().vanished && Black(run(someone, 1)));                          // the next call opens in black
+            motion.ToggleVanish(); run(someone, 35);
+            motion.ToggleVanish(); run(someone, 40);
+            CHECK(Black(run(someone, 1)));                                                   // and the room was forgotten
+            motion.Reset(); run(someone, 90);
+            motion.ToggleVanish(); run(someone, 40);
+            CHECK(motion.Now().empty && Black(run(InRoom({}, 640, 480), 1)));                // another webcam
+        }
+        for (const Frame* f : {&other, &hands}) {  // other people, and an odd size of picture
+            Motion motion(models, 1, true);
+            Settings s;
+            s.blur = false; s.room = true; motion.Use(s);
+            for (int i = 0; i < 130; ++i, t += 1 / 30.0) { Frame g = *f; if (i == 80) motion.ToggleVanish(); motion.Process(g, t); }
+            CHECK(motion.Now().vanished);
+        }
+        {   // the painting is left unfinished when the app closes, and does not hold it up
+            Motion motion(models, 1);
+            Settings s;
+            s.room = true; motion.Use(s);
+            for (int i = 0; i < 60; ++i, t += 1 / 30.0) { Frame g = someone; motion.Process(g, t); }
+        }
     }
     std::printf("Freeze never shows an earlier call, and never lets go by itself\n");
     for (bool blur : {false, true}) for (bool gestures : {false, true}) {

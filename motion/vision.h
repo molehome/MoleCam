@@ -90,4 +90,20 @@ private:
     Model person_;
 };
 
+// Makes up what is in a hole in a picture, from what is around it. The model is LaMa (Apache 2.0). It is large, so it is loaded for
+// each painting and let go again.
+class RoomPainter {
+public:
+    static constexpr uint32_t kWidth = 512, kHeight = 288;
+    explicit RoomPainter(const std::wstring& models);  // throws if the model is not there
+    ~RoomPainter();
+    // The picture is red, then green, then blue, 0 to 1. The hole is 1 where there is something to make up.
+    bool Paint(std::vector<float>& picture, std::vector<float>& hole, std::vector<float>& filled);
+    void Stop();  // from any thread: gives up as soon as it can
+
+private:
+    struct Inside;
+    std::unique_ptr<Inside> inside_;
+};
+
 }  // namespace molecam

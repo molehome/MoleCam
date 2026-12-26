@@ -4,10 +4,18 @@
 #define ORT_API_MANUAL_INIT
 #include <onnxruntime_cxx_api.h>
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#endif
+
+#include <atomic>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <numbers>
+#include <stdexcept>
 
 namespace molecam {
 namespace {
@@ -327,6 +335,52 @@ void PersonFinder::Find(const Pyramid& picture, Mask& mask) {
     mask.h = person_.Height();
     mask.at.resize(size_t{mask.w} * mask.h);
     for (size_t i = 0; i < mask.at.size(); ++i) mask.at[i] = uint8_t(std::clamp(out[i], 0.0f, 1.0f) * 255 + 0.5f);
+}
+
+// ---------------------------------------------------------------- Room
+
+struct RoomPainter::Inside {
+    std::filesystem::path file;
+    Ort::RunOptions run{nullptr};
+    std::atomic<bool> stop{false};
+};
+
+RoomPainter::RoomPainter(const std::wstring& models) : inside_(std::make_unique<Inside>()) {
+    Environment();  // starts the runtime
+    inside_->file = std::filesystem::path(models) / "room.onnx";
+    if (!std::filesystem::exists(inside_->file)) throw std::runtime_error("room.onnx is missing");
+    inside_->run = Ort::RunOptions();
+}
+
+RoomPainter::~RoomPainter() = default;
+
+void RoomPainter::Stop() {
+    inside_->stop = true;
+    try { inside_->run.SetTerminate(); } catch (const std::exception&) {}
+}
+
+bool RoomPainter::Paint(std::vector<float>& picture, std::vector<float>& hole, std::vector<float>& filled) {
+#ifdef _WIN32
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);  // the call comes first
+#endif
+    try {
+        Ort::SessionOptions how;
+        how.SetIntraOpNumThreads(1);
+        how.SetInterOpNumThreads(1);
+        how.SetGraphOptimizationLevel(ORT_ENABLE_ALL);
+        how.SetLogSeverityLevel(4);
+        how.DisableCpuMemArena();  // give the memory back at once
+        Ort::Session session(Environment(), inside_->file.c_str(), how);
+        if (inside_->stop) return false;
+        const auto memory = Ort::MemoryInfo::CreateCpu(OrtArenaAllocator, OrtMemTypeDefault);
+        const int64_t a[] = {1, 3, kHeight, kWidth}, b[] = {1, 1, kHeight, kWidth};
+        const Ort::Value in[] = {Ort::Value::CreateTensor<float>(memory, picture.data(), picture.size(), a, 4), Ort::Value::CreateTensor<float>(memory, hole.data(), hole.size(), b, 4)};
+        const char *names[] = {"picture", "hole"}, *out[] = {"filled"};
+        const auto got = session.Run(inside_->run, names, in, 2, out, 1);
+        const float* p = got[0].GetTensorData<float>();
+        filled.assign(p, p + picture.size());
+        return true;
+    } catch (const std::exception&) { return false; }
 }
 
 }  // namespace molecam

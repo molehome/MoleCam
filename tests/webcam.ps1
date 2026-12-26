@@ -163,6 +163,10 @@ try {
     $n = & $parties; Start-Sleep 4; Check 'a thumbs up does nothing until gestures are on' ((& $parties) -eq $n)
     Menu 104; Check 'then it does' (Until 8 { (& $parties) -gt $n })
     Start-Sleep 5; Check 'once, however long it is held' ((& $parties) -eq $n + 1)
+    Menu 118; Check 'the room is learned' (Until 40 { (Get-Content $log) -match 'Room learned' })
+    Menu 110; Check 'and stays when the person goes' (Until 5 { (Get-Content $log)[-1] -match 'Vanished, leaving the room$' }); Expect 'live' 1
+    Send 0x312 110 0; Expect 'black' 0.5                        # the shortcut means black, from an empty room too
+    Send 0x312 110 0; Expect 'live' 3; Menu 119
     Menu 103; Start-Sleep 20
     $id = (App).Id
     $net = @(Get-NetTCPConnection -OwningProcess $id -ErrorAction SilentlyContinue) + @(Get-NetUDPEndpoint -OwningProcess $id -ErrorAction SilentlyContinue)

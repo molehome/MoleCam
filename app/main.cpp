@@ -25,7 +25,7 @@ constexpr wchar_t kSettings[] = L"Software\\MoleCam";
 constexpr wchar_t kRun[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 constexpr wchar_t kWindow[] = L"MoleCamTray";
 enum : UINT { kPause = 100, kStartup, kExit, kBlur, kGestures, kAllowVanish, kAllowFreeze, kAllowZoom, kAllowConfetti, kAllowHearts,
-              kVanish, kFreeze, kReset, kConfetti, kHearts, kZap, kCard, kExplain, kFirstCamera = 1000 };
+              kVanish, kFreeze, kReset, kConfetti, kHearts, kZap, kCard, kExplain, kRoom, kBlack, kFirstCamera = 1000 };
 
 Engine engine;
 std::vector<CameraInfo> listed;  // what the open menu shows
@@ -57,7 +57,8 @@ const Choice kChoices[] = {
     {kAllowConfetti, L"Confetti", L"Thumbs up: confetti", [](Settings& s) -> bool& { return s.allowed.confetti; }},
     {kAllowHearts, L"Hearts", L"Heart with both hands: hearts", [](Settings& s) -> bool& { return s.allowed.hearts; }},
     {kZap, L"Zap", L"Zap out of existence first", [](Settings& s) -> bool& { return s.zap; }},
-    {kCard, L"Mole", L"Show the mole instead of black", [](Settings& s) -> bool& { return s.card; }},
+    {kRoom, L"Room", L"Leave an empty room (part of it is made up)", [](Settings& s) -> bool& { return s.room; }},
+    {kCard, L"Mole", L"Show the mole", [](Settings& s) -> bool& { return s.card; }},
     {kExplain, L"Explain", L"Show what it sees (writes hand positions to the log)", [](Settings& s) -> bool& { return s.explain; }},
 };
 
@@ -73,6 +74,8 @@ std::wstring StartupCommand() {
     return L"\"" + std::wstring(path) + L"\"";
 }
 
+bool OthersSeeMole() { const Settings s = engine.Chosen(); return s.card && !s.room; }
+
 const wchar_t* Describe() {
     if (engine.EffectsFailed() && engine.Chosen().blur) return L"Blur could not start, so video is off. Reinstall, or turn blur off";
     if (engine.Paused()) return L"Video paused";
@@ -81,7 +84,8 @@ const wchar_t* Describe() {
         case Status::Live:
             if (Motion* m = engine.Effects()) {
                 const Report r = m->Now();
-                if (r.vanished) return engine.Chosen().card ? L"Invisible. Others see the mole" : L"Invisible. Others see black";
+                if (r.empty) return L"Invisible. Others see an empty room";
+                if (r.vanished) return OthersSeeMole() ? L"Invisible. Others see the mole" : L"Invisible. Others see black";
                 if (r.frozen) return L"Frozen";
             }
             return L"Live";
@@ -102,7 +106,7 @@ void UpdateLabel() {
     Motion* m = engine.Effects();
     if (!m) return;
     const Report r = m->Now();
-    if (r.vanished != vanished) { vanished = r.vanished; Log(vanished ? L"Vanished" : L"Back"); }
+    if (r.vanished != vanished) { vanished = r.vanished; Log(!vanished ? L"Back" : r.empty ? L"Vanished, leaving the room" : L"Vanished"); }
     if (r.frozen != frozen) { frozen = r.frozen; Log(frozen ? L"Frozen" : L"Unfrozen"); }
     static int parties = 0;
     if (r.parties != parties) { parties = r.parties; Log(L"Confetti or hearts"); }
@@ -113,7 +117,8 @@ void UpdateLabel() {
         Log(L"%ls", text.c_str());
     }
     if (!engine.Watched() || engine.Paused()) SetLabel(L"", false);
-    else if (r.vanished) SetLabel(engine.Chosen().card ? L"INVISIBLE  \x00B7  others see the mole  \x00B7  your mic is not affected"
+    else if (r.empty) SetLabel(L"INVISIBLE  \x00B7  others see an empty room  \x00B7  your mic is not affected", true);
+    else if (r.vanished) SetLabel(OthersSeeMole() ? L"INVISIBLE  \x00B7  others see the mole  \x00B7  your mic is not affected"
                                                        : L"INVISIBLE  \x00B7  others see black  \x00B7  your mic is not affected", true);
     else if (r.frozen) SetLabel(L"FROZEN  \x00B7  others see a still picture  \x00B7  your mic is not affected", true);
     else if (!r.seen.empty() && engine.Chosen().explain) {
@@ -173,7 +178,10 @@ void ShowMenu(HWND window, POINT at) {
     };
     HMENU gestures = CreatePopupMenu(), now = CreatePopupMenu(), away = CreatePopupMenu();
     tick(away, kZap);
+    AppendMenuW(away, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(away, MF_STRING | (settings.card || settings.room ? 0 : MF_CHECKED), kBlack, L"Show black");
     tick(away, kCard);
+    tick(away, kRoom);
     tick(gestures, kGestures);
     AppendMenuW(gestures, MF_SEPARATOR, 0, nullptr);
     for (UINT c : {kAllowVanish, kAllowFreeze, kAllowZoom, kAllowConfetti, kAllowHearts}) tick(gestures, c);
@@ -201,6 +209,19 @@ void ShowMenu(HWND window, POINT at) {
 }
 
 void Choose(HWND window, UINT command) {
+    if (command == kBlack || command == kCard || command == kRoom) {  // one of the three. Choosing the same one again means black
+        Settings s = engine.Chosen();
+        s.card = command == kCard && !s.card;
+        s.room = command == kRoom && !s.room;
+        for (const Choice& c : kChoices) {
+            if (c.command != kCard && c.command != kRoom) continue;
+            const DWORD value = c.of(s);
+            RegSetKeyValueW(HKEY_CURRENT_USER, kSettings, c.name, REG_DWORD, &value, sizeof value);
+        }
+        engine.Use(s);
+        ShowIcon(window, NIM_MODIFY);
+        return;
+    }
     for (const Choice& c : kChoices) {
         if (c.command != command) continue;
         Settings s = engine.Chosen();

@@ -9,6 +9,7 @@
 
 #include "gestures.h"
 #include "raster.h"
+#include "room.h"
 #include "vision.h"
 
 namespace molecam {
@@ -18,6 +19,7 @@ struct Settings {
     bool gestures = false;
     bool zap = true;        // dissolve before vanishing, rather than going at once
     bool card = false;      // while vanished, show a mole at its molehill instead of black
+    bool room = false;      // while vanished, leave the room without the person in it. Black until it has been learned
     bool explain = false;   // say what is made of the hands, in Report::seen
     Allowed allowed;
 };
@@ -25,6 +27,7 @@ struct Settings {
 // For the person at the desk only. Never drawn into the picture.
 struct Report {
     bool vanished = false, frozen = false;
+    bool empty = false;      // vanished, and others see an empty room
     float zoom = 1;
     int parties = 0;         // bursts of confetti or hearts so far
     std::string note;        // the latest message
@@ -64,6 +67,9 @@ private:
     void FindOutline(double now);
     void Blur(Frame& frame, const Plane& alpha, bool keep = true);  // keep: the person stays, sharp
     void Zap(Frame& frame, float gone, double now, bool blur);
+    const Plane& Person();   // wherever they might be, at a quarter of the picture's size
+    bool Clear(Frame& frame, bool blur);  // takes them out of the picture. False if that cannot be trusted
+    void Fizzle(Frame& frame, float gone, double now, bool blur);
     void Hide(Frame& frame, double now, bool card);
     bool FitCard(uint32_t w, uint32_t h);
     void Zoom(Frame& frame);
@@ -85,6 +91,11 @@ private:
     bool vanished_ = false;
     bool leaving_ = false, arriving_ = false;  // part way through a zap
     double zap_at_ = 0, hidden_at_ = -10;
+    bool empty_ = false, fizz_ = false;  // gone, but for the room; and a zap that ends that way
+    bool room_said_ = false;
+    double learned_at_ = -10;
+    Room room_;
+    Plane person_;
     Frame plate_, card_, card_full_;  // card_ is card_full_ at the size of the picture
     bool card_read_ = false;
 

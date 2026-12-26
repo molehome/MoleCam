@@ -11,6 +11,7 @@ namespace {
 
 constexpr double kFade = 0.25;
 constexpr double kLeave = 1.1, kArrive = 0.8;  // how long a zap takes
+constexpr double kFizzOut = 1.0, kFizzIn = 0.9;  // and the gentler one that leaves the room
 constexpr float kMaxZoom = 3;
 
 void ToBytes(const Plane& p, float scale, std::vector<uint8_t>& out) {
@@ -35,7 +36,7 @@ double Clock() { return std::chrono::duration<double>(std::chrono::steady_clock:
 }  // namespace
 
 Motion::Motion(const std::wstring& models, unsigned helpers, bool in_step)
-    : folder_(models), crew_(helpers), people_(models), hands_(models), faces_(models), in_step_(in_step) {
+    : folder_(models), crew_(helpers), people_(models), room_(models, in_step), hands_(models), faces_(models), in_step_(in_step) {
     if (!in_step_) tracker_ = std::thread([this] { Track(); });
 }
 
@@ -60,6 +61,8 @@ void Motion::Forget() {
     outline_ok_ = false;
     outline_.at.clear();
     hands_seen_.clear();
+    room_.Forget();
+    room_said_ = empty_ = false;
     std::lock_guard hold(track_lock_);
     reads_.clear();
     track_frame_ = {};
@@ -69,13 +72,14 @@ void Motion::Forget() {
 void Motion::Leave() {
     Forget();
     if ((frozen_ && !thaw_wanted_) || leaving_) vanished_ = true;
-    leaving_ = arriving_ = false;
+    leaving_ = arriving_ = fizz_ = false;
     frozen_ = thaw_wanted_ = false;
     freeze_at_ = -10;
     ice_ = ice_done_ = {};
     ice_alpha_ = {};
     std::lock_guard hold(lock_);
     report_.vanished = vanished_;
+    report_.empty = false;
     report_.frozen = false;
 }
 
@@ -319,6 +323,8 @@ void Motion::Process(Frame& frame, double now) {
         height_ = frame.height;
         outline_ok_ = false;
         past_.clear();
+        room_.Forget();
+        room_said_ = empty_ = fizz_ = false;
         outline_.at.clear();  // but a frozen picture stays, at its own size: only the person may bring back a live one
     }
 
@@ -353,7 +359,7 @@ void Motion::Process(Frame& frame, double now) {
     }
 
     if (reset) {
-        vanished_ = leaving_ = arriving_ = frozen_ = thaw_wanted_ = zooming_ = false;
+        vanished_ = empty_ = fizz_ = leaving_ = arriving_ = frozen_ = thaw_wanted_ = zooming_ = false;
         freeze_at_ = -10;
         zoom_want_ = 1;
         pieces_.clear();
@@ -361,17 +367,27 @@ void Motion::Process(Frame& frame, double now) {
     if (vanish || black) {
         // A frozen picture must not come alive for a moment on its way out, and asking twice means now.
         const bool gently = settings.zap && !black && !frozen_ && now - freeze_at_ > kFade;
-        if (vanished_) {
+        const bool room = settings.room && !black && !frozen_ && room_.Ready(frame.width, frame.height);
+        if (vanished_ && empty_ && black) {
+            empty_ = false;  // the shortcut always means black
+            hidden_at_ = now;
+        } else if (vanished_) {
             vanished_ = false;
             arriving_ = gently;
+            fizz_ = empty_;
+            empty_ = false;
         } else if (gently && !leaving_) {
             leaving_ = true;
             arriving_ = false;
+            fizz_ = room;
         } else {
             vanished_ = true;
+            empty_ = room;
             leaving_ = arriving_ = false;
             hidden_at_ = now;
         }
+        if (settings.room && !room && !black && (leaving_ || vanished_))
+            Say(room_.Broken() ? "The empty room could not be made, so others see black. Try reinstalling." : "The room has not been learned yet, so others see black.");
         zap_at_ = now;
         if (!settings.blur) outline_.at.clear();  // the last one may be old
         // Coming back is always to a live picture.
@@ -407,15 +423,24 @@ void Motion::Process(Frame& frame, double now) {
     float gone = 0;
     if (settings.card) FitCard(frame.width, frame.height);  // ready before it is wanted
     if (leaving_) {
-        gone = float((now - zap_at_) / kLeave);
-        if (gone >= 1 || gone < 0) { leaving_ = false; vanished_ = true; hidden_at_ = now; }
+        gone = float((now - zap_at_) / (fizz_ ? kFizzOut : kLeave));
+        if (gone >= 1 || gone < 0) { leaving_ = false; vanished_ = true; empty_ = fizz_; hidden_at_ = now; }
     } else if (arriving_) {
-        gone = 1 - float((now - zap_at_) / kArrive);
+        gone = 1 - float((now - zap_at_) / (fizz_ ? kFizzIn : kArrive));
         if (gone <= 0 || gone > 1) { arriving_ = false; gone = 0; }
     }
 
+    if (vanished_ && empty_) {
+        FindOutline(now);
+        if (!settings.room || !Clear(frame, settings.blur)) {
+            empty_ = false;
+            hidden_at_ = now;
+            Say("Lost track of the room, so others see black.");
+        }
+    }
     if (vanished_) {
-        Hide(frame, now, settings.card);  // the live picture is not used at all
+        if (!empty_) Hide(frame, now, settings.card && !settings.room);  // the live picture is not used at all
+        else if (zoom_want_ > 1.004f) { zoom_ = zoom_want_; look_ = look_want_; Zoom(frame); }
         zoom_ = zoom_want_;
         look_ = look_want_;
         last_ = now;
@@ -425,6 +450,15 @@ void Motion::Process(Frame& frame, double now) {
 
     if (!settings.gestures || !settings.allowed.freeze) past_.clear();
     if (settings.blur || gone > 0) FindOutline(now);
+    if (!settings.room) { room_.Forget(); room_said_ = false; }
+    else if (gone <= 0 && !(now - learned_at_ < Room::kEvery && now >= learned_at_)) {
+        learned_at_ = now;
+        FindOutline(now);
+        if (outline_ok_) room_.Learn(frame, small_, Person());
+        const bool ready = room_.Ready(frame.width, frame.height);
+        if (ready && !room_said_) Say("Room learned. You can vanish from it now.");
+        room_said_ = ready;
+    }
     if (settings.gestures && settings.allowed.freeze && !frozen_ && (past_.empty() || now - past_.back().at > 0.15)) {
         Past p;
         if (past_.size() >= 20) { p = std::move(past_.front()); past_.pop_front(); }
@@ -449,7 +483,8 @@ void Motion::Process(Frame& frame, double now) {
         frame = ice_done_;
         frame.sequence = sequence;
     } else {
-        if (gone > 0) Zap(frame, gone, now, settings.blur);
+        if (gone > 0 && fizz_) Fizzle(frame, gone, now, settings.blur);
+        else if (gone > 0) Zap(frame, gone, now, settings.blur);
         else if (settings.blur) Blur(frame, outline_ok_ ? outline_ : Plane{});
         if (mix > 0) Mix(frame, ice_done_, mix);
     }
@@ -498,6 +533,108 @@ void Motion::Hide(Frame& frame, double now, bool card) {
         }
     });
     for (size_t i = luma; i < frame.nv12.size(); ++i) frame.nv12[i] = uint8_t((frame.nv12[i] * (256 - k) + 128 * k) >> 8);
+}
+
+const Plane& Motion::Person() {
+    const auto& l = small_.At(2);
+    Plane coarse;
+    coarse.Size(mask_.w, mask_.h);
+    for (size_t i = 0; i < coarse.at.size(); ++i) coarse.at[i] = mask_.at[i] / 255.0f;
+    person_.Size(l.w, l.h);
+    Resize(coarse, person_);
+    for (size_t i = 0; i < person_.at.size(); ++i) person_.at[i] = person_.at[i] > 0.15f || outline_.at[i] > 0.1f ? 1.0f : 0.0f;
+    return person_;
+}
+
+bool Motion::Clear(Frame& frame, bool blur) {
+    if (!outline_ok_ || !room_.Empty(frame, small_, Person(), crew_, plate_)) return false;
+    std::copy(plate_.nv12.begin(), plate_.nv12.end(), frame.nv12.begin());
+    if (blur) Blur(frame, {});
+    return true;
+}
+
+// Leaves the room as it is. The person fizzles, swells a little, and pops. Coming back is the same in reverse.
+void Motion::Fizzle(Frame& frame, float gone, double now, bool blur) {
+    const uint32_t W = frame.width, H = frame.height, w = small_.At(2).w, h = small_.At(2).h;
+    spare_ = frame.nv12;  // the person, from before they were taken out
+    if (!Clear(frame, blur)) {
+        fizz_ = false;
+        if (arriving_) { arriving_ = false; if (blur) Blur(frame, outline_ok_ ? outline_ : Plane{}); return; }
+        Say("Lost track of the room, so others see black.");
+        Zap(frame, gone, now, blur);
+        return;
+    }
+    const Plane& body = outline_;
+    float sum = 0, mx = 0, top = float(h), low = 0;
+    for (uint32_t y = 0; y < h; ++y) for (uint32_t x = 0; x < w; ++x)
+        if (const float a = body(x, y); a > 0.5f) { sum += a; mx += a * x; top = std::min(top, float(y)); low = std::max(low, float(y)); }
+    if (sum <= 0) return;  // nobody there
+    const float T = float(std::fmod(now, 1000.0));
+    const float cx = mx / sum * W / w, y0 = top * H / h, y1 = std::max(low * H / h, y0 + 1), cy = (y0 + y1) / 2, tall = y1 - y0;
+    constexpr float kPop = 0.74f;  // when the fizzing is over
+    const float fizz = Smooth(0, kPop, gone), pop = std::clamp((gone - kPop) / 0.12f, 0.0f, 1.0f), after = std::clamp((gone - kPop - 0.07f) / (0.93f - kPop), 0.0f, 1.0f);
+    const float size = std::max(0.0f, 1 + 0.05f * Smooth(kPop - 0.1f, kPop, gone) - 1.05f * pop * pop * pop);
+    const uint32_t beat = uint32_t(T * 20), grain = std::max(2u, H / 270);
+    const float ring = tall * (0.10f + 0.42f * std::sqrt(after)), thick = H * 0.012f * (1 - after) + 1, bright = after > 0 && after < 1 ? (1 - after) * (1 - after) : 0;
+    struct Fleck { float x, y, r; };
+    std::vector<Fleck> flecks;  // thrown off by the pop
+    if (bright > 0)
+        for (uint32_t i = 0; i < 34; ++i) {
+            const float a = (i + Chance(i, 11)) * 0.1848f, far_ = ring * (0.75f + 0.75f * Chance(i, 12));
+            flecks.push_back({cx + std::cos(a) * far_, cy + std::sin(a) * far_, H * 0.0045f * (0.5f + Chance(i, 13)) * (1 - after) + 0.5f});
+        }
+    const uint8_t *live = spare_.data(), *live_uv = live + size_t{W} * H;
+    crew_.Rows(H / 2, [&](uint32_t a, uint32_t b) {
+        for (uint32_t pair = a; pair < b; ++pair) {
+            const float y = pair * 2 + 1.0f;
+            // A slight shiver, line by line.
+            const uint32_t band = pair * 2 * 90 / H;
+            const float shiver = Chance(band, beat) > 1 - 0.45f * fizz ? (Chance(band + 500, beat) - 0.5f) * W * 0.012f * fizz : 0;
+            const float sy = size > 0.01f ? cy + (y - cy) / size : -1e6f;
+            uint8_t *d0 = &frame.nv12[size_t{pair} * 2 * W], *duv = &frame.nv12[size_t{W} * H + size_t{pair} * W];
+            for (uint32_t x = 0; x + 1 < W; x += 2) {
+                float k = 0, spark = 0, sx = 0;
+                if (size > 0.01f) {
+                    sx = cx + (x + 1.0f - cx) / size - shiver;
+                    const float qx = sx * w / W - 0.5f, qy = sy * h / H - 0.5f;
+                    if (qx >= -0.5f && qy >= -0.5f && qx < w && qy < h) k = body.Sample(qx, qy);
+                    if (k > 0 && fizz > 0) {
+                        // Specks of them wink out, and more of them all the time, from the edges in.
+                        const float edge = 1 - k, luck = Chance(x / grain + beat * 131, pair * 2 / grain);
+                        const float lost = fizz * (0.13f + edge * 1.1f);
+                        if (luck < lost) { spark = luck > lost - 0.02f ? 60 * k : 0; k *= 0.25f; }
+                        else if (luck > 1 - 0.012f * fizz) spark = 45 * k;
+                    }
+                }
+                if (bright > 0) {
+                    const float dx = x + 1.0f - cx, dy = y - cy, off = (std::sqrt(dx * dx + dy * dy) - ring) / thick;
+                    if (off > -3 && off < 3) { const float q = 1 - off * off / 9; spark += 95 * bright * q * q; }
+                    for (const Fleck& f : flecks) {
+                        const float ex = x + 1.0f - f.x, ey = y - f.y, e = ex * ex + ey * ey, r = f.r * f.r * 4;
+                        if (e < r) spark += 150 * (1 - e / r) * (1 - after);
+                    }
+                }
+                if (k <= 0 && spark <= 0) continue;
+                for (uint32_t j = 0; j < 2; ++j)
+                    for (uint32_t i = 0; i < 2; ++i) {
+                        uint8_t& d = d0[size_t{j} * W + x + i];
+                        float v = d;
+                        if (k > 0) {
+                            const uint32_t px = uint32_t(std::clamp(sx + i - 1.0f, 0.0f, W - 1.0f)), py = uint32_t(std::clamp(sy + j - 1.0f, 0.0f, H - 1.0f));
+                            v += (live[size_t{py} * W + px] - v) * k;
+                        }
+                        d = uint8_t(std::clamp(v + spark, 16.0f, 235.0f));
+                    }
+                float u = duv[x], c = duv[x + 1];
+                if (k > 0) {
+                    const size_t at = size_t(std::clamp(sy / 2, 0.0f, H / 2 - 1.0f)) * W + size_t(std::clamp(sx / 2, 0.0f, W / 2 - 1.0f)) * 2;
+                    u += (live_uv[at] - u) * k; c += (live_uv[at + 1] - c) * k;
+                }
+                const float cool = std::min(0.5f, spark / 160);
+                duv[x] = uint8_t(u + (142 - u) * cool); duv[x + 1] = uint8_t(c + (116 - c) * cool);
+            }
+        }
+    });
 }
 
 // Part of the way out of existence: 0 is all there, 1 is gone, and then the room goes dark too.
@@ -627,6 +764,7 @@ void Motion::Zap(Frame& frame, float gone, double now, bool blur) {
 void Motion::Tell(double began) {
     std::lock_guard hold(lock_);
     report_.vanished = vanished_;
+    report_.empty = vanished_ && empty_;
     report_.frozen = frozen_;
     report_.zoom = zoom_;
     report_.picture_ms += (float(Clock() - began) * 1000 - report_.picture_ms) * 0.1f;

@@ -5,7 +5,7 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 
 | Do this | And this happens |
 |---|---|
-| **Two fingers to your temple or forehead**, other fingers folded, held 0.5 s | You zap out of existence, leaving black or [the mole](docs/gone-underground.jpg). Do it again to come back |
+| **Two fingers to your temple or forehead**, other fingers folded, held 0.5 s | You zap out of existence, leaving black, [the mole](docs/gone-underground.jpg) or an empty room. Do it again to come back |
 | **Open palm**, raised and held still 1.2 s | Freeze, using a moment from before your hand came up. Again to carry on |
 | **Pinch with both hands and stretch** | Zoom in, up to 3×. Push together to zoom out |
 | **Thumbs up**, held 0.7 s | Confetti |
@@ -56,7 +56,7 @@ Click the tray icon, a ring with an orange centre. To practise, open the Windows
 |---|---|
 | Blur background | On or off |
 | Gestures | Turn them on, and choose which |
-| When I vanish | Whether to zap first, and whether others then see black or the mole |
+| When I vanish | Whether to zap first, and whether others then see black, the mole or [an empty room](#leaving-an-empty-room) |
 | Do it now | Vanish, freeze, confetti or hearts without a gesture |
 | Back to normal | Undoes black, freeze and zoom |
 | Webcam | Which real camera to use |
@@ -65,7 +65,7 @@ Click the tray icon, a ring with an orange centre. To practise, open the Windows
 
 | Shortcut | |
 |---|---|
-| Ctrl+Alt+Shift+V | Vanish, or come back. Always at once, with no zap |
+| Ctrl+Alt+Shift+V | Vanish, or come back. Always at once and to black, even from an empty room |
 | Ctrl+Alt+Shift+F | Freeze, or carry on |
 | Ctrl+Alt+Shift+N | Back to normal |
 
@@ -73,6 +73,19 @@ A label at the top of your screen says when others cannot see you, or see a stil
 
 If you are black or frozen when a call closes, the next one opens in black, until you come back or exit the app. A frozen picture
 is never carried into another call, and it stays frozen if your webcam changes.
+
+## Leaving an empty room
+Choose **When I vanish > Leave an empty room**. You fizzle and pop, and the room stays.
+
+- **There is nothing to set up.** MoleCam learns the room during each call, which takes 5 to 10 seconds. It says when it is ready.
+  If you vanish sooner, others see black.
+- **Part of the room is made up.** What it has seen beside you is real. What is always behind you is painted by an AI model on your
+  computer, so it is a likely wall or shelf, not yours. Background blur hides the difference well.
+- **It follows the light**, and starts again if the laptop moves.
+- **If it is unsure, it goes to black**, for example if the laptop moves while you are gone. It can still make mistakes: a quick
+  movement near your edges might show. When it matters, use Ctrl+Alt+Shift+V.
+- **The webcam stays in use** while you are gone, since the rest of the room is live. Others see and hear whatever else is there.
+- The learned room is kept in memory only, and forgotten when the call ends.
 
 ## If something goes wrong
 | You see | Do this |
@@ -97,7 +110,7 @@ With **Show what it sees** on, it also holds measurements of your hands.
 | `motion/` | What happens to a picture. No Windows in it, so it also builds and runs on Linux |
 | `source/` | The camera itself, which Windows loads into its camera service |
 | `common/` | The picture format, resizing and the cards |
-| `models/` | Google's hand, face and person models |
+| `models/` | Google's hand, face and person models, and LaMa, which paints rooms. `tools/room/` converts it |
 | `pictures/` | The mole and its molehill. `tools/pictures/` renders them |
 | `installer/` | The setup program |
 
@@ -106,7 +119,8 @@ With **Show what it sees** on, it also holds measurements of your hands.
 - Hands are followed on a second thread, so a slow picture there never holds up the video.
 - The camera takes pictures only from the `MoleCam.exe` installed beside it, so another program cannot pose as the app.
 - `installer/molecam.iss` is the setup program and the uninstaller, made with Inno Setup.
-- While you are gone, the live picture is not used at all. A zap takes about a second, so until it ends people can still see parts of you. If an effect fails, callers see a card, never the plain picture.
+- `motion/room.cpp` learns the room and fills in what is behind you. The painting takes seconds, so it has a thread of its own.
+- While others see black or the mole, the live picture is not used at all. With an empty room it is, everywhere but where you are. A zap takes about a second, so until it ends people can still see parts of you. If an effect fails, callers see a card, never the plain picture.
 - The models run on the processor with ONNX Runtime **1.26.0, on purpose**: later official builds can send usage figures to
   Microsoft, and Google's own MediaPipe library sends them to Google. `tests/no_network.py` fails the build if any shipped file
   could reach the network.
