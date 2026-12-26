@@ -1,0 +1,14 @@
+# Notes for Claude
+
+The owner does not write code: Claude makes the changes in chat. Starting fresh? Read [docs/HANDOVER.md](docs/HANDOVER.md) first.
+
+- **This repository is public.** Never put the owner's email address, his work details, pictures of him, or the details of an unfixed
+  security problem in it. Security notes stay in private, as [SECURITY.md](SECURITY.md) says.
+- **Keep the docs in step, in the same commit:** `README.md`, `CODE_SIGNING.md` (its Privacy part is the privacy policy),
+  `docs/RELEASING.md`, `NOTICE.md` for anything used from elsewhere, and `site/public/index.html`, which repeats much of the README.
+- **Only the owner releases.** He makes the tag and approves the signing. Never ask for, or handle, the signing key.
+- **Never publish a claim that has not been checked.** Say what the tests do not cover: a real webcam, Teams and Zoom.
+- **Pushing to `main` deploys the website** if `site/` changed, and builds the app if anything else did (about 13 minutes, Windows on ARM).
+- One chat at a time should change this repository. Fetch before starting: another may have been here.
+- When what MoleCam does changes, its entry in the private project register changes too (`molehome/ruxleyhq-ops`, `projects.js`).
+- Do not copy code or pictures from [Slipring](https://github.com/AhsanAyaz/slipring): it is under the GPL.
