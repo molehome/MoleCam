@@ -1,0 +1,230 @@
+// Runs the real models on known photographs, then the whole chain of effects.
+#include <chrono>
+#include <cstdio>
+#include <functional>
+#include <thread>
+
+#include "motion.h"
+#include "picture.h"
+
+using namespace wcm;
+static int failures = 0;
+#define CHECK(x) do { if (!(x)) { std::printf("FAILED line %d: %s\n", __LINE__, #x); ++failures; } } while (0)
+
+static double Rough(const Frame& f, uint32_t x0, uint32_t y0, uint32_t n) {  // how sharp a patch is
+    double d = 0;
+    for (uint32_t y = y0; y < y0 + n; ++y) for (uint32_t x = x0; x + 1 < x0 + n; ++x) d += std::abs(int(f.nv12[size_t{y} * f.width + x]) - f.nv12[size_t{y} * f.width + x + 1]);
+    return d / (n * n);
+}
+static bool Black(const Frame& f) {
+    const size_t luma = size_t{f.width} * f.height;
+    for (size_t i = 0; i < f.nv12.size(); ++i) if (f.nv12[i] != (i < luma ? 16 : 128)) return false;
+    return true;
+}
+
+int main(int argc, char** argv) {
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    if (argc < 3) return 2;
+    const std::string m = argv[1], pictures = argv[2];
+    const std::wstring models(m.begin(), m.end());
+    const Frame thumb = Picture(pictures, "thumb_up"), fist = Picture(pictures, "fist"), hands = Picture(pictures, "left_hands"), portrait = Picture(pictures, "woman_hands");
+
+    std::printf("What the models see\n");
+    {
+        HandFinder find(models);
+        FaceFinder faces(models);
+        PersonFinder people(models);
+        const auto look = [&](const Frame& f, size_t count, Gesture want) {
+            Pyramid p;
+            p.Build(f);
+            find.Reset();
+            std::vector<Hand> found;
+            for (int i = 0; i < 6; ++i) found = find.Find(p, i / 30.0);
+            Point where;
+            CHECK(found.size() == count);
+            CHECK(Pose(found, faces.Find(p, 640), where) == want);
+        };
+        const Frame room = InRoom({}, 1280, 720);
+        look(InRoom(thumb, 1280, 720), 1, Gesture::Confetti);
+        look(InRoom(thumb, 1920, 1080), 1, Gesture::Confetti);
+        look(InRoom(fist, 1280, 720), 1, Gesture::None);
+        look(InRoom(hands, 1280, 720), 2, Gesture::None);
+        look(InRoom(portrait, 1280, 720), 2, Gesture::None);
+        look(room, 0, Gesture::None);
+        Pyramid p;
+        Mask mask;
+        const Frame someone = InRoom(portrait, 1280, 720);
+        p.Build(someone);
+        const auto face = faces.Find(p, 640);
+        CHECK(face.has_value());
+        if (face) {
+            CHECK(face->eye[0].x < face->nose.x && face->nose.x < face->eye[1].x && face->mouth.y > face->nose.y && face->nose.y > face->eye[0].y);
+            CHECK(std::abs(face->nose.x - 640) < 100 && face->box.w > 60 && face->box.w < 260);
+        }
+        people.Find(p, mask);
+        std::printf("  the woman is %.0f%% person\n", mask.Share() * 100);
+        CHECK(mask.Share() > 0.05f && mask.Share() < 0.4f);
+        p.Build(room);
+        CHECK(!faces.Find(p, 640));
+        people.Find(p, mask);
+        CHECK(mask.Share() < 0.01f);
+    }
+
+    std::printf("What happens to the picture\n");
+    double t = 1000;
+    const Frame someone = InRoom(portrait, 1280, 720);
+    {
+        Motion motion(models, 1, true);
+        Settings s;
+        const auto run = [&](const Frame& in, int pictures_) { Frame f; for (int i = 0; i < pictures_; ++i, t += 1 / 30.0) { f = in; motion.Process(f, t); } return f; };
+        s.blur = false; motion.Use(s);
+        CHECK(run(someone, 3).nv12 == someone.nv12);  // nothing on, nothing changed
+        s.blur = true; motion.Use(s);
+        Frame f = run(someone, 5);
+        CHECK(Rough(f, 40, 40, 200) < 0.1 * Rough(someone, 40, 40, 200));      // the room is blurred
+        CHECK(Rough(f, 1040, 480, 200) < 0.1 * Rough(someone, 1040, 480, 200));
+        CHECK(Rough(f, 600, 340, 80) > 0.8 * Rough(someone, 600, 340, 80));    // the face is not
+        const Frame nobody = InRoom({}, 1280, 720);
+        CHECK(Rough(run(nobody, 5), 600, 340, 80) < 0.1 * Rough(nobody, 600, 340, 80));
+
+        for (bool blur : {true, false}) {
+            s.blur = blur; motion.Use(s);
+            run(someone, 5);
+            motion.ToggleVanish();
+            f = someone; motion.Process(f, t += 1 / 30.0);
+            CHECK(Black(f) && motion.Now().vanished);  // at once, and completely
+            CHECK(Black(run(someone, 30)));
+            motion.Celebrate(Gesture::Confetti);
+            motion.ToggleFreeze();
+            CHECK(Black(run(someone, 10)));            // nothing shows through
+            motion.ToggleVanish();
+            f = someone; motion.Process(f, t += 1 / 30.0);
+            CHECK(!Black(f) && !motion.Now().vanished && !motion.Now().frozen);
+        }
+        CHECK(run(someone, 3).nv12 == someone.nv12);  // blur is off, and no trace is left
+
+        s.gestures = true; motion.Use(s);             // freezing needs some past to go back to
+        run(someone, 60);
+        motion.ToggleFreeze();
+        run(someone, 15);
+        const Frame dark = InRoom({}, 1280, 720);
+        f = run(dark, 5);
+        CHECK(motion.Now().frozen);
+        CHECK(f.nv12 == someone.nv12);
+        { size_t n = 0; for (size_t i = 0; i < f.nv12.size(); ++i) n += f.nv12[i] != someone.nv12[i]; if (n) std::printf("%zu differ\n", n); }
+        motion.Reset();
+        CHECK(run(dark, 20).nv12 == dark.nv12 && !motion.Now().frozen);
+
+        Read zoom;
+        zoom.zooming = true; zoom.stretch = 2; zoom.zoom_from = zoom.zoom_at = {0.5f, 0.5f};
+        s.gestures = false; motion.Use(s);
+        for (int i = 0; i < 40; ++i) { motion.Pretend(zoom); run(someone, 1); }
+        CHECK(std::abs(motion.Now().zoom - 2) < 0.05f);
+        f = run(someone, 1);
+        CHECK(std::abs(int(f.nv12[360 * 1280 + 640]) - someone.nv12[360 * 1280 + 640]) < 25);
+        motion.Reset();
+        CHECK(run(someone, 90).nv12 == someone.nv12);
+    }
+    for (bool blur : {false, true}) {  // from the menu, with gestures off and nothing done before
+        Motion motion(models, 1, true);
+        Settings s;
+        s.blur = blur; motion.Use(s);
+        const Frame dark = InRoom({}, 1280, 720);
+        const auto run = [&](const Frame& in, int n) { Frame f; for (int i = 0; i < n; ++i, t += 1 / 30.0) { f = in; motion.Process(f, t); } return f; };
+        const Frame before = run(someone, 10);
+        motion.ToggleFreeze();
+        run(someone, 15);
+        const Frame held = run(dark, 60);
+        CHECK(motion.Now().frozen);
+        CHECK(std::abs(Rough(held, 600, 340, 80) - Rough(before, 600, 340, 80)) < 0.5 && std::abs(int(held.nv12[500 * 1280 + 640]) - before.nv12[500 * 1280 + 640]) < 6);
+        motion.ToggleFreeze();
+        run(dark, 15);
+        CHECK(!motion.Now().frozen);
+    }
+    std::printf("Freeze never shows an earlier call, and never lets go by itself\n");
+    for (bool blur : {false, true}) for (bool gestures : {false, true}) {
+        const auto plain = [](uint32_t w, uint32_t h, uint8_t luma) {
+            Frame f; f.width = w; f.height = h; f.nv12.assign(Nv12Size(w, h), 128);
+            std::fill_n(f.nv12.begin(), size_t{w} * h, luma);
+            return f;
+        };
+        const Frame first = plain(1280, 720, 60), second = plain(1280, 720, 200), other = plain(640, 480, 200);
+        Motion motion(models, 1, true);
+        Settings s;
+        s.blur = blur; s.gestures = gestures; motion.Use(s);
+        const auto run = [&](const Frame& in, int n) { Frame f; for (int i = 0; i < n; ++i, t += 1 / 30.0) { f = in; motion.Process(f, t); } return f; };
+        const auto near_ = [](const Frame& f, int luma) { return std::abs(int(f.nv12[f.nv12.size() / 3]) - luma) <= 2; };
+        for (int early : {1, 3, 12, 30}) {
+            CHECK(near_(run(first, 60), 60));
+            motion.Leave();
+            t += 8 * 3600;
+            run(second, early);
+            motion.ToggleFreeze();
+            CHECK(near_(run(second, 20), 200) && motion.Now().frozen);
+            motion.Reset();
+        }
+        run(first, 60);
+        motion.ToggleFreeze();
+        run(first, 2);  // still fading in
+        for (int i = 0; i < 10; ++i) CHECK(near_(run(other, 1), 60) && motion.Now().frozen);  // another webcam takes over
+        CHECK(near_(run(second, 5), 60) && motion.Now().frozen);
+        motion.Leave();
+        CHECK(motion.Now().vanished && !motion.Now().frozen);
+        CHECK(Black(run(second, 5)));  // frozen when the call ended, so the next one opens in black
+        motion.ToggleVanish();
+        CHECK(near_(run(second, 5), 200) && !motion.Now().vanished);
+        motion.Leave();
+        CHECK(near_(run(second, 1), 200));  // nothing hidden, nothing changed
+    }
+    std::printf("Gestures through the whole chain\n");
+    for (auto [picture, party] : {std::pair{&thumb, true}, {&fist, false}, {&hands, false}}) {
+        Motion motion(models, 1, true);
+        Settings s;
+        s.blur = false; s.gestures = true; motion.Use(s);
+        const Frame in = InRoom(*picture, 1280, 720);
+        size_t changed = 0;
+        for (int i = 0; i < 60; ++i, t += 1 / 30.0) { Frame f = in; motion.Process(f, t); changed += f.nv12 != in.nv12; }
+        CHECK((changed > 5) == party);
+        CHECK(!motion.Now().vanished);
+        s.allowed.confetti = false; motion.Use(s);
+    }
+    std::printf("Every size, changing as it goes\n");
+    {
+        Motion motion(models, 1, true);
+        Settings s;
+        s.gestures = true; motion.Use(s);
+        for (auto [w, h] : {std::pair{1920u, 1080u}, {640u, 480u}, {640u, 360u}, {16u, 16u}, {424u, 240u}, {1024u, 768u}, {3840u, 2160u}, {1280u, 720u}}) {
+            Frame in = InRoom(portrait, w, h);
+            for (int i = 0; i < 12; ++i, t += 1 / 30.0) {
+                Frame f = in;
+                if (i == 3) motion.Celebrate(Gesture::Hearts);
+                if (i == 5) motion.ToggleFreeze();
+                if (i == 8 || i == 10) motion.ToggleVanish();
+                motion.Process(f, t);
+                CHECK(f.width == w && f.height == h && f.nv12.size() == in.nv12.size());
+            }
+        }
+    }
+    std::printf("With its own threads, at full size\n");
+    {
+        const unsigned cores = std::thread::hardware_concurrency();
+        Motion motion(models, cores > 4 ? 3 : 1);
+        Settings s;
+        s.gestures = true; motion.Use(s);
+        const Frame in = InRoom(thumb, 1920, 1080);
+        const auto start = std::chrono::steady_clock::now();
+        bool party = false;
+        for (int i = 0; i < 90; ++i) {
+            Frame f = in;
+            motion.Process(f, std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count());
+            party |= Rough(f, 700, 100, 500) > 0.2;
+            std::this_thread::sleep_until(start + std::chrono::milliseconds(33 * (i + 1)));
+        }
+        const Report r = motion.Now();
+        std::printf("  on %u cores: %.1f ms a picture, %.1f ms to find hands\n", cores, r.picture_ms, r.track_ms);
+        CHECK(party);
+        CHECK(r.picture_ms < 60);
+    }
+    std::printf(failures ? "%d checks failed\n" : "All motion tests passed\n", failures);
+    return failures != 0;
+}

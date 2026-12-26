@@ -1,1 +1,117 @@
-# video-wincam-motion
+# WinCam Motion
+
+A camera for Windows 11 on ARM that sits between your webcam and your video calls. It blurs your room and answers to your hands.
+You pick **WinCam Motion** as your camera in Teams, Meet or Zoom.
+
+| Do this | And this happens |
+|---|---|
+| **Two fingers to your temple**, held 0.5 s | Cut to black. Do it again to come back |
+| **Open palm**, raised and held still 1.2 s | Freeze, using a moment from before your hand came up. Again to carry on |
+| **Pinch with both hands and stretch** | Zoom in, up to 3×. Push together to zoom out |
+| **Thumbs up**, held 0.7 s | Confetti |
+| **Heart with both hands**, held 0.5 s | Hearts |
+
+- **Gestures are off until you turn them on** in the tray menu. Each can be turned off by itself.
+- **Background blur is on from the start.** Turn off the blur in Teams, or it will blur the effects too.
+- **Your microphone is never touched.** When you cut to black, people can still hear you.
+- **Everything stays on your computer.** Nothing is recorded or sent. The app has no network code, and a firewall rule makes sure.
+- Your webcam is only on while an app is watching.
+
+## Install
+You need Windows 11 on ARM and administrator rights.
+
+1. Get **WinCamMotion-arm64** from the newest green run under **Actions > Build**, and extract it.
+2. In PowerShell **as administrator**, in the extracted folder:
+
+       (Get-FileHash .\install.ps1).Hash
+
+   It must match the SHA-256 on that run's **Summary** page. The installer then checks every other file itself.
+3. If it matches:
+
+       Unblock-File .\install.ps1
+       .\install.ps1
+
+4. In your call, choose the camera **WinCam Motion (Windows Virtual Camera)**. Restart the call app if it was already open.
+
+Do the same with a newer download to update. Close anything that is using a camera first, because it restarts Windows' camera
+services. To remove everything, in PowerShell as administrator:
+
+    & "$env:ProgramFiles\WinCam Motion\uninstall.ps1"
+
+## Use
+Click the tray icon, a ring with an orange centre. To practise, open the Windows **Camera** app and switch to WinCam Motion.
+
+| Menu | |
+|---|---|
+| Blur background | On or off |
+| Gestures | Turn them on, and choose which |
+| Do it now | Cut to black, freeze, confetti or hearts without a gesture |
+| Back to normal | Undoes black, freeze and zoom |
+| Webcam | Which real camera to use |
+| Pause video | Turns the webcam off and shows a card |
+| Exit | The camera stays in your list and shows a card until you start the app again |
+
+| Shortcut | |
+|---|---|
+| Ctrl+Alt+Shift+V | Cut to black, or come back |
+| Ctrl+Alt+Shift+F | Freeze, or carry on |
+| Ctrl+Alt+Shift+N | Back to normal |
+
+A label at the top of your screen says when others see black or a still picture. It is left out of screen sharing.
+
+If you are black or frozen when a call closes, the next one opens in black, until you come back or exit the app. A frozen picture
+is never carried into another call, and it stays frozen if your webcam changes.
+
+## If something goes wrong
+| You see | Do this |
+|---|---|
+| WINCAM MOTION IS NOT RUNNING | Start **WinCam Motion** from the Start menu. A copy run from any other folder is not accepted |
+| BLUR IS NOT AVAILABLE | A file is missing, and it will not show your room by accident. Install again, or turn blur off |
+| CAMERA IS IN USE | Close the other app that is using your real webcam |
+| CAMERA ACCESS IS BLOCKED | Turn on camera access, and access for desktop apps, in Settings > Privacy & security > Camera |
+| The wrong camera | Pick another under **Webcam** in the tray menu |
+| A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. The menu and shortcuts always work |
+
+The log is `%LOCALAPPDATA%\WinCamMotion\log.txt`. It holds events and timings, never pictures.
+
+## How it works
+
+    webcam -> WinCamMotion.exe (tray app: blur, hands, effects) -> pipe -> WinCamMotionSource.dll (in Windows' camera service) -> your call
+
+| Folder | |
+|---|---|
+| `app/` | The tray app: webcam, menu, label, and the pipe, which only you and Windows' own services can open |
+| `motion/` | What happens to a picture. No Windows in it, so it also builds and runs on Linux |
+| `source/` | The camera itself, which Windows loads into its camera service |
+| `common/` | The picture format, resizing and the cards |
+| `models/` | Google's hand, face and person models |
+
+- `motion/vision.cpp` finds hands, the face and your outline. `motion/gestures.cpp` decides what is a gesture, and holds every
+  hold time and distance. `motion/motion.cpp` draws the effects.
+- Hands are followed on a second thread, so a slow picture there never holds up the video.
+- The camera takes pictures only from the `WinCamMotion.exe` installed beside it, so another program cannot pose as the app.
+- `install.ps1` installs only the files that the build listed in it, and checks each one's SHA-256 inside Program Files first.
+- While you are black, the live picture is not used at all. If an effect fails, callers see a card, never the plain picture.
+- The models run on the processor with ONNX Runtime **1.26.0, on purpose**: later official builds can send usage figures to
+  Microsoft, and Google's own MediaPipe library sends them to Google. `tests/no_network.py` fails the build if any shipped file
+  could reach the network.
+
+## Build and test
+On Windows 11 on ARM with Visual Studio 2022 or later and its C++ ARM64 tools:
+
+    cmake -S . -B build -A ARM64
+    cmake --build build --config Release
+    ctest --test-dir build -C Release --output-on-failure
+
+`motion/` and its tests also build on Linux with the same commands, without `-A ARM64`.
+
+Every push does this on GitHub, on Windows 11 on ARM, then:
+- `tests/end_to_end.ps1` installs the package and looks at the camera through Windows and Microsoft Edge
+- `tests/webcam.ps1` puts it through a rough day with fake webcams: unplugged, frozen, busy and refusing to start; pause, blur,
+  black, freeze and a thumbs up; two apps at once; the camera service restarting; 40 quick openings; and a long watch for leaks
+
+**Not covered by tests:** a real webcam, the Teams and Zoom apps, and how each gesture feels with a real person.
+
+## Licence
+Copyright 2026 molehome. WinCam Motion's own code is under the [Apache License 2.0](LICENSE). It comes with no warranty.
+See [NOTICE.md](NOTICE.md) for the other work it uses, and the licences of that work.

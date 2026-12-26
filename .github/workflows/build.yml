@@ -1,0 +1,48 @@
+name: Build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  arm64:
+    runs-on: windows-11-arm
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build
+        run: |
+          cmake -S . -B build -A ARM64
+          cmake --build build --config Release --parallel
+      - name: Test the parts
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package
+        run: |
+          cmake --install build --config Release --prefix dist
+          python tests/no_network.py dist/WinCamMotion-arm64
+          if ($LASTEXITCODE) { exit 1 }
+          Get-ChildItem dist/WinCamMotion-arm64 -Recurse -File | Format-Table Length, Name
+          $hash = (Get-FileHash dist/WinCamMotion-arm64/install.ps1).Hash
+          "SHA-256 of ``install.ps1``: ``$hash``" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v6
+        with:
+          name: WinCamMotion-arm64
+          path: dist/WinCamMotion-arm64
+      - name: Install it and look at it through Windows
+        shell: pwsh
+        run: |
+          npm install --prefix tests --no-save --no-package-lock puppeteer-core@24
+          ./tests/end_to_end.ps1 dist/WinCamMotion-arm64
+      - name: Put it through a rough day with fake webcams
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./tests/webcam.ps1 dist/WinCamMotion-arm64 build/Release
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: menu
+          path: menu.png
+          if-no-files-found: ignore
