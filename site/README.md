@@ -1,0 +1,20 @@
+# molecam.fyi
+
+The website: one page that shows what MoleCam does, and where to download it. It is a Cloudflare Worker, `molecam-site`.
+
+| | |
+|---|---|
+| `public/index.html`, `site.css` | The page |
+| `public/site.js` | The television: a drawing of a call that acts out each signal. It never uses the visitor's camera |
+| `public/img/` | Every picture. `art/draw.mjs` draws them all; change that, not the files |
+| `public/fonts/` | Caprasimo and Hanken Grotesk, under the SIL Open Font License |
+| `src/index.js` | The Worker: security headers, `www` to the bare name, `security.txt`, and the newest release |
+
+- **Nothing to do for a release.** The Worker reads `update.txt` from the newest release, at most every five minutes, and puts its version,
+  size and SHA-256 on the page. If GitHub does not answer, it uses the last it saw, or sends people to the release's page.
+- **Keep it true.** When a gesture, a requirement or anything about privacy or signing changes in the main README, change it here too.
+- **Deploying:** push to `main`. Cloudflare Workers Builds deploys when anything in `site/` changes. A change only here does not build the app.
+- **Trying it:** `npx wrangler dev` in this folder.
+- **No analytics.** The footer says so. Change it if that changes. Cloudflare's Bot Fight Mode adds a script of its own, which is what the
+  nonce in the page's security policy is for.
+- The domain sends and receives no mail.

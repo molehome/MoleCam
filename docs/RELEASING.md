@@ -24,7 +24,8 @@ same way, release, and tell people to install that version by hand.
 2. Tag that commit. On GitHub: **Releases > Draft a new release**, make the tag, for example `v1.2.3`, on `main`, tick **Set as a
    pre-release** and publish. It is empty, and nobody is offered it yet. Or push the tag with git. GitHub builds and tests it all again.
 3. GitHub then asks for approval. Look at the run, and choose **Review deployments > Approve**. No AI or automation may do this.
-4. The setup program, `update.txt` and `update.sig` are added, and it becomes the newest release. Each copy of MoleCam notices within a day.
+4. The setup program, `update.txt` and `update.sig` are added, and it becomes the newest release. Each copy of MoleCam notices within a day,
+   and [molecam.fyi](https://molecam.fyi) within minutes of its next visitor.
 
 To stop a bad release, delete it, or publish a newer one. MoleCam never goes back to an older version.
 

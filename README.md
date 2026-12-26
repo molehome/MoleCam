@@ -1,5 +1,7 @@
 # MoleCam
 
+**[molecam.fyi](https://molecam.fyi)** shows what it does, and has the download.
+
 A camera for Windows 11 on ARM that sits between your webcam and your video calls. It blurs your room and answers to your hands.
 You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 
@@ -70,6 +72,8 @@ Click the tray icon, a ring with an orange centre. To practise, open the Windows
 | Ctrl+Alt+Shift+F | Freeze, or carry on |
 | Ctrl+Alt+Shift+N | Back to normal |
 
+The picture is black for a moment at the start of a call, while your webcam wakes up.
+
 A label at the top of your screen says when others cannot see you, or see a still picture. It is left out of screen sharing.
 
 If you are black or frozen when a call closes, the next one opens in black, until you come back or exit the app. A frozen picture
@@ -124,6 +128,7 @@ With **Show what it sees** on, it also holds measurements of your hands.
 | `pictures/` | The mole and its molehill. `tools/pictures/` renders them |
 | `update/` | The updater, the only part that uses the network |
 | `installer/` | The setup program |
+| `site/` | The website, [molecam.fyi](https://molecam.fyi). No part of the app. See [its README](site/README.md) |
 
 - `motion/vision.cpp` finds hands, the face and your outline. `motion/gestures.cpp` decides what is a gesture, and holds every
   hold time and distance. `motion/motion.cpp` draws the effects.
@@ -145,7 +150,7 @@ On Windows 11 on ARM with Visual Studio 2022 or later and its C++ ARM64 tools:
 
 `motion/` and its tests also build on Linux with the same commands, without `-A ARM64`.
 
-Every push does this on GitHub, on Windows 11 on ARM, then:
+Every push that changes more than `site/` does this on GitHub, on Windows 11 on ARM, then:
 - `tests/end_to_end.ps1` runs the setup program, looks at the camera through Windows and Microsoft Edge, then uninstalls it and checks
   that nothing is left
 - `tests/update.ps1` tries forged, damaged, swapped and older updates, then installs a real one

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoleCam: a camera that answers to your hands</title>
+<meta name="description" content="A free, open-source camera for video calls on Windows 11 on ARM. It blurs your room, and two fingers to your temple make you vanish. Everything runs on your computer.">
+<link rel="canonical" href="https://molecam.fyi/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://molecam.fyi/">
+<meta property="og:title" content="MoleCam: a camera that answers to your hands">
+<meta property="og:description" content="Two fingers to your temple, and you’re gone. A free camera for video calls on Windows 11 on ARM.">
+<meta property="og:image" content="https://molecam.fyi/img/share.jpg">
+<meta property="og:image:alt" content="A mole at night on its molehill beside an old television, under the words Gone Underground, back shortly">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#17204a">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
+<link rel="preload" href="/fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="night">
+  <header class="top wrap">
+    <a class="mark" href="/"><img src="/icon.svg" alt="" width="34" height="34">MoleCam</a>
+    <nav aria-label="Main"><a href="#private">Privacy</a><a href="#install">Install</a><a href="https://github.com/molehome/MoleCam">Source code</a></nav>
+  </header>
+
+  <main id="main">
+  <section class="hero wrap">
+    <div class="pitch">
+      <h1>Two fingers to your temple, and you’re gone.</h1>
+      <p>MoleCam is a free camera for video calls. It sits between your webcam and Teams, Meet or Zoom, blurs your room, and answers to your hands.</p>
+      <p class="get"><a class="button" data-download href="https://github.com/molehome/MoleCam/releases/latest">Download MoleCam</a></p>
+      <p class="needs"><span data-version>For</span> Windows 11 on <strong>ARM</strong> only. <a href="#which">Is that my computer?</a></p>
+      <p class="wrong-pc" id="wrong-pc" hidden>This computer doesn’t look like Windows on ARM, so MoleCam won’t install on it.</p>
+    </div>
+
+    <div class="tv">
+      <div class="aerial" aria-hidden="true"></div>
+      <div class="cabinet">
+        <div class="screen">
+          <canvas id="call" width="1280" height="720" role="img" aria-label="A drawing of someone on a video call in their study"></canvas>
+          <noscript><img src="/img/mole.webp" alt="What callers see when you vanish: a mole on its molehill, with the words Gone Underground, back shortly"></noscript>
+        </div>
+        <form class="panel" id="panel" hidden>
+          <label class="switch"><input type="checkbox" id="blur" checked><span>Blur background</span></label>
+          <fieldset>
+            <legend>When I vanish, leave</legend>
+            <label><input type="radio" name="leave" value="mole" checked><span>The mole</span></label>
+            <label><input type="radio" name="leave" value="room"><span>An empty room</span></label>
+            <label><input type="radio" name="leave" value="black"><span>Black</span></label>
+          </fieldset>
+        </form>
+      </div>
+      <p class="caption" id="caption" role="status">What the other people on your call see.</p>
+    </div>
+  </section>
+
+  <section class="signs-band" aria-labelledby="signs-title">
+    <div class="wrap">
+      <h2 id="signs-title">Four signals. Try one on the television.</h2>
+      <div class="signs">
+        <button type="button" data-do="temple"><img src="/img/sign-temple.webp" alt="" width="480" height="360"><strong>Vanish</strong><span>Two fingers to your temple or forehead, held for half a second. Do it again to come back.</span></button>
+        <button type="button" data-do="pinch"><img src="/img/sign-pinch.webp" alt="" width="480" height="360"><strong>Zoom</strong><span>Pinch with both hands and stretch, up to three times closer. Push together to zoom out.</span></button>
+        <button type="button" data-do="thumb"><img src="/img/sign-thumb.webp" alt="" width="480" height="360"><strong>Confetti</strong><span>A thumbs up, held for a little under a second.</span></button>
+        <button type="button" data-do="heart"><img src="/img/sign-heart.webp" alt="" width="480" height="360"><strong>Hearts</strong><span>A heart made with both hands, held for half a second.</span></button>
+      </div>
+      <p class="aside">Gestures are off until you turn them on, and each can be turned off by itself. There’s a keyboard shortcut for vanishing too: Ctrl+Alt+Shift+V.</p>
+    </div>
+  </section>
+  </main>
+</div>
+
+<div class="soil">
+  <section class="wrap private" id="private">
+    <div>
+      <h2>Your pictures stay on your computer</h2>
+      <p class="lead">MoleCam finds your hands and your outline with models that run on your own processor. Nothing is recorded or sent.</p>
+      <dl>
+        <div><dt>The camera part can’t go online</dt><dd>It has no network code, and the installer adds a firewall rule that blocks it.</dd></div>
+        <div><dt>A separate program looks for updates</dt><dd>Once a day it asks GitHub for a newer version. You can turn that off. An update installs only when you say so, and only if it carries our signature.</dd></div>
+        <div><dt>Your webcam rests when you do</dt><dd>It’s only on while an app is watching.</dd></div>
+        <div><dt>If the blur or an effect fails, callers see a card</dt><dd>It won’t show your room by accident.</dd></div>
+      </dl>
+    </div>
+    <figure>
+      <img src="/img/mole.webp" alt="A mole at night on its molehill beside an old television, under the words Gone Underground, back shortly" width="1280" height="720" loading="lazy">
+      <figcaption>What callers see if you leave the mole in charge.</figcaption>
+    </figure>
+  </section>
+
+  <section class="wrap know">
+    <h2>Before you vanish</h2>
+    <ul>
+      <li><strong>People can still hear you.</strong> MoleCam never touches your microphone. Mute yourself as well.</li>
+      <li><strong>Turn off the blur in Teams and in your webcam’s own settings.</strong> Teams would blur the effects, and a webcam’s blur hides your hands from MoleCam.</li>
+      <li><strong>An empty room is partly invented.</strong> What’s always behind you is painted by an AI model on your computer, so it’s a likely wall or shelf, not yours. It can make mistakes. When it matters, use the shortcut: it goes to black at once.</li>
+    </ul>
+  </section>
+</div>
+
+<div class="morning">
+  <section class="wrap install" id="install">
+    <h2>Install it</h2>
+    <p id="which">You need Windows 11 on an ARM processor, such as a Snapdragon laptop, and administrator rights. To check, open <strong>Settings &gt; System &gt; About</strong> and look for “ARM-based processor” beside <strong>System type</strong>. It won’t run on Intel or AMD computers.</p>
+    <ol>
+      <li>
+        <h3>Download the setup program</h3>
+        <p><a class="button" data-download href="https://github.com/molehome/MoleCam/releases/latest">Download MoleCam</a></p>
+        <p class="small" data-file>The file is MoleCam-setup.exe, on the newest release’s page on GitHub.</p>
+      </li>
+      <li>
+        <h3>Check it’s the real one</h3>
+        <p>MoleCam <a href="https://github.com/molehome/MoleCam/blob/main/CODE_SIGNING.md">isn’t signed for Windows yet</a>, so check the file’s fingerprint. Open PowerShell in your Downloads folder and paste this. <span data-expect>It must match the SHA-256 on <a href="https://github.com/molehome/MoleCam/releases/latest">the release’s page</a>.</span></p>
+        <div class="command"><code id="command" data-command tabindex="0">(Get-FileHash .\MoleCam-setup.exe).Hash</code><button type="button" id="copy" hidden>Copy</button></div>
+      </li>
+      <li>
+        <h3>Close your calls and run it</h3>
+        <p>Windows may say it protected your PC. If the check passed, choose <strong>More info &gt; Run anyway</strong>. If a work computer won’t allow it, ask your IT team.</p>
+      </li>
+      <li>
+        <h3>Choose MoleCam in your call</h3>
+        <p>Pick <strong>MoleCam (Windows Virtual Camera)</strong> as your camera. Restart the call app if it was already open. To practise first, open the Windows Camera app and switch to MoleCam.</p>
+      </li>
+    </ol>
+    <p class="small">To remove it, use <strong>Settings &gt; Apps &gt; Installed apps</strong>. The <a href="https://github.com/molehome/MoleCam#readme">full instructions</a> cover every menu, shortcut and problem we know of.</p>
+  </section>
+
+  <section class="wrap credit">
+    <h2>The idea came from Slipring</h2>
+    <p>Ahsan Ayaz shared <a href="https://github.com/AhsanAyaz/slipring">Slipring</a> on Reddit: touch two fingers to your forehead and vanish from the call. It runs on Linux with an NVIDIA card. MoleCam was written separately for Windows on ARM and uses none of its code. If you’re on Linux, try the original.</p>
+  </section>
+</div>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>MoleCam is free and open source under the <a href="https://github.com/molehome/MoleCam/blob/main/LICENSE">Apache License 2.0</a>, with no warranty. <a href="https://github.com/molehome/MoleCam/issues">Report a problem</a> or <a href="https://github.com/molehome/MoleCam/security/advisories/new">report a security problem privately</a>.</p>
+    <p>This website has no adverts and no analytics, and the television never uses your camera. Cloudflare hosts it, sees your internet address, and may set a cookie to tell people from bots. Downloads come from GitHub.</p>
+  </div>
+</footer>
+</body>
+</html>

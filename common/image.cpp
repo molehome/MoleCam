@@ -188,6 +188,12 @@ const char* CardText(Status status) {
 Frame DrawCard(Status status, uint32_t w, uint32_t h) {
     Frame f;
     if (!ValidSize(w, h)) return f;
+    if (status == Status::Starting) {  // plain black: it is up for a moment whenever a call opens the camera
+        f.width = w; f.height = h;
+        f.nv12.assign(Nv12Size(w, h), 128);
+        std::fill_n(f.nv12.begin(), size_t{w} * h, uint8_t(16));
+        return f;
+    }
     if (behind_cards.nv12.empty()) {
         f.width = w; f.height = h;
         f.nv12.resize(Nv12Size(w, h));

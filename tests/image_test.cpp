@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -91,7 +92,7 @@ static void Cards(const char* folder) {
             const Frame f = DrawCard(Status(i), w, h);
             CHECK(f.nv12.size() == Nv12Size(w, h));
             size_t bright = 0; for (size_t p = 0; p < size_t{w} * h; ++p) bright += f.nv12[p] == 225;
-            CHECK(bright > 0);
+            CHECK(Status(i) == Status::Starting ? size_t(std::count(f.nv12.begin(), f.nv12.begin() + size_t{w} * h, 16)) == size_t{w} * h : bright > 0);
             if (folder && w == 640) {
                 std::ofstream o(std::string(folder) + "/card" + std::to_string(i) + ".nv12", std::ios::binary);
                 o.write(reinterpret_cast<const char*>(f.nv12.data()), std::streamsize(f.nv12.size()));
@@ -117,9 +118,10 @@ static void Stamps() {
 int main(int argc, char** argv) {
     Headers(); Sizes(); Bars(); Unpack(); Modes(); Stamps(); Cards(nullptr);
     if (argc > 1) {  // the pictures' folder, and perhaps one to write the cards to
-        const Frame plain = DrawCard(Status::Starting, 1280, 720);
-        UseCardPicture("nowhere"); CHECK(DrawCard(Status::Starting, 1280, 720).nv12 == plain.nv12);
-        UseCardPicture(argv[1]); CHECK(DrawCard(Status::Starting, 1280, 720).nv12 != plain.nv12);
+        const Frame plain = DrawCard(Status::Paused, 1280, 720), black = DrawCard(Status::Starting, 1280, 720);
+        UseCardPicture("nowhere"); CHECK(DrawCard(Status::Paused, 1280, 720).nv12 == plain.nv12);
+        UseCardPicture(argv[1]); CHECK(DrawCard(Status::Paused, 1280, 720).nv12 != plain.nv12);
+        CHECK(DrawCard(Status::Starting, 1280, 720).nv12 == black.nv12);
         Cards(argc > 2 ? argv[2] : nullptr);
         std::vector<Frame> all;
         for (uint32_t i = 1; i <= uint32_t(Status::NoBlur); ++i) all.push_back(DrawCard(Status(i), 1920, 1080));

@@ -1,6 +1,7 @@
 name: Build
 on:
   push:
+    paths-ignore: ['site/**']  # the website. Release tags are always built
   workflow_dispatch:
 permissions:
   contents: read

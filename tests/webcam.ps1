@@ -65,7 +65,7 @@ try {
     Start-App
     Look 'card: NO CAMERA' | Out-Null
     Start-Watch; Start-Sleep 6; Stop-Process -Id $watch.Id
-    Check 'the card does not flicker while the app keeps trying' (@((Get-Content "$lab\watch.txt") -match 'STARTING').Count -le 1 -and (Seen) -like 'card: NO CAMERA*')
+    Check 'the card does not flicker while the app keeps trying' (@((Get-Content "$lab\watch.txt") -match 'black').Count -le 1 -and (Seen) -like 'card: NO CAMERA*')
     Start-Sleep 1
 
     Step 'Different kinds of webcam'
