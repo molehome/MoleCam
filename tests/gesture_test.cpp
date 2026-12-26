@@ -71,7 +71,7 @@ struct Actor {
             for (Hand& x : h) Shift(x, speed * (1.0f / 30));
         }
     }
-    int All() const { return count[1] + count[2] + count[3] + count[4]; }
+    int All() const { return count[1] + count[2] + count[3]; }
 };
 
 int main() {
@@ -88,8 +88,7 @@ int main() {
     { Actor a; Hand v = Make(kVictory, 800, 400); Shift(v, temple - (v.at[IndexTip] + v.at[MiddleTip]) * 0.5f); a.For(2, {v}); CHECK(a.count[1] == 1 && a.All() == 1); }
     { Actor a; Hand v = Make(kVictory, 800, 400); Shift(v, Point{850, 235} - (v.at[IndexTip] + v.at[MiddleTip]) * 0.5f); a.For(2, {v}); CHECK(a.All() == 0); }
 
-    { Actor a; a.For(3, {Make(kOpen, 900, 400)}); CHECK(a.count[int(Gesture::Freeze)] == 1 && a.All() == 1); }
-    { Actor a; a.For(1.0, {Make(kOpen, 900, 400)}); a.For(1, {}); CHECK(a.All() == 0); }
+    { Actor a; a.For(3, {Make(kOpen, 900, 400)}); CHECK(a.All() == 0); }  // an open hand means nothing
     { Actor a; for (int i = 0; i < 8; ++i) a.For(0.3, {Make(kOpen, i % 2 ? 960.f : 840.f, 400)}, Someone(), {i % 2 ? -400.f : 400.f, 0}); CHECK(a.All() == 0); }  // a wave
     { Actor a; a.For(3, {Make(kOpen, 400, 400), Make(kOpen, 900, 400, 90, true)}); CHECK(a.All() == 0); }  // talking with both hands
 
@@ -116,7 +115,7 @@ int main() {
     { Actor a; a.For(1, {Pinch(500, 400, false)}); CHECK(!a.last.zooming); }  // one hand is not enough
     {
         Actor a;
-        a.allowed = {false, false, false, false, false};
+        a.allowed = {false, false, false, false};
         a.For(2, {Salute(temple)}); a.For(3, {Make(kOpen, 900, 400)}); a.For(2, {Make(kThumb, 900, 400)}); a.For(2, Heart());
         a.For(1, {Pinch(500, 400, false), Pinch(780, 400, true)});
         CHECK(a.All() == 0 && !a.last.zooming);

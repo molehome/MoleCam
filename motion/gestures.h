@@ -8,10 +8,10 @@
 
 namespace molecam {
 
-enum class Gesture { None, Vanish, Freeze, Confetti, Hearts };
-constexpr int kGestures = 5;
+enum class Gesture { None, Vanish, Confetti, Hearts };
+constexpr int kGestures = 4;
 
-struct Allowed { bool vanish = true, freeze = true, zoom = true, confetti = true, hearts = true; };
+struct Allowed { bool vanish = true, zoom = true, confetti = true, hearts = true; };
 
 struct Read {
     Gesture fired = Gesture::None;    // set once, when a pose has been held for long enough
@@ -21,7 +21,6 @@ struct Read {
     bool zooming = false;
     float stretch = 1;                // hands' distance now over their distance when the pinch began
     Point zoom_from, zoom_at;         // midpoint then and now
-    bool hand_raised = false;         // any hand in view
     std::vector<Hand> hands;          // where they are, so that the blur can leave them alone
 };
 

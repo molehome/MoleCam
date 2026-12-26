@@ -13,23 +13,26 @@
 #include "log.h"
 #include "registration.h"
 #include "resource.h"
+#include "update.h"
+#include "updates.h"
 #include "webcam.h"
 
 using namespace molecam;
 
 namespace {
 
-constexpr UINT kTray = WM_APP + 1;
+constexpr UINT kTray = WM_APP + 1, kUpdated = WM_APP + 3;  // kAskInCall is between them
 constexpr UINT_PTR kTimer = 1;
 constexpr wchar_t kSettings[] = L"Software\\MoleCam";
 constexpr wchar_t kRun[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-constexpr wchar_t kWindow[] = L"MoleCamTray";
-enum : UINT { kPause = 100, kStartup, kExit, kBlur, kGestures, kAllowVanish, kAllowFreeze, kAllowZoom, kAllowConfetti, kAllowHearts,
-              kVanish, kFreeze, kReset, kConfetti, kHearts, kZap, kCard, kExplain, kRoom, kBlack, kFirstCamera = 1000 };
+enum : UINT { kPause = 100, kStartup, kExit, kBlur, kGestures, kAllowVanish, kAllowZoom = 107, kAllowConfetti, kAllowHearts,
+              kVanish, kFreeze, kReset, kConfetti, kHearts, kZap, kCard, kExplain, kRoom, kBlack, kLookDaily, kInstallUpdate, kLookNow, kFirstCamera = 1000 };
 
 Engine engine;
 std::vector<CameraInfo> listed;  // what the open menu shows
 UINT taskbar_created;
+Updates updates;
+bool look_daily = false, offered = false;  // offered: the last bubble was about an update
 
 std::wstring ReadSetting(const wchar_t* key, const wchar_t* name) {
     wchar_t value[1024];
@@ -52,7 +55,6 @@ const Choice kChoices[] = {
     {kBlur, L"Blur", L"Blur background", [](Settings& s) -> bool& { return s.blur; }},
     {kGestures, L"Gestures", L"Turn gestures on", [](Settings& s) -> bool& { return s.gestures; }},
     {kAllowVanish, L"Vanish", L"Two fingers to temple: vanish", [](Settings& s) -> bool& { return s.allowed.vanish; }},
-    {kAllowFreeze, L"Freeze", L"Open palm, held still: freeze", [](Settings& s) -> bool& { return s.allowed.freeze; }},
     {kAllowZoom, L"Zoom", L"Pinch both hands and stretch: zoom", [](Settings& s) -> bool& { return s.allowed.zoom; }},
     {kAllowConfetti, L"Confetti", L"Thumbs up: confetti", [](Settings& s) -> bool& { return s.allowed.confetti; }},
     {kAllowHearts, L"Hearts", L"Heart with both hands: hearts", [](Settings& s) -> bool& { return s.allowed.hearts; }},
@@ -154,6 +156,59 @@ void ShowIcon(HWND window, DWORD action) {
     }
 }
 
+// A bubble by the clock. Never during a call: it might be shared.
+void Tell(HWND window, const std::wstring& title, const std::wstring& text, bool offer = false) {
+    if (engine.Watched()) return;
+    NOTIFYICONDATAW n = Icon(window);
+    n.uFlags |= NIF_INFO;
+    n.dwInfoFlags = NIIF_NONE;
+    wcsncpy_s(n.szInfoTitle, title.c_str(), _TRUNCATE);
+    wcsncpy_s(n.szInfo, text.c_str(), _TRUNCATE);
+    Shell_NotifyIconW(NIM_MODIFY, &n);
+    offered = offer;
+}
+
+void InstallUpdate(HWND window) {
+    static bool asking = false;
+    const std::wstring version = Updates::Found();
+    if (version.empty() || asking || updates.Busy()) return;
+    if (engine.Watched()) return;  // the menu says why
+    asking = true;
+    const int yes = MessageBoxW(nullptr, (L"Install MoleCam " + version + L" now?\n\nIt downloads about 60 MB, then Windows asks for permission. Your camera stops for "
+        L"a minute while it installs, and MoleCam starts again by itself.").c_str(), L"MoleCam", MB_OKCANCEL | MB_ICONQUESTION | MB_SETFOREGROUND);
+    asking = false;
+    if (yes != IDOK) return;
+    Log(L"Fetching MoleCam %ls", version.c_str());
+    if (updates.Start(window, kUpdated, Updates::kInstall)) Tell(window, L"MoleCam", L"Downloading MoleCam " + version + L"\x2026");
+}
+
+void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
+    updates.Done();
+    const bool answered = result == kUpToDate || result == kUpdateFound;
+    if (ask != Updates::kInstall) Updates::Looked(answered);
+    if (ask == Updates::kInstall) {
+        if (result == kUpToDate) return;  // Setup is on its way, and will close this program
+        Log(L"The update was not installed: %d", result);
+        Tell(window, L"MoleCam was not updated",
+             result == kNoAnswer ? L"GitHub could not be reached, or the download stopped. Nothing was changed." :
+             result == kNotGenuine ? L"The download was not genuine, so it was deleted. Nothing was changed." :
+             result == kInCall ? L"An app is using the camera. Try again after your call." :
+             result == kNotAllowed ? L"Windows was not given permission. Nothing was changed." : L"Something went wrong. Nothing was changed.");
+        return;
+    }
+    if (!answered) Log(L"Looking for updates failed: %d", result);
+    if (const std::wstring version = Updates::Found(); result == kUpdateFound && !version.empty()) {
+        // Mention each version once, unless asked.
+        if (ask == Updates::kQuietly && ReadSetting(kSettings, L"UpdateMentioned") == version) return;
+        Log(L"MoleCam %ls is available", version.c_str());
+        WriteSetting(kSettings, L"UpdateMentioned", version);
+        Tell(window, L"MoleCam " + version + L" is available", L"Click here to install it, or use the menu later.", true);
+    } else if (ask == Updates::kCheck) {
+        Tell(window, L"MoleCam", result == kUpToDate ? L"You have the newest version, " + std::wstring(MOLECAM_VERSION_WIDE) + L"." :
+                                 result == kNotGenuine ? std::wstring(L"The answer from GitHub was not genuine, so it was ignored.") : std::wstring(L"GitHub could not be reached. Try again later."));
+    }
+}
+
 void ShowMenu(HWND window, POINT at) {
     HMENU menu = CreatePopupMenu(), cameras = CreatePopupMenu();
     listed = ListCameras();
@@ -165,6 +220,10 @@ void ShowMenu(HWND window, POINT at) {
         AppendMenuW(cameras, MF_STRING | (listed[i].id == chosen ? MF_CHECKED : 0), kFirstCamera + 1 + UINT(i), listed[i].name.c_str());
 
     AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, Describe());
+    if (const std::wstring version = Updates::Found(); !version.empty()) {
+        const bool wait = engine.Watched() || updates.Busy();
+        AppendMenuW(menu, MF_STRING | (wait ? MF_GRAYED : 0), kInstallUpdate, (L"Install MoleCam " + version + (updates.Busy() ? L" (downloading)" : wait ? L" (after your call)" : L"\x2026")).c_str());
+    }
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (engine.Paused() ? MF_CHECKED : 0), kPause, L"Pause video");
     const Settings settings = engine.Chosen();
@@ -184,7 +243,7 @@ void ShowMenu(HWND window, POINT at) {
     tick(away, kRoom);
     tick(gestures, kGestures);
     AppendMenuW(gestures, MF_SEPARATOR, 0, nullptr);
-    for (UINT c : {kAllowVanish, kAllowFreeze, kAllowZoom, kAllowConfetti, kAllowHearts}) tick(gestures, c);
+    for (UINT c : {kAllowVanish, kAllowZoom, kAllowConfetti, kAllowHearts}) tick(gestures, c);
     AppendMenuW(gestures, MF_SEPARATOR, 0, nullptr);
     tick(gestures, kExplain);
     const Report state = effects ? engine.Effects()->Now() : Report{};
@@ -200,6 +259,12 @@ void ShowMenu(HWND window, POINT at) {
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_POPUP, UINT_PTR(cameras), L"Webcam");
     AppendMenuW(menu, MF_STRING | (ReadSetting(kRun, L"MoleCam").empty() ? 0 : MF_CHECKED), kStartup, L"Start with Windows");
+    HMENU newer = CreatePopupMenu();
+    AppendMenuW(newer, MF_STRING | (look_daily ? MF_CHECKED : 0), kLookDaily, L"Look for updates once a day");
+    AppendMenuW(newer, MF_STRING | (updates.Busy() ? MF_GRAYED : 0), kLookNow, L"Look now");
+    AppendMenuW(newer, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(newer, MF_STRING | MF_GRAYED, 0, L"This is MoleCam " MOLECAM_VERSION_WIDE);
+    AppendMenuW(menu, MF_POPUP, UINT_PTR(newer), L"Updates");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kExit, L"Exit");
     SetForegroundWindow(window);  // otherwise clicking elsewhere does not close the menu
@@ -240,7 +305,14 @@ void Choose(HWND window, UINT command) {
         if (command == kConfetti) m->Celebrate(Gesture::Confetti);
         if (command == kHearts) m->Celebrate(Gesture::Hearts);
     }
-    if (command == kPause) {
+    if (command == kLookDaily) {
+        const DWORD value = look_daily = !look_daily;
+        RegSetKeyValueW(HKEY_CURRENT_USER, kSettings, L"LookForUpdates", REG_DWORD, &value, sizeof value);
+    } else if (command == kLookNow) {
+        updates.Start(window, kUpdated, Updates::kCheck);
+    } else if (command == kInstallUpdate) {
+        InstallUpdate(window);
+    } else if (command == kPause) {
         engine.Pause(!engine.Paused());
     } else if (command == kStartup) {
         WriteSetting(kRun, L"MoleCam", ReadSetting(kRun, L"MoleCam").empty() ? StartupCommand() : L"");
@@ -276,12 +348,25 @@ LRESULT CALLBACK Handle(HWND window, UINT message, WPARAM w, LPARAM l) {
         case WM_TIMER: {
             UpdateLabel();
             static const wchar_t* last = nullptr;
+            // Once a day, a couple of minutes after starting, and never while the camera is in use.
+            static const ULONGLONG began = GetTickCount64();
+            static ULONGLONG tried = 0;
+            if (const ULONGLONG t = GetTickCount64(); look_daily && t - began > 120'000 && t - tried > 60'000 && !engine.Watched() && !updates.Busy()) {
+                tried = t;
+                if (Updates::Due()) updates.Start(window, kUpdated, Updates::kQuietly);
+            }
             if (const wchar_t* now = Describe(); now != last) { last = now; ShowIcon(window, NIM_MODIFY); }
             return 0;
         }
         case kTray:
             if (LOWORD(l) == WM_CONTEXTMENU || LOWORD(l) == NIN_SELECT || LOWORD(l) == NIN_KEYSELECT)
                 ShowMenu(window, {short(LOWORD(w)), short(HIWORD(w))});
+            if (LOWORD(l) == NIN_BALLOONUSERCLICK && offered) { offered = false; InstallUpdate(window); }
+            return 0;
+        case kAskInCall:
+            return engine.Watched();
+        case kUpdated:
+            UpdaterSaid(window, int(w), Updates::Ask(l));
             return 0;
         case WM_COMMAND:
             Choose(window, LOWORD(w));
@@ -326,21 +411,26 @@ int Main(HINSTANCE instance) {
 
     engine.UseCamera(ReadSetting(kSettings, L"Camera"));
     engine.Use(LoadSettings());
+    look_daily = ReadNumber(L"LookForUpdates", 1) != 0;
     HRESULT hr = engine.Start(Has(L"--test-pattern"));
     if (FAILED(hr)) return Fail(L"MoleCam could not start.", hr, quiet);
     if (FAILED(hr = AddCamera()))
         return Fail(L"Windows would not add the camera. Install MoleCam again, and check that camera access is on in "
                     L"Settings > Privacy & security > Camera.", hr, quiet);
-    Log(L"Started");
+    Log(L"Started, version %ls", MOLECAM_VERSION_WIDE);
 
     taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
     WNDCLASSW type{};
     type.lpfnWndProc = Handle;
     type.hInstance = instance;
-    type.lpszClassName = kWindow;
+    type.lpszClassName = kTrayWindow;
     RegisterClassW(&type);
-    if (!CreateWindowW(kWindow, L"MoleCam", 0, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr))
+    if (!CreateWindowW(kTrayWindow, L"MoleCam", 0, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr))
         return Fail(L"MoleCam could not start.", HRESULT_FROM_WIN32(GetLastError()), quiet);
+    if (const std::wstring before = ReadSetting(kSettings, L"Version"); before != MOLECAM_VERSION_WIDE) {
+        WriteSetting(kSettings, L"Version", MOLECAM_VERSION_WIDE);
+        if (!before.empty() && !quiet) Tell(FindWindowW(kTrayWindow, nullptr), L"MoleCam", L"This is now MoleCam " MOLECAM_VERSION_WIDE L".");
+    }
     MSG message;
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {
         TranslateMessage(&message);

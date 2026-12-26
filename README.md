@@ -61,6 +61,7 @@ Click the tray icon, a ring with an orange centre. To practise, open the Windows
 | Back to normal | Undoes black, freeze and zoom |
 | Webcam | Which real camera to use |
 | Pause video | Turns the webcam off and shows a card |
+| Updates | Look now, or turn the daily look off. A newer version appears at the top of this menu |
 | Exit | The camera stays in your list and shows a card until you start the app again |
 
 | Shortcut | |
@@ -86,6 +87,14 @@ Choose **When I vanish > Leave an empty room**. You fizzle and pop, and the room
   movement near your edges might show. When it matters, use Ctrl+Alt+Shift+V.
 - **The webcam stays in use** while you are gone, since the rest of the room is live. Others see and hear whatever else is there.
 - The learned room is kept in memory only, and forgotten when the call ends.
+
+## Updates
+Once a day MoleCam looks here for a newer version. If there is one it tells you once, and adds **Install** to the tray menu. Nothing is
+installed until you say so and Windows has asked for permission, and never while an app is using your camera.
+
+- `MoleCamUpdate.exe` does this. The app that sees your camera still cannot use the network. See [Privacy](CODE_SIGNING.md#privacy).
+- Every update must carry molehome's signature. Anything else is deleted, and so is an older version.
+- **If an administrator's password for another account was used**, start MoleCam from the Start menu afterwards.
 
 ## If something goes wrong
 | You see | Do this |
@@ -113,6 +122,7 @@ With **Show what it sees** on, it also holds measurements of your hands.
 | `common/` | The picture format, resizing and the cards |
 | `models/` | Google's hand, face and person models, and LaMa, which paints rooms. `tools/room/` converts it |
 | `pictures/` | The mole and its molehill. `tools/pictures/` renders them |
+| `update/` | The updater, the only part that uses the network |
 | `installer/` | The setup program |
 
 - `motion/vision.cpp` finds hands, the face and your outline. `motion/gestures.cpp` decides what is a gesture, and holds every
@@ -124,7 +134,7 @@ With **Show what it sees** on, it also holds measurements of your hands.
 - While others see black or the mole, the live picture is not used at all. With an empty room it is, everywhere but where you are. A zap takes about a second, so until it ends people can still see parts of you. If an effect fails, callers see a card, never the plain picture.
 - The models run on the processor with ONNX Runtime **1.26.0, on purpose**: later official builds can send usage figures to
   Microsoft, and Google's own MediaPipe library sends them to Google. `tests/no_network.py` fails the build if any shipped file
-  could reach the network.
+  but the updater could reach the network.
 
 ## Build and test
 On Windows 11 on ARM with Visual Studio 2022 or later and its C++ ARM64 tools:
@@ -138,6 +148,7 @@ On Windows 11 on ARM with Visual Studio 2022 or later and its C++ ARM64 tools:
 Every push does this on GitHub, on Windows 11 on ARM, then:
 - `tests/end_to_end.ps1` runs the setup program, looks at the camera through Windows and Microsoft Edge, then uninstalls it and checks
   that nothing is left
+- `tests/update.ps1` tries forged, damaged, swapped and older updates, then installs a real one
 - `tests/webcam.ps1` puts it through a rough day with fake webcams: unplugged, frozen, busy and refusing to start; pause, blur,
   black, freeze and a thumbs up; two apps at once; the camera service restarting; 40 quick openings; and a long watch for leaks
 

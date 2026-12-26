@@ -126,7 +126,7 @@ int main(int argc, char** argv) {
         }
         CHECK(run(someone, 3).nv12 == someone.nv12);  // blur is off, and no trace is left
 
-        s.gestures = true; motion.Use(s);             // freezing needs some past to go back to
+        s.gestures = true; motion.Use(s);
         run(someone, 60);
         motion.ToggleFreeze();
         run(someone, 15);

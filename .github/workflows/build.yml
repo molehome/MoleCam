@@ -41,6 +41,13 @@ jobs:
         run: |
           npm install --prefix tests --no-save --no-package-lock puppeteer-core@24
           ./tests/end_to_end.ps1 dist/MoleCam-setup.exe
+      - name: Update it, with forgeries first
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DPackage=$pwd\dist\MoleCam-arm64" /DVersion=99.0.0 "/O$pwd\newer" installer\molecam.iss
+          if ($LASTEXITCODE) { exit 1 }
+          ./tests/update.ps1 dist/MoleCam-setup.exe newer/MoleCam-setup.exe 99.0.0 build/Release
       - name: Put it through a rough day with fake webcams
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -51,3 +58,37 @@ jobs:
           name: menu
           path: menu.png
           if-no-files-found: ignore
+
+  # Only for a tag such as v1.2.3, and only once molehome has approved it by hand. See docs/RELEASING.md.
+  release:
+    needs: arm64
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: MoleCam-setup
+          path: release
+      - name: Sign and publish
+        shell: pwsh
+        env:
+          UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "The tag is $env:GITHUB_REF_NAME, but this is version $version" }
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE) { throw 'The tag is not on main' }
+          ./tools/release/sign.ps1 release/MoleCam-setup.exe $version
+          $env:UPDATE_KEY = $null
+          $hash = (Get-FileHash release/MoleCam-setup.exe).Hash
+          "Download **MoleCam-setup.exe** and run it. If you have MoleCam already, it offers this update itself.`n`nSHA-256: ``$hash``" | Set-Content notes.md
+          gh release create "v$version" release/MoleCam-setup.exe release/update.txt release/update.sig --verify-tag --title "MoleCam $version" --notes-file notes.md --generate-notes
+          if ($LASTEXITCODE) { exit 1 }

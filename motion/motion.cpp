@@ -57,7 +57,6 @@ void Motion::Celebrate(Gesture kind) { std::lock_guard hold(track_lock_); Read r
 Report Motion::Now() const { std::lock_guard hold(lock_); return report_; }
 
 void Motion::Forget() {
-    past_.clear();
     outline_ok_ = false;
     outline_.at.clear();
     hands_seen_.clear();
@@ -71,9 +70,9 @@ void Motion::Forget() {
 
 void Motion::Leave() {
     Forget();
-    if ((frozen_ && !thaw_wanted_) || leaving_) vanished_ = true;
+    if (frozen_ || leaving_) vanished_ = true;
     leaving_ = arriving_ = fizz_ = false;
-    frozen_ = thaw_wanted_ = false;
+    frozen_ = false;
     freeze_at_ = -10;
     ice_ = ice_done_ = {};
     ice_alpha_ = {};
@@ -152,7 +151,6 @@ void Motion::Act(const Read& r, double now) {
     zooming_ = r.zooming;
     switch (r.fired) {
         case Gesture::Vanish: want_vanish_ = true; break;
-        case Gesture::Freeze: want_freeze_ = true; break;
         case Gesture::Confetti:
         case Gesture::Hearts:
             // Nobody should burst into confetti while they are supposed to be invisible.
@@ -322,7 +320,6 @@ void Motion::Process(Frame& frame, double now) {
         width_ = frame.width;
         height_ = frame.height;
         outline_ok_ = false;
-        past_.clear();
         room_.Forget();
         room_said_ = empty_ = fizz_ = false;
         outline_.at.clear();  // but a frozen picture stays, at its own size: only the person may bring back a live one
@@ -344,10 +341,9 @@ void Motion::Process(Frame& frame, double now) {
         for (const Read& r : asked_) reads.emplace_back(r, -10.0);
         asked_.clear();
     }
-    bool hand = !past_.empty() && past_.back().hand;
     {
         std::lock_guard hold(lock_);
-        for (auto& [read, at] : reads) { Act(read, now); hand = read.hand_raised; hands_seen_ = std::move(read.hands); hands_at_ = at; }
+        for (auto& [read, at] : reads) { Act(read, now); hands_seen_ = std::move(read.hands); hands_at_ = at; }
     }
     bool vanish, black, freeze, reset;
     {
@@ -359,7 +355,7 @@ void Motion::Process(Frame& frame, double now) {
     }
 
     if (reset) {
-        vanished_ = empty_ = fizz_ = leaving_ = arriving_ = frozen_ = thaw_wanted_ = zooming_ = false;
+        vanished_ = empty_ = fizz_ = leaving_ = arriving_ = frozen_ = zooming_ = false;
         freeze_at_ = -10;
         zoom_want_ = 1;
         pieces_.clear();
@@ -391,34 +387,19 @@ void Motion::Process(Frame& frame, double now) {
         zap_at_ = now;
         if (!settings.blur) outline_.at.clear();  // the last one may be old
         // Coming back is always to a live picture.
-        frozen_ = thaw_wanted_ = false;
+        frozen_ = false;
         freeze_at_ = -10;
         pieces_.clear();
     } else if (freeze && !vanished_ && !leaving_ && !arriving_) {
+        frozen_ = !frozen_;
+        freeze_at_ = now;
         if (frozen_) {
-            thaw_wanted_ = true;  // but not while the hand that asked for it is still up
-            thaw_wanted_at_ = now;
-        } else if (past_.empty()) {  // asked for from the menu, with no hand involved: this very picture will do
             if (settings.blur) FindOutline(now);
             ice_ = frame;
             ice_alpha_ = outline_ok_ ? outline_ : Plane{};
             ice_ready_ = false;
-            frozen_ = true;
-            freeze_at_ = now;
-        } else {
-            // A picture from before the hand came up, or everyone would see it frozen in the air.
-            // Go back to a stretch with no hand in it, since a hand on its way up is often too blurred to be noticed.
-            const Past* pick = &past_.front();
-            for (size_t i = 0; i + 3 < past_.size(); ++i)
-                if (!past_[i].hand && !past_[i + 1].hand && !past_[i + 2].hand && !past_[i + 3].hand) pick = &past_[i];
-            ice_ = pick->frame;
-            ice_alpha_ = pick->alpha;
-            ice_ready_ = false;
-            frozen_ = true;
-            freeze_at_ = now;
         }
     }
-    if (thaw_wanted_ && (!hand || now - thaw_wanted_at_ > 2.5)) { thaw_wanted_ = false; if (frozen_) { frozen_ = false; freeze_at_ = now; } }
 
     float gone = 0;
     if (settings.card) FitCard(frame.width, frame.height);  // ready before it is wanted
@@ -448,7 +429,6 @@ void Motion::Process(Frame& frame, double now) {
         return;
     }
 
-    if (!settings.gestures || !settings.allowed.freeze) past_.clear();
     if (settings.blur || gone > 0) FindOutline(now);
     if (!settings.room) { room_.Forget(); room_said_ = false; }
     else if (gone <= 0 && !(now - learned_at_ < Room::kEvery && now >= learned_at_)) {
@@ -459,16 +439,6 @@ void Motion::Process(Frame& frame, double now) {
         if (ready && !room_said_) Say("Room learned. You can vanish from it now.");
         room_said_ = ready;
     }
-    if (settings.gestures && settings.allowed.freeze && !frozen_ && (past_.empty() || now - past_.back().at > 0.15)) {
-        Past p;
-        if (past_.size() >= 20) { p = std::move(past_.front()); past_.pop_front(); }
-        p.frame = frame;
-        p.alpha = outline_ok_ ? outline_ : Plane{};
-        p.at = now;
-        p.hand = hand;
-        past_.push_back(std::move(p));
-    }
-
     const float ice = std::min(1.0f, float((now - freeze_at_) / kFade));
     // Pictures of different sizes cannot be blended, so then the frozen one takes over at once.
     const float mix = !frozen_ ? 1 - ice : ice_.width == frame.width && ice_.height == frame.height ? ice : 1;

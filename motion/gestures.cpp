@@ -18,7 +18,6 @@ bool Folded(Finger f) { return f.reach < 0.95f || f.line < 0; }
 double Hold(Gesture g) {
     switch (g) {
         case Gesture::Vanish: return 0.5;
-        case Gesture::Freeze: return 1.2;
         case Gesture::Confetti: return 0.7;
         case Gesture::Hearts: return 0.5;
         default: return 1e9;
@@ -55,8 +54,6 @@ Gesture Pose(const std::vector<Hand>& hands, const std::optional<Face>& face, Po
             return Gesture::Hearts;
         }
     }
-    int open = 0;
-    for (const Hand& h : hands) { const Shape s = Describe(h); open += s.index && s.middle && s.ring && s.little; }
     for (const Hand& h : hands) {
         const Shape s = Describe(h);
         const float size = h.Size();
@@ -70,15 +67,6 @@ Gesture Pose(const std::vector<Hand>& hands, const std::optional<Face>& face, Po
                 where = tip;
                 return Gesture::Vanish;
             }
-        }
-        // A flat, open hand facing the webcam, fingers up and raised to the shoulder or higher. One hand only: two is someone
-        // talking. A hand resting on a crossed arm is open and flat too, but it leans over and it is low.
-        const Point rise = p[MiddleTip] - p[Wrist];
-        const bool raised = !face || h.Palm().y < face->mouth.y + 1.4f * face->box.h;
-        if (open == 1 && raised && s.index && s.middle && s.ring && s.little && s.thumb && -rise.y > 1.4f * size && std::abs(rise.x) < -0.6f * rise.y &&
-            Distance(p[IndexTip], p[LittleTip]) > 0.55f * size && Distance(p[IndexKnuckle], p[LittleKnuckle]) > 0.45f * Distance(p[Wrist], p[MiddleKnuckle])) {
-            where = h.Palm();
-            return Gesture::Freeze;
         }
         // Thumb up, the rest folded, and the thumb well clear of the fist. One finger may be hard to see. The further out the thumb,
         // the more it may lean.
@@ -95,7 +83,7 @@ Gesture Pose(const std::vector<Hand>& hands, const std::optional<Face>& face, Po
 
 std::string Explain(const std::vector<Hand>& hands, const std::optional<Face>& face) {
     if (hands.empty()) return "No hands seen";
-    static const char* const names[kGestures] = {"no gesture", "VANISH", "FREEZE", "CONFETTI", "HEART"};
+    static const char* const names[kGestures] = {"no gesture", "VANISH", "CONFETTI", "HEART"};
     Point where;
     char part[160];
     std::string out = hands.size() == 1 ? "1 hand" : "2 hands";
@@ -120,7 +108,6 @@ std::string Explain(const std::vector<Hand>& hands, const std::optional<Face>& f
 
 Read GestureReader::Update(const std::vector<Hand>& hands, const std::optional<Face>& face, double now, const Allowed& allowed) {
     Read out;
-    out.hand_raised = !hands.empty();
     out.hands = hands;
     // A hand at the temple often hides the face from the detector, so remember it for a moment.
     if (face) { face_ = face; face_seen_ = now; }
@@ -150,14 +137,14 @@ Read GestureReader::Update(const std::vector<Hand>& hands, const std::optional<F
 
     Point where;
     Gesture pose = zooming_ ? Gesture::None : Pose(hands, face_, where);
-    if ((pose == Gesture::Vanish && !allowed.vanish) || (pose == Gesture::Freeze && !allowed.freeze) ||
+    if ((pose == Gesture::Vanish && !allowed.vanish) ||
         (pose == Gesture::Confetti && !allowed.confetti) || (pose == Gesture::Hearts && !allowed.hearts)) pose = Gesture::None;
 
     if (pose != Gesture::None && pose == pose_) {
-        // It has to be held still: a wave is an open hand too.
+        // It has to be held still.
         const float size = hands.empty() ? 1 : hands[0].Size();
         moved_ = std::max(moved_ * 0.97f, Distance(where, start_) / size);
-        if (moved_ > (pose == Gesture::Freeze ? 0.45f : 0.8f) && !fired_) { start_ = where; since_ = now; moved_ = 0; }
+        if (moved_ > 0.8f && !fired_) { start_ = where; since_ = now; moved_ = 0; }
         last_ = where;
         seen_ = now;
     } else if (pose != Gesture::None && (pose_ == Gesture::None || now - seen_ > kFlicker)) {

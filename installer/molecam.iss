@@ -1,5 +1,5 @@
 ; Makes MoleCam-setup.exe with Inno Setup 6.
-;   ISCC /DPackage=<full path of the packaged folder> /DVersion=0.4.1 /O<where to put it> installer\molecam.iss
+;   ISCC /DPackage=<full path of the packaged folder> /DVersion=0.5.0 /O<where to put it> installer\molecam.iss
 [Setup]
 AppId={{7C0E8B52-3B0E-4B0D-9C4B-5E0B7A1D6F24}
 AppName=MoleCam
@@ -44,16 +44,31 @@ Type: filesandordirs; Name: "{app}\pictures"
 Source: "{#Package}\*"; Excludes: "MoleCamSource.dll"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Source: "{#Package}\MoleCamSource.dll"; DestDir: "{app}"; Flags: ignoreversion regserver restartreplace uninsrestartdelete
 
+[UninstallDelete]
+; The setup program of the last update
+Type: filesandordirs; Name: "{app}\update"
+
 [Icons]
 Name: "{autoprograms}\MoleCam"; Filename: "{app}\MoleCam.exe"
 
 [Run]
 ; As you, not as administrator
 Filename: "{app}\MoleCam.exe"; Description: "Start MoleCam"; Flags: postinstall nowait skipifsilent runasoriginaluser
+; After an update, which runs as administrator from the start, so the way back to you is through your own desktop
+Filename: "{win}\explorer.exe"; Parameters: """{app}\MoleCam.exe"""; Flags: nowait; Check: Relaunch
 
 [Code]
 const
   Rule = 'MoleCam: no network';
+
+function Relaunch: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/RELAUNCH') = 0 then Result := True;
+end;
 
 function RunQuietly(const Name, Parameters: String): Boolean;
 var

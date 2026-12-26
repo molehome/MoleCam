@@ -1,6 +1,5 @@
 // Everything that happens to a picture between the webcam and the call.
 #pragma once
-#include <deque>
 #include <memory>
 #include <mutex>
 #include <random>
@@ -58,7 +57,6 @@ public:
     void Leave();   // the call has ended. A freeze becomes black: neither an old picture nor a live one may open the next call
 
 private:
-    struct Past { Frame frame; Plane alpha; double at; bool hand; };
     struct Piece { float x, y, vx, vy, spin, angle, size, born, life; uint8_t kind, yuv[3]; };
 
     void Track();  // the tracking thread
@@ -99,12 +97,11 @@ private:
     Frame plate_, card_, card_full_;  // card_ is card_full_ at the size of the picture
     bool card_read_ = false;
 
-    bool frozen_ = false, thaw_wanted_ = false;
-    double freeze_at_ = -10, thaw_wanted_at_ = 0;
+    bool frozen_ = false;
+    double freeze_at_ = -10;
     Frame ice_, ice_done_;
     Plane ice_alpha_;
     bool ice_ready_ = false, ice_blurred_ = false;
-    std::deque<Past> past_;
 
     float zoom_ = 1, zoom_want_ = 1, zoom_base_ = 1;
     Point look_{0.5f, 0.5f}, look_want_{0.5f, 0.5f}, look_base_{0.5f, 0.5f};

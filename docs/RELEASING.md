@@ -1,0 +1,30 @@
+# Releasing
+
+MoleCam looks at the newest release here and offers to install it. It believes a release only if it is signed with a key that
+**molehome alone holds**. GitHub, or someone who got into the GitHub account, cannot make MoleCam install anything without it.
+
+## Once: make the key
+1. On your own computer, run `tools/release/new_key.ps1` in PowerShell. It puts the private half on the clipboard and prints the public
+   half.
+2. In GitHub, open **Settings > Environments > New environment** and call it `release`.
+   - Tick **Required reviewers** and add yourself.
+   - Under **Deployment branches and tags**, choose **Selected branches and tags** and add the tag rule `v*`.
+   - Under **Environment secrets**, add `UPDATE_KEY` and paste the private half.
+3. Save the private half in your password manager too, then clear the clipboard. If Windows' clipboard history is on (Windows key + V),
+   clear that as well.
+4. Put the public half in `update/key.h`.
+
+**If the private half is lost,** nobody can update: everyone has to install the next version by hand. **If it leaks,** replace it the
+same way, release, and tell people to install that version by hand.
+
+## Each release
+1. Set the version in `CMakeLists.txt`, and wait for the build of `main` to pass.
+2. Tag that commit, for example `git tag v0.5.0`, and push the tag. GitHub builds and tests it all again.
+3. GitHub then asks for approval. Look at the run, and choose **Review deployments > Approve**. No AI or automation may do this.
+4. The setup program, `update.txt` and `update.sig` are published. Each copy of MoleCam notices within a day.
+
+To stop a bad release, delete it, or publish a newer one. MoleCam never goes back to an older version.
+
+## What the files say
+`update.txt` holds the version, and the size and SHA-256 of the setup program. `update.sig` signs those exact bytes: ECDSA on the curve
+P-256 with SHA-256, 64 bytes, r then s. `tools/release/sign.ps1` writes both.
