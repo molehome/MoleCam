@@ -72,7 +72,7 @@ is never carried into another call, and it stays frozen if your webcam changes.
 | The wrong camera | Pick another under **Webcam** in the tray menu |
 | A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. The menu and shortcuts always work |
 
-The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events and timings, never pictures.
+The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events, timings and your webcam's name, never pictures.
 
 ## How it works
 
@@ -114,6 +114,9 @@ Every push does this on GitHub, on Windows 11 on ARM, then:
 
 ## Reporting a problem
 Open an issue, with the log if you can. For anything to do with security or privacy, see [SECURITY.md](SECURITY.md) instead.
+
+## Code signing policy
+MoleCam is not signed yet. [CODE_SIGNING.md](CODE_SIGNING.md) says how it will be, who approves it, and what the app does with your data.
 
 ## Licence
 Copyright 2026 molehome. MoleCam's own code is under the [Apache License 2.0](LICENSE). It comes with no warranty.
