@@ -141,8 +141,8 @@ try {
     Check "falls back to $other" (Until 10 { ((Get-Content $log) -match 'Using "')[-1] -match $other }); Expect 'pattern' 5
     Pick-Webcam 0
     Check 'back to automatic' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\MoleCam').Camera })
-    Menu 101; Check 'start with Windows, on'  (Until 3 { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').MoleCam })
-    Menu 101; Check 'start with Windows, off' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').MoleCam })
+    Menu 101; Check 'start with Windows, on'  (Until 3 { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).MoleCam })
+    Menu 101; Check 'start with Windows, off' (Until 3 { -not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).MoleCam })
 
     Step 'The settings window, left open during a call'
     $window = Dialog; Menu 123; Start-Sleep 1; Check 'asking again does not open a second one' ((Dialog) -eq $window)

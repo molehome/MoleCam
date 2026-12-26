@@ -29,7 +29,7 @@ function Get-Leftovers {
     }
     foreach ($p in $places.GetEnumerator()) { if (Test-Path -LiteralPath $p.Value) { $p.Key } }
     if (Get-Process MoleCam -ErrorAction SilentlyContinue) { 'the running app' }
-    if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').MoleCam) { 'starting with Windows' }
+    if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).MoleCam) { 'starting with Windows' }
     if (Get-NetFirewallRule -DisplayName 'MoleCam: no network' -ErrorAction SilentlyContinue) { 'the firewall rule' }
     if ((& $viewer '' 1) -match '^Camera: MoleCam') { 'the camera in Windows'' list' }   # as a call app would find it
 }
