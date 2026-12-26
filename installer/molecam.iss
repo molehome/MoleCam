@@ -1,5 +1,5 @@
 ; Makes MoleCam-setup.exe with Inno Setup 6.
-;   ISCC /DArm=<full path of the folder packaged for ARM> /DIntel=<and of the one for Intel and AMD> /DVersion=0.5.3 /O<where to put it> installer\molecam.iss
+;   ISCC /DArm=<full path of the folder packaged for ARM> /DIntel=<and of the one for Intel and AMD> /DVersion=0.6.0 /O<where to put it> installer\molecam.iss
 [Setup]
 AppId={{7C0E8B52-3B0E-4B0D-9C4B-5E0B7A1D6F24}
 AppName=MoleCam

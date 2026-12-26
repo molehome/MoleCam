@@ -6,7 +6,7 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 | | |
 |---|---|
 | Public release | **0.5.2** (26 December). Its files, signature and molecam.fyi's offer of it were checked. Signed for updates with molehome's key, but not signed for Windows |
-| On its way | **0.5.3**: Intel and AMD, a shortcut that cannot fail quietly, a private link to the camera, actions back in the tray menu |
+| On its way | **0.6.0**: Intel and AMD, a shortcut that cannot fail quietly, a private link to the camera, actions back in the tray menu |
 | Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. It checks a release's signature before offering it |
 | Tried on a real laptop | 0.5.0 or earlier, in Teams: vanishing (black, mole, empty room) and zoom work well, thumbs up less so before 0.4.1 |
 | Not tried on a real laptop yet | Anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
@@ -19,7 +19,7 @@ The owner applied on 26 December 2026, and is waiting for an answer.
 **If it is accepted:** the release job has to sign our `.exe` and `.dll` files *before* Setup is made, then Setup itself, and only then run
 `sign.ps1`, because signing changes the file that `update.txt` describes. Then update `CODE_SIGNING.md`, the README and the website.
 
-### 2. Try 0.5.3
+### 2. Try 0.6.0
 - [ ] On an Intel or AMD laptop with Windows 11: install it, a real Teams call, each gesture, vanishing, and uninstall. How fast it is there is
       in the log, as "Effects took".
 - [ ] On the ARM laptop: the menu, the settings window on a second screen with another scale, and a call opening in black.

@@ -25,7 +25,7 @@ forehead and vanish from the call. It runs on Linux with an NVIDIA card, so Mole
 under the GPL 3.0 or later, and none of its code is used here. If you are on Linux, try the original.
 
 ## Install
-You need Windows 11 and administrator rights. From version 0.5.3, the same setup program is for ARM processors, such as Snapdragon, and for
+You need Windows 11 and administrator rights. From version 0.6.0, the same setup program is for ARM processors, such as Snapdragon, and for
 Intel and AMD. The Intel and AMD version is new, and has not been tried on a real laptop yet, so please say how it goes.
 
 1. Download **MoleCam-setup.exe** from the [newest release](https://github.com/molehome/MoleCam/releases/latest).
