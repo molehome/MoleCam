@@ -89,6 +89,8 @@ ol li::before { content: counter(step); grid-row: 1 / span 9; font: 400 2.75rem/
 ol li > * { grid-column: 2; max-width: 44rem; }
 ol li p { margin-top: .5rem; }
 .small { font-size: 1rem; }
+.stop { background: #fff3ec; color: #7a1d12; border-left: .4rem solid #e2574c; padding: .9rem 1.1rem; border-radius: 4px; }
+[hidden] { display: none; }
 .command { display: flex; align-items: stretch; gap: .75rem; margin-top: 1rem; max-width: 58rem; }
 .command code { flex: 1; min-width: 0; font: 400 .95rem/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--night); color: var(--moon); padding: .8rem 1rem; border-radius: 6px; overflow-wrap: anywhere; }
 .command button { font: inherit; font-weight: 700; min-width: 6rem; border: 2px solid var(--ink); background: none; color: var(--ink); border-radius: 6px; cursor: pointer; }

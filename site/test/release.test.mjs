@@ -1,0 +1,71 @@
+// What the website believes about a release.  node --test site/test/release.test.mjs
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import test from 'node:test';
+import { KEY, newest, verify } from '../src/release.mjs';
+
+const R = 'https://github.com/molehome/MoleCam/releases';
+const make = async () => {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const key = Buffer.from(await crypto.subtle.exportKey('raw', pair.publicKey)).toString('hex').slice(2);
+  const sign = async text => new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, Buffer.from(text)));
+  return { key, sign };
+};
+const ours = await make(), theirs = await make();
+const says = (version, hash = 'ab'.repeat(32)) => `MoleCam update 1\nversion ${version}\nfile MoleCam-setup.exe\nsize 60000000\nsha256 ${hash}\n`;
+// A pretend GitHub, whose newest release is `tag`
+const github = (tag, text, signature, asked = []) => async address => {
+  asked.push(address);
+  const answer = (body, status = 200, url = address) => { const r = new Response(body, { status }); Object.defineProperty(r, 'url', { value: url }); return r; };
+  if (address === `${R}/latest`) return answer('SHA-256: <code>' + 'ff'.repeat(32) + '</code>', 200, tag ? `${R}/tag/${tag}` : R);
+  const body = address === `${R}/download/${tag}/site.txt` ? text : address === `${R}/download/${tag}/site.sig` ? signature : undefined;
+  return typeof body === 'number' ? answer('', body) : body === undefined ? answer('Not Found', 404) : answer(body);
+};
+const look = get => newest(get, ours.key, {});
+
+test('the key is the one that MoleCam trusts', () => {
+  assert.equal(KEY, readFileSync(new URL('../../update/key.h', import.meta.url), 'utf8').match(/MOLECAM_UPDATE_KEY "([0-9a-f]{128})"/)[1]);
+});
+test('a signed release is good, and only site.txt and site.sig are fetched', async () => {
+  const asked = [], text = says('1.2.3');
+  assert.deepEqual(await look(github('v1.2.3', text, await ours.sign(text), asked)), { state: 'good', version: '1.2.3', size: 60000000, sha256: 'AB'.repeat(32) });
+  assert.deepEqual(asked, [`${R}/latest`, `${R}/download/v1.2.3/site.txt`, `${R}/download/v1.2.3/site.sig`]);
+});
+test('v0.5.1, from before site.txt, is good with the real key', async () => {
+  const r = await newest(github('v0.5.1'));
+  assert.equal(r.state, 'good');
+  assert.equal(r.sha256, 'D7A779634BE81A3D12964B125A24EC4D7DFC920FAFF0C48CF33DF3BD077B7226');
+});
+test('forgeries are bad', async t => {
+  const text = says('1.2.3'), signature = await ours.sign(text), bad = { state: 'bad', version: '1.2.3' };
+  const broken = signature.slice(); broken[10] ^= 1;
+  const old = says('1.0.0');
+  for (const [what, a, b] of [
+    ['signed with another key', text, await theirs.sign(text)],
+    ['another SHA-256 under a real signature', says('1.2.3', 'cd'.repeat(32)), signature],
+    ['a damaged signature', text, broken],
+    ['half a signature', text, signature.slice(0, 32)],
+    ['an empty signature', text, new Uint8Array()],
+    ['all zeros for a signature', text, new Uint8Array(64)],
+    ['a line added', text + '\n', signature],
+    ['an older release passed off as new', old, await ours.sign(old)],
+    ['no site.txt', undefined, signature],
+    ['no site.sig', text, undefined],
+    ['neither', undefined, undefined],
+  ]) await t.test(what, async () => assert.deepEqual(await look(github('v1.2.3', a, b)), bad));
+});
+test('signed, but not in the words expected', async () => {
+  for (const text of ['', says('1.2.3') + 'more\n', says('1.2.3').replace('MoleCam-setup.exe', 'other.exe'), says('1.2.3').replace(/\n/g, '\r\n'), says('1.2.3', "'; calc; '")])
+    assert.equal(await verify('1.2.3', Buffer.from(text), await ours.sign(text), ours.key), null);
+});
+test('a tag that is not a version is bad', async () => {
+  for (const tag of ['v1.2', 'v1.2.3-beta', 'nightly', 'v1.2.3/../x']) assert.equal((await look(github(tag))).state, 'bad');
+});
+test('no answer is not an answer', async () => {
+  assert.equal(await look(async () => { throw new Error('offline'); }), null);
+  assert.equal(await look(async () => new Response('', { status: 503 })), null);
+  assert.equal(await look(github(null)), null);  // no releases
+  const text = says('1.2.3');
+  assert.equal(await look(github('v1.2.3', 503, await ours.sign(text))), null);
+  assert.equal(await look(github('v1.2.3', text, 429)), null);
+});

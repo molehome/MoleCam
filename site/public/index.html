@@ -34,7 +34,8 @@
     <div class="pitch">
       <h1>Two fingers to your temple, and you’re gone.</h1>
       <p>MoleCam is a free camera for video calls. It sits between your webcam and Teams, Meet or Zoom, blurs your room, and answers to your hands.</p>
-      <p class="get"><a class="button" data-download href="https://github.com/molehome/MoleCam/releases/latest">Download MoleCam</a></p>
+      <p class="stop" data-warning hidden><strong>Don’t download MoleCam just now.</strong> The newest release isn’t signed as it should be, so we can’t tell whether it’s ours. If you’ve just downloaded it, don’t run it. Come back later.</p>
+      <p class="get" data-get><a class="button" data-download href="https://github.com/molehome/MoleCam/releases/latest">Download MoleCam</a></p>
       <p class="needs"><span data-version>For</span> Windows 11 on <strong>ARM</strong> only. <a href="#which">Is that my computer?</a></p>
       <p class="wrong-pc" id="wrong-pc" hidden>This computer doesn’t look like Windows on ARM, so MoleCam won’t install on it.</p>
     </div>
@@ -110,19 +111,26 @@
     <ol>
       <li>
         <h3>Download the setup program</h3>
-        <p><a class="button" data-download href="https://github.com/molehome/MoleCam/releases/latest">Download MoleCam</a></p>
-        <p class="small" data-file>The file is MoleCam-setup.exe, on the newest release’s page on GitHub.</p>
+        <p class="stop" data-warning hidden><strong>Don’t download MoleCam just now.</strong> The newest release isn’t signed as it should be, so we can’t tell whether it’s ours. If you’ve just downloaded it, don’t run it. Come back later.</p>
+        <p data-get><a class="button" data-download href="https://github.com/molehome/MoleCam/releases/latest">Download MoleCam</a></p>
+        <p class="small" data-get data-file>The file is MoleCam-setup.exe, on the newest release’s page on GitHub.</p>
       </li>
-      <li>
+      <li data-check>
         <h3>Check it’s the real one</h3>
-        <p>MoleCam <a href="https://github.com/molehome/MoleCam/blob/main/CODE_SIGNING.md">isn’t signed for Windows yet</a>, so check the file’s fingerprint. Open PowerShell in your Downloads folder and paste this. <span data-expect>It must match the SHA-256 on <a href="https://github.com/molehome/MoleCam/releases/latest">the release’s page</a>.</span></p>
-        <div class="command"><code id="command" data-command tabindex="0">(Get-FileHash .\MoleCam-setup.exe).Hash</code><button type="button" id="copy" hidden>Copy</button></div>
+        <p>MoleCam <a href="https://github.com/molehome/MoleCam/blob/main/CODE_SIGNING.md">isn’t signed for Windows yet</a>, so check the file’s fingerprint.</p>
+        <div>
+          <p data-wait>We couldn’t fetch the fingerprint just now. Reload this page in a few minutes, and don’t run the file until you’ve checked it.</p>
+          <div data-ready hidden>
+            <p>We’ve checked our signature on this fingerprint. Open PowerShell in your Downloads folder and paste this. It must answer True. If it doesn’t, delete the file.</p>
+            <div class="command"><code id="command" data-command tabindex="0"></code><button type="button" id="copy" hidden>Copy</button></div>
+          </div>
+        </div>
       </li>
-      <li>
+      <li data-check>
         <h3>Close your calls and run it</h3>
         <p>Windows may say it protected your PC. If the check passed, choose <strong>More info &gt; Run anyway</strong>. If a work computer won’t allow it, ask your IT team.</p>
       </li>
-      <li>
+      <li data-check>
         <h3>Choose MoleCam in your call</h3>
         <p>Pick <strong>MoleCam (Windows Virtual Camera)</strong> as your camera. Restart the call app if it was already open. To practise first, open the Windows Camera app and switch to MoleCam.</p>
       </li>

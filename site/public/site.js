@@ -144,7 +144,7 @@
 
   // Copy the check
   const copy = $('copy');
-  if (navigator.clipboard) { copy.hidden = false; copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText($('command').textContent); copy.textContent = 'Copied'; } catch { copy.textContent = 'Not copied'; } setTimeout(() => { copy.textContent = 'Copy'; }, 2000); }); }
+  if (copy && navigator.clipboard) { copy.hidden = false; copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText($('command').textContent); copy.textContent = 'Copied'; } catch { copy.textContent = 'Not copied'; } setTimeout(() => { copy.textContent = 'Copy'; }, 2000); }); }
 
   // Say so if this clearly isn't Windows on ARM. Only some browsers tell; the rest see nothing.
   navigator.userAgentData?.getHighEntropyValues?.(['architecture']).then(d => { if (d.platform !== 'Windows' || (d.architecture && d.architecture !== 'arm')) $('wrong-pc').hidden = false; }).catch(() => {});
