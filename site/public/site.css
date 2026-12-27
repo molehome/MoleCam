@@ -136,6 +136,9 @@ ol li p { margin-top: .5rem; }
   .private, .know ul, .foot .wrap, .editions, .sheet section { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 40rem) {
+  /* The moon keeps to the logo's row, with the menu on a row of its own below */
+  .night { background: radial-gradient(circle at calc(100% - 3rem) 2.5rem, #fff8e0 0 1.5rem, #fff2c433 1.6rem, #fff2c400 11rem), linear-gradient(#0f1738, var(--night) 18rem, var(--dusk) 62rem); }
+  .top nav { flex-basis: 100%; column-gap: 1rem; }
   .cabinet { grid-template-columns: minmax(0, 1fr); padding: .7rem; gap: .7rem; }
   .screen { border-width: .35rem; border-radius: 1.1rem / .9rem; }
   .panel { padding: .8rem 1rem; gap: .7rem; } .panel .switch { padding-bottom: .7rem; }
