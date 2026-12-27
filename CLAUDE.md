@@ -4,7 +4,8 @@ The owner does not write code: Claude makes the changes in chat. Starting fresh?
 
 - **This repository is public.** Never put the owner's email address, his work details, pictures of him, or the details of an unfixed
   security problem in it. Security notes stay in private, as [SECURITY.md](SECURITY.md) says.
-- **Keep the docs in step, in the same commit:** `README.md`, `CODE_SIGNING.md` (its Privacy part is the privacy policy),
+- **Keep the docs in step, in the same commit:** `README.md`, `CODE_SIGNING.md`, `site/public/privacy.html` (the privacy policy, for the app
+  and the site: change its date too),
   `docs/RELEASING.md`, `NOTICE.md` for anything used from elsewhere, and `site/public/index.html`, which repeats much of the README.
 - **Only the owner releases.** He makes the tag and approves the signing. Never ask for, or handle, the signing key.
 - **Never publish a claim that has not been checked.** Say what the tests do not cover: a real webcam, Teams and Zoom.

@@ -27,6 +27,8 @@ Everyone with one of these roles must use two-factor sign-in for GitHub and Sign
 - Never other people's files. ONNX Runtime and the Visual C++ runtime ship as Microsoft signed them
 
 ## Privacy
+The full privacy policy is at [molecam.fyi/privacy](https://molecam.fyi/privacy). In short:
+
 This program will not transfer any information to other networked systems, except to look for updates. Once a day, and when you ask, a
 separate program, `MoleCamUpdate.exe`, downloads a small file from this repository's releases on GitHub. If you accept an update, it
 downloads that too. GitHub sees your internet address, as with any download, and that the request came from MoleCam. Nothing else is

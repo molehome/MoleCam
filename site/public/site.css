@@ -109,6 +109,18 @@ ol li p { margin-top: .5rem; }
 .editions li + li { margin-top: .4rem; }
 .editions article:first-child ul { columns: 2 20rem; column-gap: clamp(1.5rem, 4vw, 3.5rem); }
 .editions li { break-inside: avoid; }
+/* The privacy policy: a sheet of paper on the lawn */
+.more { margin-top: 1.75rem; font-weight: 700; }
+.policy-top { padding-bottom: 7rem; }
+.policy-title { padding-top: 2rem; }
+.policy-title .lead { max-width: 38rem; } .policy-title p:last-child { margin-top: .75rem; }
+.policy-top + .morning { padding-bottom: 5rem; }
+.sheet { position: relative; margin-top: -4rem; background: #fffaf0; padding: clamp(1.5rem, 5vw, 4.5rem); border-radius: 4px; box-shadow: 0 2rem 2.5rem -1.6rem #1d254a88; }
+.sheet section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0 clamp(2rem, 5vw, 4.5rem); }
+.sheet h2 { font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.2rem); } .sheet section > div > :first-child { margin-top: .3rem; }
+.sheet section + section { margin-top: 2.75rem; padding-top: 2.5rem; border-top: 2px solid #17204a22; }
+.sheet h3 { margin-top: 1.5rem; } .sheet p { margin-top: .6rem; }
+.sheet ul { margin-top: .9rem; padding-left: 1.2rem; } .sheet li + li { margin-top: .5rem; }
 .credit { padding-block: 5rem; }
 .credit p { max-width: 46rem; margin-top: .9rem; }
 .foot { background: var(--night); color: var(--moon); padding-block: 2.5rem 3rem; font-size: 1rem; }
@@ -122,7 +134,7 @@ ol li p { margin-top: .5rem; }
 }
 @media (max-width: 52rem) {
   .signs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .private, .know ul, .foot .wrap, .editions { grid-template-columns: minmax(0, 1fr); }
+  .private, .know ul, .foot .wrap, .editions, .sheet section { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 40rem) {
   .cabinet { grid-template-columns: minmax(0, 1fr); padding: .7rem; gap: .7rem; }

@@ -88,3 +88,9 @@ test('news appears with its release, and not before', () => {
   assert.equal(belongs('0.5.3', null, '0.5.3'), false);
   assert.equal(belongs('1.0.0', null, null), true);
 });
+
+test('the privacy policy is there, dated, and linked from the home page', () => {
+  const here = name => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
+  assert.match(here('privacy.html'), /Last changed \d{1,2} [A-Z][a-z]+ \d{4}/);
+  assert.ok(here('index.html').match(/href="\/privacy"/g).length >= 3);
+});

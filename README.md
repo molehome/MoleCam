@@ -107,7 +107,7 @@ In Settings, under **When I vanish**, choose **Others see an empty room**. You f
 Once a day MoleCam looks here for a newer version. If there is one it tells you once, and adds **Install** to Settings. Nothing is
 installed until you say so and Windows has asked for permission, and never while an app is using your camera.
 
-- `MoleCamUpdate.exe` does this. The app that sees your camera still cannot use the network. See [Privacy](CODE_SIGNING.md#privacy).
+- `MoleCamUpdate.exe` does this. The app that sees your camera still cannot use the network. See the [privacy policy](https://molecam.fyi/privacy).
 - Every update must carry molehome's signature. Anything else is deleted, and so is an older version.
 - **If an administrator's password for another account was used**, start MoleCam from the Start menu afterwards.
 
