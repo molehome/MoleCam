@@ -27,7 +27,6 @@ warning at once.
 
 ### 2. Release 0.6.1
 It adds the build record, and changes nothing in the app. The step that makes the record runs only in a release, so **it has not been tried yet**.
-- [ ] On the day, put the full date on its news in `site/public/index.html`, which now says only December 2026.
 - [ ] After the release, check the record of the published file, as `docs/RELEASING.md` says. Then update the table above.
 
 ### 3. Try 0.6.0 or later
