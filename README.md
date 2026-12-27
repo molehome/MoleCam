@@ -44,6 +44,7 @@ Intel and AMD. The Intel and AMD version is new, and has not been tried on a rea
    - **It asks for administrator rights** because it copies files to Program Files, adds a camera to Windows, adds a firewall rule that keeps
      `MoleCam.exe` offline, and restarts Windows' camera services. [Uninstalling](#remove) undoes all of it.
 4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.
+   Using your webcam's microphone? Keep it selected in your call app. MoleCam only replaces the picture.
 
 MoleCam then [offers newer versions itself](#updates). You can also run a newer setup over the top. Your settings stay.
 
