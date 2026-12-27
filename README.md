@@ -11,7 +11,7 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 | **Pinch with both hands and stretch** | Zoom in, up to 3×. Push together to zoom out |
 | **Thumbs up**, held 0.7 s | Confetti |
 | **Heart with both hands**, held 0.5 s | Hearts |
-| **Clap three times** (from 0.7.0) | Clapping hands fly up, and more with every clap. It watches for this, and does not listen |
+| **Clap three times** | Clapping hands fly up, and more with every clap. It watches for this, and does not listen |
 
 - **Gestures are off until you turn them on** in [Settings](#use). Each can be turned off by itself.
 - **Background blur is on from the start.** Turn off the blur in Teams, or it will blur the effects too.

@@ -5,11 +5,10 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 ## Where things are
 | | |
 |---|---|
-| Public release | **0.6.1** (27 December), for ARM, Intel and AMD. Its files, signature, build record and molecam.fyi's offer of it were checked. Signed for updates with molehome's key, but not signed for Windows |
-| Waiting for the owner to release | **0.7.0**: clap three times for applause. Nobody has clapped at a real webcam with it yet |
+| Public release | **0.7.0** (27 December), for ARM, Intel and AMD: it adds clapping. Its files, signature and build record were checked. Signed for updates with molehome's key, but not signed for Windows |
 | Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. It checks a release's signature before offering it |
 | Tried on a real laptop | 0.5.0 or earlier, in Teams: vanishing (black, mole, empty room) and zoom work well, thumbs up less so before 0.4.1 |
-| Not tried on a real laptop yet | Anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
+| Not known to be tried on a real laptop yet | Clapping, anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
 
 ## Next
 
