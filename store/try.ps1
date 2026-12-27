@@ -34,35 +34,61 @@ function Show-Log { foreach ($l in "$env:LOCALAPPDATA\Packages\$($p.PackageFamil
 function Modules { Get-Process svchost | ForEach-Object { $s = $_; try { $s.Modules | Where-Object ModuleName -eq 'MoleCamSource.dll' | ForEach-Object { Write-Host "loaded in service $($s.Id): $($_.FileName)" } } catch {} } }
 $alias = "$env:LOCALAPPDATA\Microsoft\WindowsApps\molecam-test.exe"
 
-Step 'Start it as an ordinary user, not administrator'
-runas /trustlevel:0x20000 "`"$alias`" --test-pattern --quiet" | Out-Host
-Start-Sleep 10; $a = Get-Process MoleCam -ErrorAction SilentlyContinue; Write-Host "running: $($a.Path)"
-$results['ordinary user: started'] = [bool]$a
-$results['ordinary user: live picture'] = Look pattern
-Show-Log
-if (-not $results['ordinary user: live picture']) {
-    Step 'Again, as administrator'
-    $a | Stop-Process -Force -ErrorAction SilentlyContinue; Start-Sleep 2
-    Start-Process $alias '--test-pattern', '--quiet'; Start-Sleep 10
-    $a = Get-Process MoleCam -ErrorAction SilentlyContinue; Write-Host "running: $($a.Path)"
-    $results['administrator: started'] = [bool]$a
-    $results['administrator: live picture'] = Look pattern
-    Show-Log
+
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms
+$clsid = '{B6C1F0A7-6B0E-4C53-9C2D-2E5A7F41D3C8}'
+$old = "HKLM:\Software\Classes\CLSID\$clsid"
+New-Item shots -ItemType Directory -Force | Out-Null
+function Shot($n) { try { $r = [Windows.Forms.SystemInformation]::VirtualScreen; $b = [Drawing.Bitmap]::new($r.Width, $r.Height); [Drawing.Graphics]::FromImage($b).CopyFromScreen($r.Location, [Drawing.Point]::Empty, $r.Size); $b.Save("$pwd\shots\$n.png") } catch { Write-Host "no picture: $_" } }
+function Consent { foreach ($h in 'HKLM:', 'HKCU:') { foreach ($k in 'webcam', "webcam\$($p.PackageFamilyName)") { $r = "$h\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\$k"; Write-Host "  consent $h $k = $((Get-ItemProperty $r -ErrorAction SilentlyContinue).Value)" } } }
+# Says yes to Windows' question about the camera, as a person would
+function Say-Yes {
+    foreach ($w in [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', [Windows.Automation.Condition]::TrueCondition)) {
+        Write-Host "  window: '$($w.Current.Name)' $($w.Current.ClassName)"
+        $isButton = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::Button)
+        foreach ($b in $w.FindAll('Descendants', $isButton)) { if ($b.Current.Name -match '^(Yes|Allow)$') { Write-Host "  pressing '$($b.Current.Name)'"; $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); return } } } }
+# Can this class be made, by us and by the account that the camera service uses?
+$make = "try { `$o = [Activator]::CreateInstance([Type]::GetTypeFromCLSID('$clsid')); 'made' } catch { `$e = `$_.Exception; while (`$e.InnerException) { `$e = `$e.InnerException }; '{0:X8} {1}' -f `$e.HResult, `$e.Message }"
+function Visible {
+    Write-Host "  class, for us: $(powershell -NoProfile -Command $make)"
+    Remove-Item C:\Users\Public\ls.txt -ErrorAction SilentlyContinue
+    Set-Content C:\Users\Public\ls.ps1 "`$r = & { $make }; Set-Content C:\Users\Public\ls.txt `$r"
+    icacls C:\Users\Public /grant '*S-1-5-19:(OI)(CI)M' | Out-Null
+    schtasks /create /f /tn ls /ru 'NT AUTHORITY\LOCAL SERVICE' /sc once /st 00:00 /tr 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\Users\Public\ls.ps1' 2>$null | Out-Null
+    schtasks /run /tn ls | Out-Null; Start-Sleep 8
+    Write-Host "  class, for the camera service's account: $(Get-Content C:\Users\Public\ls.txt -ErrorAction SilentlyContinue)"
 }
-$w = Start-Process $probe 'watch', '8' -PassThru -WindowStyle Hidden; Start-Sleep 4; Modules; $w | Wait-Process -Timeout 20 -ErrorAction SilentlyContinue
-
-Step 'App closed: the camera should stay and show the card'
-Get-Process MoleCam -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
-$results['app closed: card'] = Look card
-
+function Try-It($name) {
+    Step $name
+    Get-Process MoleCam -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 1
+    $t = Get-Date
+    runas /trustlevel:0x20000 "`"$alias`" --test-pattern --quiet" | Out-Null
+    Start-Sleep 6; Shot ($name -replace '\W', '_'); Say-Yes; Start-Sleep 5
+    $a = Get-Process MoleCam -ErrorAction SilentlyContinue
+    $results["$name -> app running"] = [bool]$a; $results["$name -> live picture"] = Look pattern
+    if ($a) { $w = Start-Process $probe 'watch', '6' -PassThru -WindowStyle Hidden; Start-Sleep 3; Modules; $w | Wait-Process -Timeout 15 -ErrorAction SilentlyContinue }
+    Get-Process MoleCam -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+    $results["$name -> card when closed"] = Look card
+    Consent
+    Get-WinEvent -LogName 'Microsoft-Windows-MF-FrameServer/Camera_FrameServer' -ErrorAction SilentlyContinue | Where-Object { $_.TimeCreated -gt $t -and $_.Message -match 'hr: 0x8' } | Select-Object -First 4 | ForEach-Object { Write-Host "  service: $($_.Message)" }
+}
+[Environment]::OSVersion.VersionString | Out-Host; Consent; Visible
+Try-It '1 packaged only'
+Step 'Now also registered for the whole computer, pointing into the package'
+New-Item "$old\InprocServer32" -Force | Out-Null
+Set-ItemProperty "$old\InprocServer32" '(default)' "$($p.InstallLocation)\MoleCamSource.dll"; Set-ItemProperty "$old\InprocServer32" ThreadingModel Both
+Visible
+Try-It '2 package plus machine registration'
+Remove-Item $old -Recurse -Force
+Restart-Service FrameServer, FrameServerMonitor -Force -ErrorAction SilentlyContinue
+Try-It '3 packaged only again'
+Show-Log
+$there = "$(& $probe '' 1 2>&1)"
 Step 'Remove it: is a dead camera left behind?'
+Write-Host "before: $there"
 Remove-AppxPackage $p.PackageFullName; Start-Sleep 5
-$o = & $probe '' 1 2>&1; Write-Host "$o"
-$results['removed: camera gone'] = -not ("$o" -match 'Camera: MoleCam')
-Get-PnpDevice -Class Camera, SoftwareDevice -ErrorAction SilentlyContinue | Where-Object FriendlyName -Match 'MoleCam' | Format-Table Status, FriendlyName, InstanceId | Out-Host
-
-Step 'What the camera service said'
-Get-WinEvent -LogName 'Microsoft-Windows-AppModel-Runtime/Admin', 'Microsoft-Windows-MF-FrameServer/Camera_FrameServer', 'System' -MaxEvents 60 -ErrorAction SilentlyContinue | Where-Object { $_.TimeCreated -gt (Get-Date).AddMinutes(-6) -and $_.Message -match 'MoleCam|FrameServer|b6c1f0a7' } | Format-Table TimeCreated, Id, Message -Wrap | Out-Host
+$o = & $probe '' 1 2>&1; Write-Host "after: $o"
+$results['camera left behind after removal'] = "$o" -match 'Camera: MoleCam'
 Step 'Results'
 $results.GetEnumerator() | ForEach-Object { Write-Host "RESULT  $($_.Value ? 'YES' : 'NO ')  $($_.Key)" }
 exit 0

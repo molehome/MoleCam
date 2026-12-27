@@ -18,3 +18,6 @@ jobs:
         run: |
           gh run download 52115343430 -n package-${{ matrix.cpu }} -D files  # 0.7.1, as built from main
           ./store/try.ps1 files ${{ matrix.cpu }}
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+        if: always()
+        with: { name: 'shots-${{ matrix.cpu }}', path: shots, retention-days: 2 }
