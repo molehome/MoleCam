@@ -37,6 +37,18 @@ such tool first.
 `CODE_SIGNING.md`, the README, the website and the release notes in `build.yml` say about Windows' warning. A new certificate does not stop the
 warning at once.
 
+**The Microsoft Store needs the certificate too.** The owner has reserved the name MoleCam there. Tried on 27 December, on GitHub's Windows 11 ARM and
+Windows Server 2025 Intel machines (branch `store-test`, runs 52119893385 and 52120380794), with 0.7.1 inside a Store package (MSIX):
+- With only the package, Windows would not add the camera. A package registers its camera file for one user, and Windows' camera service runs as Local
+  Service, which gets "class not registered".
+- With the usual registration for the whole computer added by hand, the same package worked on Intel: live picture, card when closed, no administrator
+  rights for the app. On ARM the camera showed its card, but the app was stopped by Windows' own question about the camera, which nobody was there to answer.
+- A package may ask for that registration (`desktop7:Scope="machine"`), but only with `Microsoft.classicAppCompatElevated_8wekyb3d8bbwe`, which
+  Microsoft has to grant and says goes to few apps. Not tried.
+
+So the way in is the Store's other kind of listing, for an EXE: our setup program, with it and every program file signed, silent, and at an address with
+the version in it that never changes. Setup already installs silently, and release addresses on GitHub have the version in them.
+
 ### 2. Try 0.6.0 or later
 - [ ] Clapping (0.7.0), on the ARM laptop, near and far, quick and slow. **Show what it sees** gives the distance between the palms and the count
       of claps. The numbers it is judged by are at the top of `motion/gestures.cpp`. Try rubbing hands and talking with them too: neither should count.
