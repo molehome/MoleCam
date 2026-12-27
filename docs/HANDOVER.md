@@ -1,12 +1,11 @@
-# Handover, 26 December 2026
+# Handover, 27 December 2026
 
 Where MoleCam stands and what comes next. **Start with "Next".** Delete a line once it is done, and this file once it is empty.
 
 ## Where things are
 | | |
 |---|---|
-| Public release | **0.5.2** (26 December). Its files, signature and molecam.fyi's offer of it were checked. Signed for updates with molehome's key, but not signed for Windows |
-| On its way | **0.6.0**: Intel and AMD, a shortcut that cannot fail quietly, a private link to the camera, actions back in the tray menu |
+| Public release | **0.6.0** (27 December), for ARM, Intel and AMD. Its files, signature and molecam.fyi's offer of it were checked. Signed for updates with molehome's key, but not signed for Windows |
 | Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. It checks a release's signature before offering it |
 | Tried on a real laptop | 0.5.0 or earlier, in Teams: vanishing (black, mole, empty room) and zoom work well, thumbs up less so before 0.4.1 |
 | Not tried on a real laptop yet | Anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
@@ -37,7 +36,7 @@ owner's private report, not here**: ask him for it before planning a release.
 
 ## Decisions already made
 - Apache 2.0. No code from Slipring, and it is credited in the README and on the website.
-- **No open-palm freeze gesture.** It went off when he touched his face. Freeze stays in Settings and on its shortcut.
+- **No open-palm freeze gesture.** It went off when he touched his face. Freeze stays in the menu and on its shortcut.
 - The shortcut Ctrl+Alt+Shift+V always means black, at once, even from an empty room.
 - Vanishing goes to black whenever MoleCam is unsure of the room. Part of an empty room is made up by a model (LaMa), and we say so.
 - No drawing of the BBC test card or other people's characters: the mole is our own render (`tools/pictures/`).
@@ -46,6 +45,8 @@ owner's private report, not here**: ask him for it before planning a release.
 - The app has no network code. Only `MoleCamUpdate.exe` goes online.
 
 ## Good to know
+- **A release can fail on timing alone.** 0.6.0's did: black took 3.1 seconds on GitHub's ARM machine, where 3 is allowed and 1.2 is usual.
+  Running the failed job again was enough. If it happens on a real laptop, look into it.
 - **From a Claude session,** pushing tags, changing repository settings and seeing the `release` environment are all refused, so the owner
   does those. `gh api` may accept only the repository's old name, `molehome/video-wincam-motion`.
 - **The `release` environment** must list a reviewer, have administrator bypass off, and allow the *tag* pattern `v*`. A branch rule with
@@ -54,4 +55,4 @@ owner's private report, not here**: ask him for it before planning a release.
 - **A webcam's own blur** (Logitech's app for a Brio, for example) hides hands from MoleCam. It is the first thing to check when gestures fail.
 - **Gestures were tuned** on public photographs of real hands: thumbs up is noticed in 36 of 38, a heart in 76 of 114, mostly missed when
   the hands are small. Praying hands once passed for a heart, and there is a test for that.
-- `motion/` builds and tests on Linux in a minute or two, so try changes there before the 13-minute Windows run.
+- `motion/` builds and tests on Linux in a minute or two, so try changes there before the Windows run, which takes about 35 minutes.
