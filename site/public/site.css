@@ -20,7 +20,9 @@ img, canvas { display: block; max-width: 100%; height: auto; }
 .button:active { box-shadow: inset 0 3px 0 #c9852b; }
 
 /* The field at night */
-.night { color: var(--moon); background: radial-gradient(circle at 88% 6.5rem, #fff8e0 0 2.6rem, #fff2c433 2.8rem, #fff2c400 17rem), linear-gradient(#0f1738, var(--night) 18rem, var(--dusk) 50rem); overflow: hidden; }
+.night { color: var(--moon); background: linear-gradient(#0f1738, var(--night) 18rem, var(--dusk) 50rem); overflow: hidden; position: relative; }
+.moon { position: absolute; left: 88%; top: 6.5rem; width: 5.3rem; height: 5.3rem; transform: translate(-50%, -50%); overflow: visible; pointer-events: none; }  /* moon.mjs gives it tonight's shape */
+.top, .policy-title { position: relative; z-index: 1; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 2rem; padding-block: 1.25rem; }
 .mark { display: flex; align-items: center; gap: .6rem; font: 400 1.5rem/1 Caprasimo, Georgia, serif; text-decoration: none; }
 .top nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
@@ -127,7 +129,8 @@ ol li p { margin-top: .5rem; }
 
 @media (max-width: 60rem) {
   .hero { grid-template-columns: minmax(0, 1fr); }
-  .night { background: radial-gradient(circle at 88% 6.5rem, #fff8e0 0 1.7rem, #fff2c433 1.8rem, #fff2c400 12rem), linear-gradient(#0f1738, var(--night) 18rem, var(--dusk) 62rem); }
+  .moon { width: 3.5rem; height: 3.5rem; }
+  .night { background: linear-gradient(#0f1738, var(--night) 18rem, var(--dusk) 62rem); }
   .tv { max-width: 52rem; width: 100%; margin-inline: auto; padding-top: 4rem; }
   .aerial { height: 4.4rem; } .aerial::before, .aerial::after { height: 4.6rem; }
 }
@@ -137,7 +140,7 @@ ol li p { margin-top: .5rem; }
 }
 @media (max-width: 40rem) {
   /* The moon keeps to the logo's row, with the menu on a row of its own below */
-  .night { background: radial-gradient(circle at calc(100% - 3rem) 2.5rem, #fff8e0 0 1.5rem, #fff2c433 1.6rem, #fff2c400 11rem), linear-gradient(#0f1738, var(--night) 18rem, var(--dusk) 62rem); }
+  .moon { left: calc(100% - 3rem); top: 2.5rem; width: 3.1rem; height: 3.1rem; }
   .top nav { flex-basis: 100%; column-gap: 1rem; }
   .cabinet { grid-template-columns: minmax(0, 1fr); padding: .7rem; gap: .7rem; }
   .screen { border-width: .35rem; border-radius: 1.1rem / .9rem; }

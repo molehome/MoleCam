@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { belongs, KEY, newest, verify } from '../src/release.mjs';
+import { lit, phase, south } from '../public/moon.mjs';
 
 const R = 'https://github.com/molehome/MoleCam/releases';
 const make = async () => {
@@ -93,4 +94,16 @@ test('the privacy policy is there, dated, and linked from the home page', () => 
   const here = name => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
   assert.match(here('privacy.html'), /Last changed \d{1,2} [A-Z][a-z]+ \d{4}/);
   assert.match(here('index.html').split('<footer')[1], /href="\/privacy"/);
+});
+
+test("the moon is tonight's", () => {
+  const off = (when, want) => Math.abs((phase(Date.parse(when)) - want + 540) % 360 - 180);
+  // Eclipses happen only at new moon and full moon, so their times are well known.
+  for (const [when, want] of [['2024-04-08T18:21Z', 0], ['2025-03-14T06:55Z', 180], ['2026-08-12T17:37Z', 0], ['2000-01-06T18:14Z', 0], ['2000-01-21T04:41Z', 180], ['2025-03-06T16:32Z', 90]])
+    assert.ok(off(when, want) < 2, `${when}: ${phase(Date.parse(when))}`);
+  assert.match(lit(45), /0 0 1 50 100A35.36 50 0 0 0/);   // a crescent, lit on the right
+  assert.match(lit(135), /0 0 1 50 100A35.36 50 0 0 1/);  // more than half, lit on the right
+  assert.match(lit(225), /0 0 0 50 100A35.36 50 0 0 0/);  // more than half, lit on the left
+  assert.match(lit(315), /0 0 0 50 100A35.36 50 0 0 1/);
+  assert.ok(south('Australia/Sydney') && south('America/Argentina/Cordoba') && !south('Europe/London') && !south('America/New_York') && !south(undefined));
 });

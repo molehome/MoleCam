@@ -11,11 +11,17 @@
 <link rel="apple-touch-icon" href="/img/icon-180.png">
 <link rel="preload" href="/fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
+<script type="module" src="/moon.mjs"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3ba7a2555cda4abd8fa726d308bc04a6"}'></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
 <div class="night policy-top">
+  <svg class="moon" viewBox="0 0 100 100" aria-hidden="true">
+    <defs><radialGradient id="glow"><stop offset=".12" stop-color="#fff2c4" stop-opacity=".22"/><stop offset="1" stop-color="#fff2c4" stop-opacity="0"/></radialGradient></defs>
+    <circle class="glow" cx="50" cy="50" r="330" fill="url(#glow)"/>
+    <g class="face"><circle cx="50" cy="50" r="50" fill="#2c3560"/><path class="lit" d="M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z" fill="#fff8e0"/></g>
+  </svg>
   <header class="top wrap">
     <a class="mark" href="/"><img src="/icon.svg" alt="" width="36" height="36">MoleCam</a>
     <nav aria-label="Main"><a href="/#install">Install</a><a href="/#new">What’s new</a><a href="https://github.com/molehome/MoleCam">Source code</a></nav>

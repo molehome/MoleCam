@@ -7,6 +7,7 @@ The website: a page that shows what MoleCam does and where to download it, and a
 | `public/index.html`, `site.css` | The page |
 | `public/privacy.html` | The privacy policy, for the app and the site. Change its date whenever it changes |
 | `public/site.js` | The television: a drawing of a call that acts out each signal. It never uses the visitor's camera |
+| `public/moon.mjs` | Gives the moon at the top tonight's shape, from the visitor's own clock. Nothing is sent |
 | `public/img/` | Every picture. `art/draw.mjs` draws them all; change that, not the files |
 | `public/fonts/` | Caprasimo and Hanken Grotesk, under the SIL Open Font License |
 | `src/index.js` | The Worker: security headers, `www` to the bare name, `security.txt`, and the newest release |
