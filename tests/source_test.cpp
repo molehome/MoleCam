@@ -202,7 +202,9 @@ int main(int argc, char** argv) {
             for (int i = 0; i < 60; ++i) p.Next();
             const double fps = 60000.0 / double(GetTickCount64() - start);
             std::printf("  %.1f pictures a second\n", fps);
+#ifndef MOLECAM_CHECK_MEMORY  // which makes everything slower
             CHECK(fps > 25 && fps < 35);
+#endif
             std::printf("Paused: a card, then live again\n");
             app.paused = true;  CHECK(p.Until(dark));
             app.paused = false; CHECK(p.Until(live));

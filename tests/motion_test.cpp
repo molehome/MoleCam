@@ -392,7 +392,9 @@ int main(int argc, char** argv) {
         const Report r = motion.Now();
         std::printf("  on %u cores: %.1f ms a picture, %.1f ms to find hands\n", cores, r.picture_ms, r.track_ms);
         CHECK(party);
+#ifndef MOLECAM_CHECK_MEMORY  // which makes everything slower
         CHECK(r.picture_ms < 60);
+#endif
     }
     std::printf(failures ? "%d checks failed\n" : "All motion tests passed\n", failures);
     return failures != 0;

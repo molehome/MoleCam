@@ -62,4 +62,7 @@ owner's private report, not here**: ask him for it before planning a release.
 - **A webcam's own blur** (Logitech's app for a Brio, for example) hides hands from MoleCam. It is the first thing to check when gestures fail.
 - **Gestures were tuned** on public photographs of real hands: thumbs up is noticed in 36 of 38, a heart in 76 of 114, mostly missed when
   the hands are small. Praying hands once passed for a heart, and there is a test for that.
+- **Two jobs look for mistakes with memory** (`memory-linux` and `memory-windows` in `build.yml`). Both found nothing on their first full
+  run, on 27 December. A release does not wait for them, so look at them before making a tag. If one ever finds something that could matter
+  for security, its report is in GitHub's public log: delete that run's logs, and treat it as private.
 - `motion/` builds and tests on Linux in a minute or two, so try changes there before the Windows run, which takes about 35 minutes.

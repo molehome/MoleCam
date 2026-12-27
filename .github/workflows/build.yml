@@ -140,6 +140,54 @@ jobs:
             settings*.png
           if-no-files-found: ignore
 
+  # Looks for mistakes with memory, using slower builds that are never shipped. A release does not wait for these two.
+  memory-linux:
+    name: memory, pictures and gestures
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - name: Build and test with the checker on
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMOLECAM_CHECK_MEMORY=ON
+          cmake --build build --parallel
+          ctest --test-dir build --output-on-failure
+
+  memory-windows:
+    needs: setup
+    name: memory, camera, app and updater
+    runs-on: windows-2025  # Microsoft's checker is not for ARM
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+        with: { name: MoleCam-setup, path: dist }
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+        with: { name: newer, path: newer }
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+        with: { name: tools-x64, path: build/Release }
+      - name: Build with the checker on
+        run: |
+          cmake -S . -B checked -A x64 -DMOLECAM_CHECK_MEMORY=ON
+          cmake --build checked --config Release --parallel
+      - name: Test the parts
+        run: ctest --test-dir checked -C Release --output-on-failure
+      - name: Let programs use the camera, as Settings > Privacy would  # Windows Server starts with that off
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: |
+          foreach ($h in 'HKLM:', 'HKCU:') { foreach ($k in 'webcam', 'webcam\NonPackaged') {
+              $p = "$h\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\$k"
+              if (-not (Test-Path $p)) { New-Item $p -Force | Out-Null }
+              Set-ItemProperty $p Value Allow
+          } }
+          Restart-Service camsvc -Force
+      - name: Use the app and the updater
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        shell: pwsh
+        run: ./tests/memory.ps1 dist/MoleCam-setup.exe newer/MoleCam-setup.exe build/Release checked/Release
+
   # Only for a tag such as v1.2.3, and only once molehome has approved it by hand. See docs/RELEASING.md.
   release:
     needs: try

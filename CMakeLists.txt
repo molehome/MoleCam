@@ -17,6 +17,30 @@ if(MSVC)
   add_link_options(/guard:cf)
 endif()
 
+# For finding mistakes with memory, never for a release: everything is slower, and stops at the first mistake. See tests/memory.ps1.
+option(MOLECAM_CHECK_MEMORY "Build with the compiler's memory checker" OFF)
+if(MOLECAM_CHECK_MEMORY)
+  add_compile_definitions(MOLECAM_CHECK_MEMORY)
+  if(MSVC)
+    if(NOT CPU STREQUAL "x64")
+      message(FATAL_ERROR "Microsoft's memory checker is for Intel and AMD only: use -A x64")
+    endif()
+    add_compile_options(/fsanitize=address /Zi)
+    add_link_options(/DEBUG /INCREMENTAL:NO)
+    # Every checked program needs this beside it
+    get_filename_component(TOOLS ${CMAKE_CXX_COMPILER} DIRECTORY)
+    add_custom_target(checker ALL COMMAND ${CMAKE_COMMAND} -E copy_if_different
+      ${TOOLS}/clang_rt.asan_dynamic-x86_64.dll ${CMAKE_BINARY_DIR}/$<CONFIG>/clang_rt.asan_dynamic-x86_64.dll)
+  else()
+    add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    add_link_options(-fsanitize=address,undefined)
+  endif()
+  # Makes a mistake on purpose, to show that the checker is on
+  add_executable(memory_canary tests/memory_canary.cpp tests/memory_options.cpp)
+  add_test(NAME checker COMMAND memory_canary)
+  set_tests_properties(checker PROPERTIES ENVIRONMENT "ASAN_OPTIONS=log_path=stderr" PASS_REGULAR_EXPRESSION "heap-buffer-overflow")
+endif()
+
 add_library(common STATIC common/image.cpp)
 target_include_directories(common PUBLIC common)
 add_executable(image_test tests/image_test.cpp)
@@ -87,13 +111,21 @@ if(WIN32)
   target_compile_definitions(MoleCam PRIVATE ${VERSIONS})
   target_link_options(MoleCam PRIVATE /MANIFEST:NO /DELAYLOAD:onnxruntime.dll)  # app.rc carries the manifest
   target_link_libraries(MoleCam PRIVATE applink motion delayimp comctl32)
+  if(MOLECAM_CHECK_MEMORY)
+    target_sources(MoleCam PRIVATE tests/memory_options.cpp)
+  endif()
 
   # The only part that uses the network. The second one is for the tests, and trusts a server on this computer.
   foreach(name MoleCamUpdate MoleCamUpdateTest)
     add_executable(${name} WIN32 update/main.cpp app/app.rc)
     target_include_directories(${name} PRIVATE app)
     target_compile_definitions(${name} PRIVATE ${VERSIONS})
-    target_link_options(${name} PRIVATE /MANIFEST:NO /DEPENDENTLOADFLAG:0x800)
+    target_link_options(${name} PRIVATE /MANIFEST:NO)
+    if(MOLECAM_CHECK_MEMORY)
+      target_sources(${name} PRIVATE tests/memory_options.cpp)
+    else()  # the checker is beside the program, not in System32
+      target_link_options(${name} PRIVATE /DEPENDENTLOADFLAG:0x800)
+    endif()
     target_link_libraries(${name} PRIVATE winhttp bcrypt advapi32 shell32 ole32 user32)
   endforeach()
   target_compile_definitions(MoleCamUpdateTest PRIVATE MOLECAM_UPDATE_TEST)

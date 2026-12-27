@@ -184,6 +184,11 @@ Every push that changes more than `site/` does this on GitHub for both kinds of 
 - `tests/webcam.ps1` puts it through a rough day with fake webcams: unplugged, frozen, busy and refusing to start; pause, blur,
   black, freeze and a thumbs up; two apps at once; the camera service restarting; 40 quick openings; and a long watch for leaks
 
+Two more jobs repeat the tests on slower builds that watch for mistakes with memory, such as reading past the end of a picture. They are never
+shipped, and a release does not wait for them. One is for `motion/`, on Linux, and also looks for undefined behaviour. The other is for the
+camera, the app (`tests/memory.ps1`) and the updater, on Windows for Intel and AMD, because Microsoft's checker is not for ARM. To do it yourself, add
+`-DMOLECAM_CHECK_MEMORY=ON` to the first command above.
+
 **Not covered by tests:** a real webcam, an ordinary Intel or AMD laptop (those tests run on Windows Server 2025), the Teams and Zoom apps, and how each gesture feels with a real person.
 
 ## Reporting a problem

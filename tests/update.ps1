@@ -1,5 +1,6 @@
 # Updates an installed MoleCam from a server on this computer: first with forgeries, then for real. For throwaway machines only.
-param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Newer, [Parameter(Mandatory)][string]$NewerVersion, [Parameter(Mandatory)][string]$Build)
+param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Newer, [Parameter(Mandatory)][string]$NewerVersion, [Parameter(Mandatory)][string]$Build,
+      [string]$Checked)   # a build with the memory checker, to try the updater from instead. See memory.ps1
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'setup.ps1')
 $to = Join-Path $env:ProgramFiles 'MoleCam'; $mine = Join-Path $env:LOCALAPPDATA 'MoleCam\update'
@@ -25,7 +26,8 @@ $setupPath = (Resolve-Path $Setup).Path
 Invoke-Setup $setupPath
 $before = Installed; Write-Host "Installed: $before"
 Check 'the real updater accepts nothing while there is no key, or no release' ((Ask check) -in 0, 1, 10)
-Copy-Item "$Build\MoleCamUpdateTest.exe" "$to\MoleCamUpdate.exe" -Force
+Copy-Item "$($Checked ? $Checked : $Build)\MoleCamUpdateTest.exe" "$to\MoleCamUpdate.exe" -Force
+if ($Checked) { Copy-Item "$Checked\clang_rt.asan_dynamic-x86_64.dll" $to }
 Remove-Item $www -Recurse -Force -ErrorAction SilentlyContinue; New-Item $tag -ItemType Directory -Force | Out-Null
 $ours = NewKey; $theirs = NewKey
 "http://127.0.0.1:$port/ $($ours.Public)" | Set-Content "$to\update-test.txt" -Encoding ascii
@@ -84,7 +86,7 @@ try {
     Stop-Process $server -Force -ErrorAction SilentlyContinue
     Get-Process molecam-probe, MoleCam -ErrorAction SilentlyContinue | Stop-Process -Force
 }
-Remove-Item "$to\update-test.txt" -ErrorAction SilentlyContinue
+Remove-Item "$to\update-test.txt", "$to\clang_rt.asan_dynamic-x86_64.dll" -ErrorAction SilentlyContinue
 Uninstall-MoleCam
 $left = @(Get-Leftovers); Check "nothing is left behind $($left -join ', ')" ($left.Count -eq 0)
 if ($failed) { throw "$($failed.Count) checks failed: $($failed -join '; ')" }
