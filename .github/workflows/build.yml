@@ -19,7 +19,7 @@ jobs:
     runs-on: ${{ matrix.on }}
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
       - name: The website has the news of this version
         run: node --test site/test/release.test.mjs
       - name: Build
@@ -46,12 +46,12 @@ jobs:
               $i = $f.VersionInfo; Write-Host "$($f.Name): $($i.ProductName) $($i.ProductVersion), $($i.FileDescription)"
               if ($i.ProductName -ne 'MoleCam' -or $i.ProductVersion -ne $version) { throw "$($f.Name) does not say what it is" }
           }
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
           name: package-${{ matrix.cpu }}
           path: dist/MoleCam-${{ matrix.cpu }}
           retention-days: 5
-      - uses: actions/upload-artifact@v6  # what the tests below need
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6: what the tests below need
         with:
           name: tools-${{ matrix.cpu }}
           path: |
@@ -64,8 +64,8 @@ jobs:
     runs-on: windows-11-arm
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
         with:
           pattern: package-*
           path: dist
@@ -79,11 +79,11 @@ jobs:
           Get-Item dist/MoleCam-setup.exe | Format-Table Length, Name
           $hash = (Get-FileHash dist/MoleCam-setup.exe).Hash
           "SHA-256 of ``MoleCam-setup.exe`` ${version}: ``$hash``" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
           name: MoleCam-setup
           path: dist/MoleCam-setup.exe
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
           name: newer
           path: newer/MoleCam-setup.exe
@@ -101,12 +101,12 @@ jobs:
     runs-on: ${{ matrix.on }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v7
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
         with: { name: MoleCam-setup, path: dist }
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
         with: { name: newer, path: newer }
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
         with: { name: 'tools-${{ matrix.cpu }}', path: build/Release }
       - name: Let programs use the camera, as Settings > Privacy would  # Windows Server starts with that off
         if: matrix.cpu == 'x64'
@@ -131,7 +131,7 @@ jobs:
         if: ${{ !cancelled() }}
         shell: pwsh
         run: ./tests/webcam.ps1 dist/MoleCam-setup.exe build/Release -SoakMinutes ${{ github.ref_name == 'main' && 3 || 1 }}
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         if: ${{ !cancelled() }}
         with:
           name: pictures-${{ matrix.cpu }}
@@ -148,14 +148,22 @@ jobs:
     environment: release
     permissions:
       contents: write
+      id-token: write      # these two are for the build record
+      attestations: write
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
         with:
           name: MoleCam-setup
           path: release
+      # A public record, signed by GitHub, that this exact file was built here from this commit. Anyone can check it: see the README.
+      # It must come after anything that changes the file, such as signing it for Windows.
+      - name: Record where it was built
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: release/MoleCam-setup.exe
       - name: Sign and publish
         shell: pwsh
         env:

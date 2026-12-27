@@ -4,6 +4,9 @@
 which signs open-source software for free. It has not accepted or endorsed MoleCam. Until it does, check a download's SHA-256
 as the [README](README.md#install) describes.
 
+From version 0.6.1, each release also has a build record, signed by GitHub, that ties the setup program to the commit and workflow that made
+it. [Anyone can check it](README.md#check-where-it-was-built). It is not a Windows signature, and Windows takes no notice of it.
+
 If it accepts, this policy applies to every signed release, and this line will appear here and beside each download:
 
 > Free code signing provided by SignPath.io, certificate by SignPath Foundation

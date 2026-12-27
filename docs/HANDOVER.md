@@ -16,9 +16,14 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 The owner applied on 26 December 2026, and is waiting for an answer.
 
 **If it is accepted:** the release job has to sign our `.exe` and `.dll` files *before* Setup is made, then Setup itself, and only then run
-`sign.ps1`, because signing changes the file that `update.txt` describes. Then update `CODE_SIGNING.md`, the README and the website.
+`sign.ps1`, because signing changes the file that `update.txt` describes. The build record must be made after Setup is signed too. Then update `CODE_SIGNING.md`, the README and the website.
 
-### 2. Try 0.6.0
+### 2. Release 0.6.1
+It adds the build record, and changes nothing in the app. The step that makes the record runs only in a release, so **it has not been tried yet**.
+- [ ] On the day, put the full date on its news in `site/public/index.html`, which now says only December 2026.
+- [ ] After the release, check the record of the published file, as `docs/RELEASING.md` says. Then update the table above.
+
+### 3. Try 0.6.0 or later
 - [ ] On an Intel or AMD laptop with Windows 11: install it, a real Teams call, each gesture, vanishing, and uninstall. How fast it is there is
       in the log, as "Effects took".
 - [ ] On the ARM laptop: the menu, the settings window on a second screen with another scale, and a call opening in black.
@@ -26,11 +31,11 @@ The owner applied on 26 December 2026, and is waiting for an answer.
 
 Updating itself has worked on a real laptop, from 0.5.1 to 0.5.2.
 
-### 3. Security review
+### 4. Security review
 Claude reviewed the code, the release steps and the website on 26 December. What it found on the website is fixed. The rest is **in the
 owner's private report, not here**: ask him for it before planning a release.
 
-### 4. Then
+### 5. Then
 - Tell people about it, for example on Reddit, with credit to Slipring and a short clip.
 - The repository's **About** text still mentions freeze as a gesture, and has no link to the website. Only the owner can change it.
 

@@ -30,11 +30,16 @@ same way, release, and tell people to install that version by hand.
    pre-release** and publish. It is empty, and nobody is offered it yet. Without that tick, molecam.fyi warns people
    off it until the files arrive. Or push the tag with git. GitHub builds and tests it all again.
 3. GitHub then asks for approval. Look at the run, and choose **Review deployments > Approve**. No AI or automation may do this.
-4. The setup program, `update.txt`, `update.sig`, and the website's copies of those two, `site.txt` and `site.sig`, are added, and it becomes the newest release. Each copy of MoleCam notices within a day,
+4. GitHub records where the setup program was built. If that fails, nothing is published: run the job again. Then the setup program, `update.txt`, `update.sig`, and the website's copies of those two, `site.txt` and `site.sig`, are added, and it becomes the newest release. Each copy of MoleCam notices within a day,
    and [molecam.fyi](https://molecam.fyi) within minutes of its next visitor.
 5. **Look at [molecam.fyi](https://molecam.fyi/#new)** and see that it has the new version and its news. A release is not finished until it does.
+6. Check the build record of the published file, as the [README](../README.md#check-where-it-was-built) describes.
 
 To stop a bad release, delete it, or publish a newer one. MoleCam never goes back to an older version.
+
+## The actions the build uses
+Each is pinned to an exact commit in `.github/workflows`, with its version beside it, because a tag such as `v5` can be moved to other code.
+They do not update themselves. To update one, look up the commit of its new version, and change both.
 
 ## What the files say
 `update.txt` holds the version, and the size and SHA-256 of the setup program. `update.sig` signs those exact bytes: ECDSA on the curve

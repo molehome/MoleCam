@@ -35,11 +35,21 @@ Intel and AMD. The Intel and AMD version is new, and has not been tried on a rea
 
    It must match the SHA-256 on [molecam.fyi](https://molecam.fyi/#install), which checks molehome's signature on it first. Do not rely on the
    one on the release's page alone: whoever could swap the file could change that too.
+   To check that it was built from this code as well, see [Check where it was built](#check-where-it-was-built).
 3. Close your calls, then double-click **MoleCam-setup.exe**. Because it is not signed, Windows may say it protected your PC. If the
    SHA-256 matched, choose **More info > Run anyway**. On a work computer that will not allow it, ask your IT team.
 4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.
 
 MoleCam then [offers newer versions itself](#updates). You can also run a newer setup over the top. Your settings stay.
+
+## Check where it was built
+This is optional. From version 0.6.1, GitHub keeps a signed public record of the commit and workflow that built each setup program. To check a
+download against it, with the [GitHub command line](https://cli.github.com) installed and signed in:
+
+    gh attestation verify .\MoleCam-setup.exe --repo molehome/MoleCam --signer-workflow molehome/MoleCam/.github/workflows/build.yml --source-ref refs/tags/v0.6.1 --deny-self-hosted-runners
+
+Put the version you downloaded in place of `0.6.1`. It shows that GitHub's own machines built that exact file from that tag of this repository.
+It does not show that the code is safe: for that, read it. Version 0.6.0 and earlier have no such record.
 
 ## Remove
 Close your calls, then **Settings > Apps > Installed apps > MoleCam > Uninstall**. That removes the app, the camera, the Start menu
