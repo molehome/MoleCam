@@ -1,6 +1,6 @@
 # Can Windows' camera service use MoleCam's camera from inside a Store (MSIX) package? For throwaway machines only.
 param([string]$Files, [string]$Cpu)
-$ErrorActionPreference = 'Continue'
+$ErrorActionPreference = 'Continue'; $PSStyle.OutputRendering = 'PlainText'
 $probe = (Resolve-Path "$Files\molecam-probe.exe").Path
 function Step($t) { Write-Host "`n=== $t" }
 function Look($want) { $o = & $probe $want 5 2>&1; $ok = $LASTEXITCODE -eq 0; Write-Host "$($ok ? 'YES' : 'NO ')  shows $want : $o"; $ok }
@@ -13,11 +13,11 @@ Copy-Item "$Files\*" $at -Recurse -Exclude MoleCamUpdate.exe, molecam-probe.exe
 Add-Type -AssemblyName System.Drawing
 foreach ($n in 44, 150) { $b = [Drawing.Bitmap]::new($n, $n); $g = [Drawing.Graphics]::FromImage($b); $g.FillEllipse([Drawing.Brushes]::Orange, 0, 0, $n, $n); $b.Save("$at\logo$n.png"); $g.Dispose(); $b.Dispose() }
 $kit = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName | Select-Object -Last 1
-& $kit.FullName pack /o /d $at /p test.msix | Select-Object -Last 14 | Out-Host
+& $kit.FullName pack /o /d $at /p test.msix | Select-Object -Last 2 | Out-Host
 if ($LASTEXITCODE) { exit 1 }
 $cert = New-SelfSignedCertificate -Type Custom -Subject 'CN=MoleCam store test' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
-Export-Certificate $cert -FilePath test.cer | Out-Null
-Import-Certificate test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+[IO.File]::WriteAllBytes("$pwd\test.cer", $cert.RawData)
+certutil -addstore TrustedPeople test.cer | Out-Host
 & "$($kit.DirectoryName)\signtool.exe" sign /fd SHA256 /sha1 $cert.Thumbprint test.msix | Out-Host
 
 Step 'Install it, with nothing else of MoleCam on this computer'
