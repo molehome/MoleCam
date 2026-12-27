@@ -5,7 +5,7 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 ## Where things are
 | | |
 |---|---|
-| Public release | **0.6.0** (27 December), for ARM, Intel and AMD. Its files, signature and molecam.fyi's offer of it were checked. Signed for updates with molehome's key, but not signed for Windows |
+| Public release | **0.6.1** (27 December), for ARM, Intel and AMD. Its files, signature, build record and molecam.fyi's offer of it were checked. Signed for updates with molehome's key, but not signed for Windows |
 | Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. It checks a release's signature before offering it |
 | Tried on a real laptop | 0.5.0 or earlier, in Teams: vanishing (black, mole, empty room) and zoom work well, thumbs up less so before 0.4.1 |
 | Not tried on a real laptop yet | Anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
@@ -25,11 +25,7 @@ such tool first.
 `CODE_SIGNING.md`, the README, the website and the release notes in `build.yml` say about Windows' warning. A new certificate does not stop the
 warning at once.
 
-### 2. Release 0.6.1
-It adds the build record, and changes nothing in the app. The step that makes the record runs only in a release, so **it has not been tried yet**.
-- [ ] After the release, check the record of the published file, as `docs/RELEASING.md` says. Then update the table above.
-
-### 3. Try 0.6.0 or later
+### 2. Try 0.6.0 or later
 - [ ] On an Intel or AMD laptop with Windows 11: install it, a real Teams call, each gesture, vanishing, and uninstall. How fast it is there is
       in the log, as "Effects took".
 - [ ] On the ARM laptop: the menu, the settings window on a second screen with another scale, and a call opening in black.
@@ -37,11 +33,11 @@ It adds the build record, and changes nothing in the app. The step that makes th
 
 Updating itself has worked on a real laptop, from 0.5.1 to 0.5.2.
 
-### 4. Security review
+### 3. Security review
 Claude reviewed the code, the release steps and the website on 26 December. What it found on the website is fixed. The rest is **in the
 owner's private report, not here**: ask him for it before planning a release.
 
-### 5. Then
+### 4. Then
 - Tell people about it, for example on Reddit, with credit to Slipring and a short clip.
 - The repository's **About** text still mentions freeze as a gesture, and has no link to the website. Only the owner can change it.
 
