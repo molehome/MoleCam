@@ -16,7 +16,8 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 - **Gestures are off until you turn them on** in [Settings](#use). Each can be turned off by itself.
 - **Background blur is on from the start.** Turn off the blur in Teams, or it will blur the effects too.
 - **Your microphone is never touched.** When you cut to black, people can still hear you.
-- **Your pictures stay on your computer.** Nothing is recorded or sent. The app has no network code, and a firewall rule makes sure.
+- **Your pictures stay on your computer.** Nothing is recorded or sent. The app has no network code. Every build is searched for any, and watched
+  for connections while it runs.
   A separate program looks for [updates](#updates) once a day, which you can turn off.
 - Your webcam is only on while an app is watching.
 
@@ -46,8 +47,8 @@ Intel and AMD. The Intel and AMD version is new, and has not been tried on a rea
      mean it found a virus, and it does not mean the file is safe. If you are happy with what you have read here, choose **More info**, then
      **Run anyway**. If Windows or your antivirus names a threat, stop and [tell us](https://github.com/molehome/MoleCam/issues). If you are
      not sure, do not install it. On a work computer, ask your IT team first.
-   - **It asks for administrator rights** because it copies files to Program Files, adds a camera to Windows, adds a firewall rule that keeps
-     `MoleCam.exe` offline, and restarts Windows' camera services. [Uninstalling](#remove) undoes all of it.
+   - **It asks for administrator rights** because it copies files to Program Files, adds a camera to Windows, and restarts Windows'
+     camera services. It does not change your firewall. (Versions up to 0.7.0 added a rule to it. Newer ones take that away.) [Uninstalling](#remove) undoes all of it.
 4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.
    Using your webcam's microphone? Keep it selected in your call app. MoleCam only replaces the picture.
 
@@ -64,7 +65,7 @@ It does not show that the code is safe: for that, read it. Version 0.6.0 and ear
 
 ## Remove
 Close your calls, then **Settings > Apps > Installed apps > MoleCam > Uninstall**. That removes the app, the camera, the Start menu
-entry, the firewall rule, your settings and the log. Your real webcam is not affected.
+entry, your settings and the log. Your real webcam is not affected.
 
 If you sign in as one person and type another person's administrator password to remove it, first choose **Close MoleCam** in the tray menu and
 run this in PowerShell as yourself. Windows keeps the camera and settings for each person, and the uninstaller would look in the wrong
@@ -172,8 +173,10 @@ With **Show what it sees** on, it also holds measurements of your hands.
 - `motion/room.cpp` learns the room and fills in what is behind you. The painting takes seconds, so it has a thread of its own.
 - While others see black or the mole, the live picture is not used at all. With an empty room it is, everywhere but where you are. A zap takes about a second, so until it ends people can still see parts of you. If an effect fails, callers see a card, never the plain picture.
 - The models run on the processor with ONNX Runtime **1.26.0, on purpose**: later official builds can send usage figures to
-  Microsoft, and Google's own MediaPipe library sends them to Google. `tests/no_network.py` fails the build if any shipped file
-  but the updater could reach the network.
+  Microsoft, and Google's own MediaPipe library sends them to Google.
+- **Nothing but the updater can go online,** and the code keeps that promise by itself. `tests/no_network.py` lists the parts of Windows that the
+  shipped programs may use, and fails the build at anything else. `tests/webcam.ps1` has Windows record every connection while the app is put to
+  work, and fails if the app made or tried one.
 
 ## Build and test
 On Windows with Visual Studio 2022 or later and its C++ tools. For Intel and AMD, use `-A x64`:

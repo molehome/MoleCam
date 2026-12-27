@@ -68,6 +68,7 @@ Filename: "{win}\explorer.exe"; Parameters: """{app}\MoleCam.exe"""; Flags: nowa
 [Code]
 const
   Rule = 'MoleCam: no network';
+  Rules = 'SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules';
 
 function Relaunch: Boolean;
 var
@@ -99,9 +100,19 @@ begin
   RunQuietly(ExpandConstant('{sys}\taskkill.exe'), '/f /im MoleCam.exe');
 end;
 
-procedure RemoveRule;
+{ Versions up to 0.7.0 added a firewall rule. This one does not touch the firewall, except to take that rule away where it is found. }
+procedure RemoveOldRule;
+var
+  Names: TArrayOfString;
+  Value: String;
+  I: Integer;
+  Found: Boolean;
 begin
-  RunQuietly(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="' + Rule + '"');
+  Found := False;
+  if RegGetValueNames(HKLM, Rules, Names) then
+    for I := 0 to GetArrayLength(Names) - 1 do
+      if RegQueryStringValue(HKLM, Rules, Names[I], Value) and (Pos('|Name=' + Rule + '|', Value) > 0) then Found := True;
+  if Found then RunQuietly(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="' + Rule + '"');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -113,13 +124,7 @@ end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if CurStep <> ssPostInstall then exit;
-  { The app has no reason to use the network, so do not let it. }
-  RemoveRule;
-  if not RunQuietly(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall add rule name="' + Rule +
-      '" dir=out action=block program="' + ExpandConstant('{app}\MoleCam.exe') + '"') then
-    SuppressibleMsgBox('MoleCam is installed, but Windows would not add the firewall rule that keeps it off the network. ' +
-      'MoleCam has no network code, so this is only the second lock on the door.', mbInformation, MB_OK, IDOK);
+  if CurStep = ssPostInstall then RemoveOldRule;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -131,7 +136,7 @@ begin
         { Off the camera list first, so that an open call cannot load the DLL again. }
         RunQuietly(ExpandConstant('{app}\MoleCam.exe'), '--unregister --quiet');
         StopCameraServices;
-        RemoveRule;
+        RemoveOldRule;
       end;
     usPostUninstall:
       begin

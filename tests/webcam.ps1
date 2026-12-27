@@ -71,6 +71,16 @@ function Expect($want, $seconds) {
     Check ("{0} after {1:n1}s (allowed {2}s){3}" -f $want, ((Get-Date) - $t).TotalSeconds, $seconds, ($ok ? '' : ", but it shows '$(Seen)'")) $ok
 }
 
+# Has Windows write down every connection that any program makes, listens for, or tries to, from here to the end.
+$began = Get-Date
+auditpol /set '/subcategory:{0CCE9226-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable | Out-Host
+wevtutil sl Security /ms:419430400
+function Get-Connections($program) {   # each as: address:port
+    $wanted = '\\molecam\\' + [regex]::Escape($program) + '$'
+    Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 5154, 5155, 5156, 5157, 5158, 5159; StartTime = $began } -ErrorAction SilentlyContinue |
+        Where-Object { "$($_.Properties[1].Value)" -match $wanted } | ForEach-Object { "$($_.Id) $(@($_.Properties)[2..6].Value -join ' ')" }
+}
+
 try {
     Step 'Install, and plug in a fake webcam'
     New-Item -ItemType Directory -Force $lab | Out-Null
@@ -235,7 +245,6 @@ try {
     $id = (App).Id
     $net = @(Get-NetTCPConnection -OwningProcess $id -ErrorAction SilentlyContinue) + @(Get-NetUDPEndpoint -OwningProcess $id -ErrorAction SilentlyContinue)
     Check 'the app has no network connections' ($net.Count -eq 0)
-    Check 'and could not open one' ([bool](Get-NetFirewallRule -DisplayName 'MoleCam: no network' -ErrorAction SilentlyContinue))
     Stop-Process -Id $watch.Id; Start-Sleep 2; Write-Host "  $((Get-Content $log) -match 'Effects took' | Select-Object -Last 1)"
     Menu 103; Menu 104
     Unplug $other; Set-Fake Shape 0; Plug $other; Start-Sleep 8; Start-Watch; Expect 'pattern' 12
@@ -278,6 +287,11 @@ try {
     Check 'no handle leak' (($a2.HandleCount - $a1.HandleCount) -lt 50 -and ($s2.HandleCount - $s1.HandleCount) -lt 80)
 
     Menu 103; Menu 104
+
+    Step 'Who used the network, in all that time'
+    $up = @(Get-Connections 'MoleCamUpdate.exe')
+    Check "Windows saw the updater look for updates ($($up.Count) entries), so it would have seen the rest" ($up.Count -gt 0)
+    foreach ($program in 'MoleCam.exe', 'molecam-probe.exe') { $made = @(Get-Connections $program); Check "$program never tried $made" (-not $made) }
 
     Step 'Uninstall while it is in use'
     Start-Watch; Expect 'pattern' 8

@@ -20,6 +20,8 @@ newest release again**. Defender found nothing in 0.6.1 on the owner's PC that d
   with the password `infected`.
 - **To bring 0.7.0 back:** check the file on VirusTotal and download it on a real PC, then make it the latest release. The website's note about it goes by
   itself (`data-until`). Set `RELEASED` in `site/src/index.js`, and take the notes out of the README.
+- **0.7.1 is on `main`, not released.** It has no firewall rule, so its setup program is a new file, which Microsoft has not seen. Check it on VirusTotal
+  and on a real PC before it is offered to anybody.
 - The updater should say that antivirus may have removed the download, when that is what happened.
 
 ### 1. A certificate for Windows
@@ -54,6 +56,8 @@ owner's private report, not here**: ask him for it before planning a release.
 - The repository's **About** text still mentions freeze as a gesture, and has no link to the website. Only the owner can change it.
 
 ## Decisions already made
+- **No firewall rule** (27 December, from 0.7.1). Setup should not change people's firewalls. The code has to keep the promise by itself, so
+  `tests/no_network.py` is a list of what is allowed, not of what is forbidden. Add to that list only after looking at why.
 - Apache 2.0. No code from Slipring, and it is credited in the README and on the website.
 - **No open-palm freeze gesture.** It went off when he touched his face. Freeze stays in the menu and on its shortcut.
 - The shortcut Ctrl+Alt+Shift+V always means black, at once, even from an empty room.

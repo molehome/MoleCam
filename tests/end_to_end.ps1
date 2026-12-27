@@ -12,6 +12,7 @@ function Look($want) {
 }
 try {
     Invoke-Setup $Setup
+    if (@(Get-Leftovers) -contains 'the firewall rule') { throw 'Installing changed the firewall' }
     New-Item 'HKCU:\Software\MoleCam' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\MoleCam' Blur 0 -Type DWord   # the colour bars must arrive untouched
     $app = Start-Process "$to\MoleCam.exe" '--test-pattern', '--quiet' -PassThru
     Start-Sleep 5
@@ -25,8 +26,11 @@ try {
     $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
     node (Join-Path $PSScriptRoot 'browser_test.mjs') $edge | Out-Host
     if ($LASTEXITCODE) { throw 'The browser did not show the camera properly' }
-    Write-Host '--- installing over the top'
+    Write-Host '--- installing over the top of a version that added a firewall rule'
+    New-NetFirewallRule -DisplayName 'MoleCam: no network' -Direction Outbound -Action Block -Program "$to\MoleCam.exe" | Out-Null
+    if (@(Get-Leftovers) -notcontains 'the firewall rule') { throw 'The check for leftovers cannot see the firewall rule' }
     Invoke-Setup $Setup; Look card
+    if (@(Get-Leftovers) -contains 'the firewall rule') { throw 'The old firewall rule is still there' }
     Write-Host '--- a damaged download: refused, and a good one puts it right'
     $bad = Join-Path $env:TEMP 'MoleCam-damaged.exe'
     $bytes = [IO.File]::ReadAllBytes($Setup)
@@ -38,7 +42,7 @@ try {
     Invoke-Setup $Setup; Look card
     Write-Host '--- removing it'
     $there = @(Get-Leftovers); Write-Host "  there before: $($there -join ', ')"
-    foreach ($thing in 'the program', 'the log', 'the settings', 'the camera registration', 'the entry in Settings', 'the Start menu entry', 'the firewall rule', "the camera in Windows' list") {
+    foreach ($thing in 'the program', 'the log', 'the settings', 'the camera registration', 'the entry in Settings', 'the Start menu entry', "the camera in Windows' list") {
         if ($there -notcontains $thing) { throw "The check for leftovers cannot see $thing" }
     }
 } finally {
