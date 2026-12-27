@@ -25,7 +25,7 @@ newest release again**. Defender found nothing in 0.6.1 on the owner's PC that d
 - The updater should say that antivirus may have removed the download, when that is what happened.
 
 ### 1. A certificate for Windows
-SignPath did not accept MoleCam (27 December). The owner is buying a certificate instead. It must allow signing from GitHub's machines, so not one
+SignPath did not accept MoleCam. The owner has ordered a certificate instead, and on 27 December was waiting to be verified. It must allow signing from GitHub's machines, so not one
 on a USB key or card.
 
 His likely choice is Certum's Open Source certificate in the cloud. It has no official way to sign from GitHub: independent tools (`ssign`, or signing in to
