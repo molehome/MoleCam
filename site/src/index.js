@@ -23,12 +23,15 @@ async function release(ctx) {
 
 const text = value => ({ element: e => { e.setInnerContent(value); } });
 const show = { element: e => { e.removeAttribute('hidden'); } }, remove = { element: e => { e.remove(); } };
-const RELEASED = '0.7.0';  // to go by if GitHub does not answer: at least this has been released
+const RELEASED = '0.6.1';  // to go by if GitHub does not answer: at least this has been released
+// While this is true the page offers no download, and says why (the parts marked data-held). Set it to false to go back to normal.
+export const HELD = true;
 function fill(page, r) {
   const version = r?.version || RELEASED;
   page = new HTMLRewriter().on('[data-from], [data-until]', { element: e => {
     if (!belongs(version, e.getAttribute('data-from'), e.getAttribute('data-until'))) e.remove();
   } }).transform(page);
+  if (HELD) return new HTMLRewriter().on('[data-held]', show).on('[data-get]', remove).on('[data-steps]', remove).transform(page);
   if (!r) return page;  // the page then sends people to GitHub, and asks them to come back before running it
   if (r.state !== 'good') return new HTMLRewriter().on('[data-warning]', show).on('[data-get]', remove).on('[data-check]', remove).transform(page);
   const file = `${RELEASES}/download/v${r.version}/MoleCam-setup.exe`;
@@ -73,7 +76,7 @@ export default {
     }
     if (url.pathname !== '/') return secure(await env.ASSETS.fetch(request));
     // Always the whole page: its text changes with each release, though the file does not.
-    const [page, r] = await Promise.all([env.ASSETS.fetch(new Request(url, { method: 'GET' })), release(ctx)]);
+    const [page, r] = await Promise.all([env.ASSETS.fetch(new Request(url, { method: 'GET' })), HELD ? null : release(ctx)]);
     const done = secure(fill(page, r), nonce);
     done.headers.set('Cache-Control', 'no-cache');
     done.headers.delete('ETag');

@@ -14,6 +14,7 @@ The website: a page that shows what MoleCam does and where to download it, and a
 
 - **For every release, write its news** at the top of **What's new**, marked `data-from` with its version. The Worker leaves out whatever is marked
   for a version that is not out yet, or `data-until` one that is, so the page changes by itself on the day. A test fails if the news is missing.
+- **To take the download offline,** set `HELD` to `true` in `src/index.js`, and say why in the two notes marked `data-held` in `index.html`.
 - **The download looks after itself.** The Worker looks for the newest release at most every five minutes, and checks molehome's signature on it
   with the public key in `src/release.mjs`, as MoleCam does. The release's notes are not believed, since whoever can swap the setup program
   can edit those too. It reads `site.txt` and `site.sig`, never `update.txt`: GitHub's count of that is the count of copies in use.

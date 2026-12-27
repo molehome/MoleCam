@@ -90,6 +90,13 @@ test('news appears with its release, and not before', () => {
   assert.equal(belongs('1.0.0', null, null), true);
 });
 
+test('while the download is held, the page can say so and take every way to it away', () => {
+  const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.equal(page.match(/ data-held hidden>/g).length, 2);
+  // What is left without the parts that are taken away has no link to the setup program.
+  const left = page.replace(/<ol data-steps>[^]*?<\/ol>/, '').replace(/<p[^>]* data-get[^]*?<\/p>/g, '');
+  assert.doesNotMatch(left, /data-download|releases\/latest/);
+});
 test('the privacy policy is there, dated, and linked from the home page', () => {
   const here = name => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
   assert.match(here('privacy.html'), /Last changed \d{1,2} [A-Z][a-z]+ \d{4}/);

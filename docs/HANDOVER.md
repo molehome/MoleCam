@@ -5,12 +5,22 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 ## Where things are
 | | |
 |---|---|
-| Public release | **0.7.0** (27 December), for ARM, Intel and AMD: it adds clapping. Its files, signature and build record were checked. Signed for updates with molehome's key, but not signed for Windows |
+| Newest version | **0.7.0** (27 December), withdrawn to a pre-release the same day: see 0 below, for ARM, Intel and AMD: it adds clapping. Its files, signature and build record were checked. Signed for updates with molehome's key, but not signed for Windows |
 | Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. It checks a release's signature before offering it |
 | Tried on a real laptop | 0.5.0 or earlier, in Teams: vanishing (black, mole, empty room) and zoom work well, thumbs up less so before 0.4.1 |
 | Not known to be tried on a real laptop yet | Clapping, anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
 
 ## Next
+
+### 0. The download is offline
+Since 27 December, Microsoft Defender blocks the 0.7.0 setup program as `Program:Win32/Wacapew.C!ml`: in the browser, and in MoleCam's own updater, which
+then says "Not genuine, so refused". Its signature and build record are right, and Microsoft's scanner did not flag 0.6.1. So 0.7.0 is a pre-release, which
+nobody is offered, and molecam.fyi and the README say the download is on hold.
+- The owner reports it to Microsoft at microsoft.com/wdsi/filesubmission. The form takes 50 MB, and Setup is 64 MB, so send the program files in a ZIP
+  with the password `infected`.
+- **To come back:** check the file on VirusTotal and on a real PC, make 0.7.0 (or a newer version) the latest release, set `HELD` to `false` and
+  `RELEASED` to its version in `site/src/index.js`, and take the note out of the README.
+- The updater should say that antivirus may have removed the download, when that is what happened.
 
 ### 1. A certificate for Windows
 SignPath did not accept MoleCam (27 December). The owner is buying a certificate instead. It must allow signing from GitHub's machines, so not one
