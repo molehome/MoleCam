@@ -7,6 +7,7 @@
 #include <utility>
 
 namespace molecam {
+namespace { class Clappers; const Clappers& Clapping(); }  // the clapping hands, further down
 namespace {
 
 constexpr double kFade = 0.25;
@@ -37,6 +38,7 @@ double Clock() { return std::chrono::duration<double>(std::chrono::steady_clock:
 
 Motion::Motion(const std::wstring& models, unsigned helpers, bool in_step)
     : folder_(models), crew_(helpers), people_(models), room_(models, in_step), hands_(models), faces_(models), in_step_(in_step) {
+    Clapping();  // draws them now, not in the middle of a call
     if (!in_step_) tracker_ = std::thread([this] { Track(); });
 }
 
@@ -124,7 +126,7 @@ void Motion::Follow(const Frame& frame, double at) {
             face = faces_.Find(track_small_, across);
         }
         read = reader_.Update(hands, face, at, allowed);
-        if (explain) seen = Explain(hands, face);
+        if (explain) seen = Explain(hands, face) + (hands.empty() ? "" : reader_.Claps());
         for (Point* p : {&read.where, &read.zoom_from, &read.zoom_at}) { p->x /= frame.width; p->y /= frame.height; }
     } catch (const std::exception&) {
         Say("Gesture tracking had a problem and skipped a picture.");
@@ -160,8 +162,9 @@ void Motion::Act(const Read& r, double now) {
             break;
         case Gesture::Confetti:
         case Gesture::Hearts:
+        case Gesture::Applause:
             // Nobody should burst into confetti while they are supposed to be invisible.
-            if (!vanished_ && !leaving_ && !frozen_) { Burst(r.fired, r.where, now); ++report_.parties; }
+            if (!vanished_ && !leaving_ && !frozen_) { Burst(r.fired, r.where, now, r.more); report_.parties += !r.more; }
             break;
         default: break;
     }
@@ -781,13 +784,98 @@ void Motion::Zoom(Frame& frame) {
     std::swap(frame.nv12, spare_);
 }
 
-// ---------------------------------------------------------------- Confetti and hearts
+// ---------------------------------------------------------------- Confetti, hearts and clapping hands
 
-void Motion::Burst(Gesture kind, Point where, double now) {
+namespace {
+
+// A pair of clapping hands, drawn once in a few positions, from wide apart to touching. Our own drawing, made of rounded strokes.
+class Clappers {
+public:
+    static constexpr int kSide = 112, kSteps = 6;
+    static constexpr float kSpan = 2.5f;  // how much of the drawing it holds
+    struct Speck { uint8_t yuv[3], cover; };
+    Clappers() : dots_(size_t{kSide} * kSide * kSteps) {
+        constexpr int kFine = 3;  // smooth edges
+        for (int step = 0; step < kSteps; ++step)
+            for (int y = 0; y < kSide; ++y)
+                for (int x = 0; x < kSide; ++x) {
+                    float sum[3] = {};
+                    int hits = 0;
+                    for (int s = 0; s < kFine * kFine; ++s) {
+                        const Point at{((x + (s % kFine + 0.5f) / kFine) / kSide - 0.5f) * kSpan, ((y + (s / kFine + 0.5f) / kFine) / kSide - 0.5f) * kSpan};
+                        if (const float* c = Colour(at, float(step) / (kSteps - 1))) { ++hits; for (int k = 0; k < 3; ++k) sum[k] += c[k]; }
+                    }
+                    Speck& d = dots_[(size_t(step) * kSide + y) * kSide + x];
+                    d.cover = uint8_t(hits * 255 / (kFine * kFine));
+                    if (!hits) continue;
+                    const float r = sum[0] / hits, g = sum[1] / hits, b = sum[2] / hits;
+                    d.yuv[0] = uint8_t(16 + 0.183f * r + 0.614f * g + 0.062f * b);
+                    d.yuv[1] = uint8_t(128 - 0.101f * r - 0.339f * g + 0.439f * b);
+                    d.yuv[2] = uint8_t(128 + 0.439f * r - 0.399f * g - 0.040f * b);
+                }
+    }
+    // Across and down from -1 to 1.
+    const Speck* At(float u, float v, int step) const {
+        const int x = int((u / kSpan + 0.5f) * kSide), y = int((v / kSpan + 0.5f) * kSide);
+        return x < 0 || y < 0 || x >= kSide || y >= kSide ? nullptr : &dots_[(size_t(step) * kSide + y) * kSide + x];
+    }
+
+private:
+    struct Stroke { Point from, to; float thick; };
+    static float Outside(Point p, const Stroke& s) {
+        const Point a = p - s.from, b = s.to - s.from;
+        return Length(a - b * std::clamp(Dot(a, b) / Dot(b, b), 0.0f, 1.0f)) - s.thick;
+    }
+    static const float* Colour(Point p, float shut) {
+        static const float kLine[] = {150, 84, 18}, kNear[] = {255, 205, 66}, kFar[] = {246, 178, 44}, kSpark[] = {255, 236, 150};
+        // One hand, upright, its palm towards the other. The other is its mirror image, behind it.
+        static const Stroke kHand[] = {{{0.02f, 0.42f}, {0.04f, 0.10f}, 0.235f}, {{-0.13f, 0.02f}, {-0.17f, -0.44f}, 0.078f}, {{0.01f, 0.0f}, {0.02f, -0.56f}, 0.082f},
+                                       {{0.14f, 0.02f}, {0.20f, -0.50f}, 0.078f}, {{0.22f, 0.10f}, {0.35f, -0.32f}, 0.070f}, {{-0.12f, 0.34f}, {-0.33f, 0.04f}, 0.080f}};
+        constexpr float kEdge = 0.038f;
+        for (const bool behind : {false, true}) {
+            const float turn = 0.42f - 0.32f * shut, c = std::cos(turn), s = std::sin(turn);
+            Point q{behind ? -p.x : p.x, p.y};
+            q = q - Point{0.42f - 0.26f * shut, 0.72f - (behind ? 0.05f : 0.0f)};       // about the wrist
+            q = Point{q.x * c + q.y * s, -q.x * s + q.y * c} + Point{0.02f, 0.62f};
+            float away = 1e9f;
+            for (const Stroke& stroke : kHand) away = std::min(away, Outside(q, stroke));
+            if (away < 0) return behind ? kFar : kNear;
+            if (away < kEdge) return kLine;
+        }
+        if (shut > 0.75f)  // and a crack in the air as they meet
+            for (const Stroke& ray : {Stroke{{0.0f, -0.80f}, {0.0f, -0.98f}, 0.032f}, {{-0.36f, -0.74f}, {-0.47f, -0.90f}, 0.032f}, {{0.36f, -0.74f}, {0.47f, -0.90f}, 0.032f}})
+                if (Outside(p, ray) < 0) return kSpark;
+        return nullptr;
+    }
+    std::vector<Speck> dots_;
+};
+
+const Clappers& Clapping() { static const Clappers once; return once; }
+
+}  // namespace
+
+void Motion::Burst(Gesture kind, Point where, double now, bool more) {
     static const uint8_t bright[6][3] = {{190, 60, 150}, {110, 110, 220}, {160, 170, 60}, {210, 40, 140}, {130, 190, 110}, {180, 110, 190}};
     const auto roll = [this](float a, float b) { return std::uniform_real_distribution<float>(a, b)(chance_); };
     const bool hearts = kind == Gesture::Hearts;
     // Sizes and speeds are in picture heights, so they look the same at any resolution.
+    if (kind == Gesture::Applause) {
+        for (int i = 0; i < (more ? 4 : 14); ++i) {  // a few more with every clap
+            Piece p{};
+            p.kind = 2;
+            p.x = where.x; p.y = where.y;
+            const float a = roll(-2.7f, -0.44f), v = roll(0.25f, 1.0f);
+            p.vx = std::cos(a) * v; p.vy = std::sin(a) * v;
+            p.spin = roll(-0.25f, 0.25f);
+            p.angle = roll(-0.35f, 0.35f);
+            p.size = roll(0.036f, 0.07f);
+            p.born = float(now - std::floor(now / 1000) * 1000) + (more ? roll(0, 0.15f) : roll(0, 0.5f));
+            p.life = roll(1.6f, 2.5f);
+            pieces_.push_back(p);
+        }
+        if (pieces_.size() > 600) pieces_.erase(pieces_.begin(), pieces_.end() - 600);
+        return;
+    }
     for (int i = 0; i < (hearts ? 26 : 150); ++i) {
         Piece p;
         p.kind = hearts;
@@ -826,6 +914,25 @@ void Motion::DrawPieces(Frame& frame, double now) {
         const int x0 = std::max(0, int(x) - reach), x1 = std::min(W - 1, int(x) + reach), y0 = std::max(0, int(y) - reach), y1 = std::min(H - 1, int(y) + reach);
         const int k = int(fade * 256);
         if (size < 1) continue;
+        if (p.kind == 2) {
+            const Clappers& hands = Clapping();
+            const int step = int((1 - std::abs(std::cos(t * 10 + p.size * 900))) * (Clappers::kSteps - 0.01f));  // about three claps a second
+            for (int py = y0; py <= y1; ++py)
+                for (int px = x0; px <= x1; ++px) {
+                    const float dx = (px - x) / size, dy = (py - y) / size;
+                    const Clappers::Speck* d = hands.At(dx * c + dy * s, -dx * s + dy * c, step);
+                    if (!d || !d->cover) continue;
+                    const int much = k * d->cover / 255;
+                    uint8_t& l = frame.nv12[size_t(py) * W + px];
+                    l = uint8_t(l + ((d->yuv[0] - l) * much >> 8));
+                    if (!(px & 1) && !(py & 1)) {
+                        uint8_t* q = &frame.nv12[size_t(W) * H + size_t(py / 2) * W + px];
+                        q[0] = uint8_t(q[0] + ((d->yuv[1] - q[0]) * much >> 8));
+                        q[1] = uint8_t(q[1] + ((d->yuv[2] - q[1]) * much >> 8));
+                    }
+                }
+            continue;
+        }
         for (int py = y0; py <= y1; ++py)
             for (int px = x0; px <= x1; ++px) {
                 const float dx = (px - x) / size, dy = (py - y) / size, u = dx * c + dy * s, v = -dx * s + dy * c;

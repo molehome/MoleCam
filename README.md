@@ -11,6 +11,7 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 | **Pinch with both hands and stretch** | Zoom in, up to 3×. Push together to zoom out |
 | **Thumbs up**, held 0.7 s | Confetti |
 | **Heart with both hands**, held 0.5 s | Hearts |
+| **Clap three times** (from 0.7.0) | Clapping hands fly up, and more with every clap. It watches for this, and does not listen |
 
 - **Gestures are off until you turn them on** in [Settings](#use). Each can be turned off by itself.
 - **Background blur is on from the start.** Turn off the blur in Teams, or it will blur the effects too.
@@ -75,7 +76,7 @@ app and switch to MoleCam.
 
 | Menu | |
 |---|---|
-| Vanish, Freeze, Confetti, Hearts | The same without a gesture |
+| Vanish, Freeze, Confetti, Hearts, Applause | The same without a gesture |
 | Back to normal | Undoes black, freeze and zoom |
 | Pause video | Turns the webcam off and shows a card |
 | Settings | Everything below |
@@ -137,6 +138,7 @@ installed until you say so and Windows has asked for permission, and never while
 | The wrong camera | Pick another under **Webcam** in MoleCam's settings |
 | Blur you cannot turn off, or gestures that rarely work | Turn off background blur in your webcam's own settings, such as Logitech's app for a Brio. It blurs your hands before MoleCam sees them |
 | A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. **Show what it sees**, in Settings, gives the live measurements against what is needed. The menu and shortcuts do not need your hands to be seen |
+| Clapping is not noticed | Clap at least three times, a little apart each time, with both hands in the picture. It needs good light: quick hands blur, and MoleCam loses them. On a slow computer it may miss quick claps |
 | A shortcut does nothing | Another app has taken those keys. MoleCam warns you when it starts and as each call begins, and Settings shows which. Close that app and it works again within seconds, or use the menu. Vanishing with the shortcut works even if the effects could not start |
 
 The log is `%LOCALAPPDATA%\MoleCam\log.txt`. It holds events, timings and your webcam's name, never pictures.
@@ -190,7 +192,8 @@ shipped, and a release does not wait for them. One is for `motion/`, on Linux, a
 camera, the app (`tests/memory.ps1`) and the updater, on Windows for Intel and AMD, because Microsoft's checker is not for ARM. To do it yourself, add
 `-DMOLECAM_CHECK_MEMORY=ON` to the first command above.
 
-**Not covered by tests:** a real webcam, an ordinary Intel or AMD laptop (those tests run on Windows Server 2025), the Teams and Zoom apps, and how each gesture feels with a real person.
+**Not covered by tests:** a real webcam, an ordinary Intel or AMD laptop (those tests run on Windows Server 2025), the Teams and Zoom apps, and how each gesture feels with a real person. Clapping has
+been tried only on moving pictures made from a photograph of a hand, not on a film of someone clapping.
 
 ## Reporting a problem
 Open an issue, with the log if you can. For anything to do with security or privacy, see [SECURITY.md](SECURITY.md) instead.

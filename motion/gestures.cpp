@@ -27,6 +27,11 @@ double Hold(Gesture g) {
 // Distances between fingertips, in palm lengths.
 constexpr float kPinch = 0.36f, kHeart = 0.65f, kThumbClear = 0.4f;
 
+// Claps, in palm lengths and seconds. The palms must come this near, from at least this much further away.
+constexpr float kMeet = 1.05f, kSwing = 0.45f, kUnseen = 0.7f;
+constexpr double kSlowest = 0.8, kFastest = 0.1;  // between one clap and the next
+constexpr int kApplause = 3;                      // claps in a row. One or two are not applause
+
 constexpr double kFlicker = 0.2;  // a pose may be lost for this long without starting again
 
 }  // namespace
@@ -83,7 +88,7 @@ Gesture Pose(const std::vector<Hand>& hands, const std::optional<Face>& face, Po
 
 std::string Explain(const std::vector<Hand>& hands, const std::optional<Face>& face) {
     if (hands.empty()) return "No hands seen";
-    static const char* const names[kGestures] = {"no gesture", "VANISH", "CONFETTI", "HEART"};
+    static const char* const names[kGestures] = {"no gesture", "VANISH", "CONFETTI", "HEART", "APPLAUSE"};
     Point where;
     char part[160];
     std::string out = hands.size() == 1 ? "1 hand" : "2 hands";
@@ -104,6 +109,48 @@ std::string Explain(const std::vector<Hand>& hands, const std::optional<Face>& f
         out += part;
     }
     return out;
+}
+
+int ClapCounter::Update(const std::vector<Hand>& hands, double now) {
+    bool lands = false;
+    if (now - both_seen_ > kSlowest) { parted_ = false; widest_ = 0; narrowest_ = 1e9f; }
+    if (hands.size() == 2) {
+        const Point a = hands[0].Palm(), b = hands[1].Palm();
+        size_ = (hands[0].Size() + hands[1].Size()) / 2;
+        middle_ = (a + b) * 0.5f;
+        const float before = gap_, gap = Distance(a, b) / size_, speed = speed_, since = float(now - both_seen_);
+        gap_ = gap;
+        speed_ = since < 0.2f ? (before - gap) / std::max(since, 0.001f) : 0;
+        both_seen_ = now;
+        if (parted_) {
+            widest_ = std::max(widest_, gap_);
+            lands = gap < kMeet && gap < widest_ - kSwing;
+            // Quick hands can meet between two pictures. Then they were closing fast in one, and are opening in the next.
+            lands |= speed_ < 0 && speed > 0 && before < widest_ - kSwing && (before + gap - speed * since) / 2 < kUnseen;
+        } else {
+            narrowest_ = std::min(narrowest_, gap_);
+            if (gap_ > narrowest_ + kSwing || gap_ > kMeet + kSwing) { parted_ = true; widest_ = gap_; }
+        }
+    } else if (parted_ && now - both_seen_ < 0.3) {
+        // Lost while closing in: they meet if they carry on as they were. If one is still seen, it may show it by having moved to the middle
+        // instead. A hand that keeps still while the other comes and goes, at the edge of the picture for example, is not clapping.
+        lands = speed_ > 0 && gap_ - speed_ * float(now - both_seen_) < kUnseen;
+        lands |= hands.size() == 1 && gap_ < 2 && Distance(hands[0].Palm(), middle_) < std::max(0.35f, gap_ / 2 - 0.2f) * size_;
+    }
+    if (!lands) return 0;
+    parted_ = false;
+    narrowest_ = hands.size() == 2 ? gap_ : 0.4f;
+    const double since = now - landed_;
+    if (since < kFastest) return 0;
+    if (since > kSlowest || Distance(middle_, first_) > 1.5f * size_) { claps_ = 0; first_ = middle_; }
+    landed_ = now;
+    return ++claps_;
+}
+
+std::string ClapCounter::Explain() const {
+    char part[80];
+    std::snprintf(part, sizeof part, " | palms %.2f apart (meet at %.2f), %d claps of %d", gap_, kMeet, claps_, kApplause);
+    return part;
 }
 
 Read GestureReader::Update(const std::vector<Hand>& hands, const std::optional<Face>& face, double now, const Allowed& allowed) {
@@ -134,6 +181,17 @@ Read GestureReader::Update(const std::vector<Hand>& hands, const std::optional<F
     out.stretch = stretch_;
     out.zoom_from = zoom_from_;
     out.zoom_at = zoom_at_;
+
+    const int claps = allowed.applause && !zooming_ ? claps_.Update(hands, now) : (claps_.Reset(), 0);
+    if (claps >= kApplause && (claps > kApplause || now >= quiet_until_)) {
+        out.fired = Gesture::Applause;
+        out.more = claps > kApplause;
+        out.where = claps_.Where();
+        // Hands on their way together or apart can look like something else for a moment.
+        pose_ = Gesture::None;
+        quiet_until_ = now + 0.6;
+        return out;
+    }
 
     Point where;
     Gesture pose = zooming_ ? Gesture::None : Pose(hands, face_, where);

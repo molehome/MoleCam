@@ -153,6 +153,7 @@ try {
     [void][T.Win]::SetWindowPos($window, 0, 40, 30, 0, 0, 5)   # moved, not resized
     Start-Sleep 2; $at = [T.Win+Rect]::new(); [void][T.Win]::GetWindowRect($window, [ref]$at)
     Check 'it stays where it is put' ($at.L -eq 40 -and $at.T -eq 30)
+    Click 106; Check 'clapping, turned off by itself' (Until 3 { (Setting 'Applause') -eq 0 }); Click 106; Check 'and on again' (Until 3 { (Setting 'Applause') -eq 1 })
     Click 122; Check 'Look now says what came of it'  (Until 40 { (Says 201) -match 'newest version|is available|ready after|Could not check' }); Write-Host "         $((Says 201) -replace '\s+', ' ')"
     Menu 100; Expect 'card: VIDEO PAUSED' 3; Menu 100; Expect 'pattern' 5
     Click 2; Check 'Close closes it' (Until 3 { (Dialog) -eq 0 }); Start-Sleep 1; Check 'and leaves MoleCam running' ([bool](App)); Expect 'pattern' 1
@@ -221,10 +222,11 @@ try {
     Stop-Process -Id $watch.Id; Start-Sleep 1
     Unplug $other; Set-Fake Shape 3; Plug $other; Start-Sleep 8
     Start-Watch; Expect 'live' 12
-    $parties = { @((Get-Content $log) -match 'Confetti or hearts').Count }
+    $parties = { @((Get-Content $log) -match 'Confetti, hearts or applause').Count }
     $n = & $parties; Start-Sleep 4; Check 'a thumbs up does nothing until gestures are on' ((& $parties) -eq $n)
     Menu 104; Check 'then it does' (Until 8 { (& $parties) -gt $n })
     Start-Sleep 5; Check 'once, however long it is held' ((& $parties) -eq $n + 1)
+    $n = & $parties; Menu 124; Check 'applause from the menu' (Until 5 { (& $parties) -gt $n })
     Menu 118; Check 'the room is learned' (Until 40 { (Get-Content $log) -match 'Room learned' })
     Menu 110; Check 'and stays when the person goes' (Until 5 { (Get-Content $log)[-1] -match 'Vanished, leaving the room$' }); Expect 'live' 1
     Send 0x312 110 0; Expect 'black' 0.5                        # the shortcut means black, from an empty room too

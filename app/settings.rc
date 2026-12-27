@@ -21,21 +21,22 @@ BEGIN
     CONTROL "Others see an empty &room (part of it is made up)", kRoom, "Button", BS_AUTORADIOBUTTON, 16, 120, 172, 10
     CONTROL "&Zap out of existence first", kZap, "Button", BS_CHECKBOX | WS_TABSTOP | WS_GROUP, 16, 133, 168, 10
 
-    GROUPBOX "Gestures", -1, 200, 24, 184, 93, WS_GROUP
+    GROUPBOX "Gestures", -1, 200, 24, 184, 106, WS_GROUP
     CONTROL "Turn &gestures on", kGestures, "Button", BS_CHECKBOX | WS_TABSTOP, 208, 37, 168, 10
     CONTROL "Two fingers to temple: vanish", kAllowVanish, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 50, 160, 10
     CONTROL "Pinch both hands and stretch: zoom", kAllowZoom, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 63, 160, 10
     CONTROL "Thumbs up: confetti", kAllowConfetti, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 76, 160, 10
     CONTROL "Heart with both hands: hearts", kAllowHearts, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 89, 160, 10
-    CONTROL "&Show what it sees (and log hand positions)", kExplain, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 102, 162, 10
+    CONTROL "Clap three times: applause", kAllowApplause, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 102, 160, 10
+    CONTROL "&Show what it sees (and log hand positions)", kExplain, "Button", BS_CHECKBOX | WS_TABSTOP, 218, 115, 162, 10
 
-    GROUPBOX "Shortcuts", -1, 200, 122, 184, 53, WS_GROUP
-    LTEXT "Vanish, to black", -1, 208, 135, 60, 10
-    LTEXT "", IDC_KEY_VANISH, 272, 135, 108, 10
-    LTEXT "Freeze", -1, 208, 148, 60, 10
-    LTEXT "", IDC_KEY_FREEZE, 272, 148, 108, 10
-    LTEXT "Back to normal", -1, 208, 161, 60, 10
-    LTEXT "", IDC_KEY_RESET, 272, 161, 108, 10
+    GROUPBOX "Shortcuts", -1, 200, 135, 184, 53, WS_GROUP
+    LTEXT "Vanish, to black", -1, 208, 148, 60, 10
+    LTEXT "", IDC_KEY_VANISH, 272, 148, 108, 10
+    LTEXT "Freeze", -1, 208, 161, 60, 10
+    LTEXT "", IDC_KEY_FREEZE, 272, 161, 108, 10
+    LTEXT "Back to normal", -1, 208, 174, 60, 10
+    LTEXT "", IDC_KEY_RESET, 272, 174, 108, 10
 
     GROUPBOX "MoleCam", -1, 8, 152, 184, 64, WS_GROUP
     CONTROL "Start with Win&dows", kStartup, "Button", BS_CHECKBOX | WS_TABSTOP, 16, 165, 168, 10

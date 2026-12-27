@@ -67,6 +67,7 @@ const Choice kChoices[] = {
     {kAllowZoom, L"Zoom", [](Settings& s) -> bool& { return s.allowed.zoom; }},
     {kAllowConfetti, L"Confetti", [](Settings& s) -> bool& { return s.allowed.confetti; }},
     {kAllowHearts, L"Hearts", [](Settings& s) -> bool& { return s.allowed.hearts; }},
+    {kAllowApplause, L"Applause", [](Settings& s) -> bool& { return s.allowed.applause; }},
     {kZap, L"Zap", [](Settings& s) -> bool& { return s.zap; }},
     {kRoom, L"Room", [](Settings& s) -> bool& { return s.room; }},
     {kCard, L"Mole", [](Settings& s) -> bool& { return s.card; }},
@@ -131,7 +132,7 @@ void UpdateLabel() {
     if (r.vanished != vanished) { vanished = r.vanished; Log(!vanished ? L"Back" : r.empty ? L"Vanished, leaving the room" : L"Vanished"); }
     if (r.frozen != frozen) { frozen = r.frozen; Log(frozen ? L"Frozen" : L"Unfrozen"); }
     static int parties = 0;
-    if (r.parties != parties) { parties = r.parties; Log(L"Confetti or hearts"); }
+    if (r.parties != parties) { parties = r.parties; Log(L"Confetti, hearts or applause"); }
     if (r.note_id != note) {
         note = r.note_id;
         text.assign(r.note.begin(), r.note.end());
@@ -268,6 +269,7 @@ void ShowMenu(HWND window, POINT at) {
     AppendMenuW(menu, MF_STRING | needs_effects, kFreeze, ((r.frozen ? L"Un&freeze" : L"&Freeze") + keys(kFreeze)).c_str());
     AppendMenuW(menu, MF_STRING | needs_effects, kConfetti, L"Confe&tti");
     AppendMenuW(menu, MF_STRING | needs_effects, kHearts, L"&Hearts");
+    AppendMenuW(menu, MF_STRING | needs_effects, kApplause, L"&Applause");
     AppendMenuW(menu, MF_STRING | needs_effects, kReset, (L"Back to &normal" + keys(kReset)).c_str());
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING | (engine.Paused() ? MF_CHECKED : 0), kPause, L"&Pause video");
@@ -323,7 +325,7 @@ void RefreshSettings() {
     tick(kStartup, !ReadSetting(kRun, L"MoleCam").empty());
     tick(kLookDaily, look_daily);
     for (int id : {kGestures, kBlack, kCard, kRoom, kZap}) allow(id, effects);
-    for (int id : {kAllowVanish, kAllowZoom, kAllowConfetti, kAllowHearts, kExplain}) allow(id, effects && s.gestures);
+    for (int id : {kAllowVanish, kAllowZoom, kAllowConfetti, kAllowHearts, kAllowApplause, kExplain}) allow(id, effects && s.gestures);
 
     const std::wstring version = Updates::Found();
     const bool newer = !version.empty(), busy = updates.Busy(), wait = newer && engine.Watched();
@@ -433,6 +435,7 @@ void Choose(HWND window, UINT command) {
         if (command == kReset) m->Reset();
         if (command == kConfetti) m->Celebrate(Gesture::Confetti);
         if (command == kHearts) m->Celebrate(Gesture::Hearts);
+        if (command == kApplause) m->Celebrate(Gesture::Applause);
     } else if (command == kVanish) {
         engine.ToggleBlack();
     } else if (command == kReset) {

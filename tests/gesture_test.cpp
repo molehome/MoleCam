@@ -71,7 +71,21 @@ struct Actor {
             for (Hand& x : h) Shift(x, speed * (1.0f / 30));
         }
     }
-    int All() const { return count[1] + count[2] + count[3]; }
+    int All() const { return count[1] + count[2] + count[3] + count[4]; }
+    int parties = 0;  // rounds of applause
+    // Hands `wide` palms apart that swing in to `closest` and out again. Closer than `lost` one hides the other; `none`: both are lost.
+    void Clap(int times, double each, float wide = 2, float closest = 0.3f, float lost = 0.6f, bool none = false, double rate = 30) {
+        for (double from = t; t < from + times * each; t += 1 / rate) {
+            const float gap = closest + (wide - closest) * float(1 + std::cos((t - from) / each * 6.2832)) / 2;
+            std::vector<Hand> h{Make(kOpen, 640 - gap * 45, 450)};
+            if (gap >= lost) h.push_back(Make(kOpen, 640 + gap * 45, 450, 90, true));
+            else if (none) h.clear();
+            last = reader.Update(h, Someone(), t, allowed);
+            ++count[int(last.fired)];
+            parties += last.fired == Gesture::Applause && !last.more;
+            if (last.fired == Gesture::Applause) CHECK(Distance(last.where, {640, 450}) < 90);
+        }
+    }
 };
 
 int main() {
@@ -103,6 +117,27 @@ int main() {
     { Actor a; auto h = Heart(); for (Hand& x : h) x.at[IndexMiddle].y = x.at[IndexTip].y + 60; a.For(2, h); CHECK(a.All() == 0); }  // hands in prayer
     { Actor a; Hand h = Make(kThumb, 900, 400); const Point c = h.at[ThumbKnuckle]; for (int j : {ThumbMiddle, ThumbTip}) { const Point d = h.at[j] - c; h.at[j] = c + Point{d.x * 0.88f + d.y * 0.47f, d.y * 0.88f - d.x * 0.47f}; } a.For(2, {h}); CHECK(a.count[int(Gesture::Confetti)] == 1); }  // leaning
 
+    // Clapping: quick and slow, seen all the way, or with one hand or both lost as they meet, and with few pictures a second.
+    for (double each : {0.22, 0.33, 0.5, 0.7})
+        for (float lost : {0.0f, 0.6f, 1.2f})
+            for (bool none : {false, true})
+                for (double rate : {15.0, 30.0}) {
+                    Actor a;
+                    a.Clap(9, each, 2, 0.3f, lost, none, rate);
+                    const int claps = a.count[int(Gesture::Applause)];
+                    // With both hands gone for most of each quick clap there is little to go by, so then a few may be missed.
+                    if (none && rate * each < (lost > 1 ? 7 : 5)) CHECK(a.parties <= 1 && a.All() == claps);
+                    else CHECK(a.parties == 1 && claps >= 5 && claps <= 7 && a.All() == claps && !a.last.zooming);
+                }
+    { Actor a; a.Clap(2, 0.33); a.For(1.5, {}); a.Clap(2, 0.33); CHECK(a.All() == 0); }        // twice is not applause
+    { Actor a; a.Clap(5, 1.2); CHECK(a.All() == 0); }                                          // nor is this slow
+    { Actor a; a.Clap(5, 0.33); a.For(2, {}); a.Clap(5, 0.33); CHECK(a.parties == 2); }        // two rounds of it
+    { Actor a; a.Clap(12, 0.33, 0.6f, 0.25f, 0); CHECK(a.All() == 0); }                        // rubbing hands
+    { Actor a; a.Clap(12, 0.33, 3.5f, 1.5f, 0); CHECK(a.All() == 0); }                         // talking with hands that never meet
+    { Actor a; for (int i = 0; i < 10; ++i) { a.For(0.2, {Make(kOpen, 570, 450), Make(kOpen, 700, 450, 90, true)}); a.For(0.15, {Make(kOpen, 570, 450)}); } CHECK(a.All() == 0); }  // one hand comes and goes
+    { Actor a; for (int i = 0; i < 10; ++i) { a.For(0.2, {Make(kOpen, 570, 450), Make(kOpen, 700, 450, 90, true)}); a.For(0.15, {}); } CHECK(a.All() == 0); }  // and both do
+    { Actor a; a.For(4, {Make(kOpen, 620, 450), Make(kOpen, 660, 450, 90, true)}); CHECK(a.All() == 0); }  // palms together, still
+
     {   // pinch with both hands, pull apart to twice the distance, let go
         Actor a;
         a.For(0.5, {Pinch(500, 400, false), Pinch(780, 400, true)});
@@ -115,7 +150,8 @@ int main() {
     { Actor a; a.For(1, {Pinch(500, 400, false)}); CHECK(!a.last.zooming); }  // one hand is not enough
     {
         Actor a;
-        a.allowed = {false, false, false, false};
+        a.allowed = {false, false, false, false, false};
+        a.Clap(8, 0.33);
         a.For(2, {Salute(temple)}); a.For(3, {Make(kOpen, 900, 400)}); a.For(2, {Make(kThumb, 900, 400)}); a.For(2, Heart());
         a.For(1, {Pinch(500, 400, false), Pinch(780, 400, true)});
         CHECK(a.All() == 0 && !a.last.zooming);

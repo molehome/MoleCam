@@ -357,6 +357,23 @@ int main(int argc, char** argv) {
         CHECK(!motion.Now().vanished);
         s.allowed.confetti = false; motion.Use(s);
     }
+    std::printf("Clapping, made from a photograph of a hand\n");
+    for (bool meet : {true, false}) {
+        Motion motion(models, 1, true);
+        Settings s;
+        s.blur = false; s.gestures = true; motion.Use(s);
+        size_t changed = 0;
+        const double began = t;
+        for (int i = 0; i < 60; ++i, t += 1 / 30.0) {
+            const auto gap = [&](double at) { return (meet ? 60 : 300) + 100 * float(1 + std::cos((at - began) / 0.33 * 6.2832)); };
+            Frame f = Clap(hands, gap(t), 0.4f * std::abs(gap(t + 1 / 60.0) - gap(t - 1 / 60.0)), 1);
+            const auto before = f.nv12;
+            motion.Process(f, t);
+            changed += f.nv12 != before;
+        }
+        CHECK((changed > 20) == meet && (meet || !changed));
+        CHECK(motion.Now().parties == int(meet) && !motion.Now().vanished);  // one round of applause, however many claps
+    }
     std::printf("Every size, changing as it goes\n");
     {
         Motion motion(models, 1, true);
@@ -366,7 +383,7 @@ int main(int argc, char** argv) {
             Frame in = InRoom(portrait, w, h);
             for (int i = 0; i < 12; ++i, t += 1 / 30.0) {
                 Frame f = in;
-                if (i == 3) motion.Celebrate(Gesture::Hearts);
+                if (i == 3) { motion.Celebrate(Gesture::Hearts); motion.Celebrate(Gesture::Applause); }
                 if (i == 5) motion.ToggleFreeze();
                 if (i == 8 || i == 10) motion.ToggleVanish();
                 motion.Process(f, t);

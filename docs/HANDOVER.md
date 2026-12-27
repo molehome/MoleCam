@@ -6,6 +6,7 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 | | |
 |---|---|
 | Public release | **0.6.1** (27 December), for ARM, Intel and AMD. Its files, signature, build record and molecam.fyi's offer of it were checked. Signed for updates with molehome's key, but not signed for Windows |
+| Waiting for the owner to release | **0.7.0**: clap three times for applause. Nobody has clapped at a real webcam with it yet |
 | Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. It checks a release's signature before offering it |
 | Tried on a real laptop | 0.5.0 or earlier, in Teams: vanishing (black, mole, empty room) and zoom work well, thumbs up less so before 0.4.1 |
 | Not tried on a real laptop yet | Anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
@@ -26,6 +27,8 @@ such tool first.
 warning at once.
 
 ### 2. Try 0.6.0 or later
+- [ ] Clapping (0.7.0), on the ARM laptop, near and far, quick and slow. **Show what it sees** gives the distance between the palms and the count
+      of claps. The numbers it is judged by are at the top of `motion/gestures.cpp`. Try rubbing hands and talking with them too: neither should count.
 - [ ] On an Intel or AMD laptop with Windows 11: install it, a real Teams call, each gesture, vanishing, and uninstall. How fast it is there is
       in the log, as "Effects took".
 - [ ] On the ARM laptop: the menu, the settings window on a second screen with another scale, and a call opening in black.
@@ -65,4 +68,6 @@ owner's private report, not here**: ask him for it before planning a release.
 - **Two jobs look for mistakes with memory** (`memory-linux` and `memory-windows` in `build.yml`). Both found nothing on their first full
   run, on 27 December. A release does not wait for them, so look at them before making a tag. If one ever finds something that could matter
   for security, its report is in GitHub's public log: delete that run's logs, and treat it as private.
+- **Clapping was tuned** on moving pictures made from one photograph (`Clap` in `tests/picture.h`). At 30 pictures a second it was noticed in 15 of 16
+  ways of clapping. At 15 and below, wide or quick claps are mostly missed, because the hand model loses the hands.
 - `motion/` builds and tests on Linux in a minute or two, so try changes there before the Windows run, which takes about 35 minutes.

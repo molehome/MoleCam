@@ -67,12 +67,12 @@ try {
 
     Set-Fake Shape 3; Fake remove 'Test Webcam B'; Fake add 'Test Webcam A'; Start-Sleep 8
     $app = Open-App; $watch = Watch; Expect 'live' 30
-    Menu 104; Check 'a thumbs up is seen' (Until 30 { Logged 'Confetti or hearts' })
+    Menu 104; Check 'a thumbs up is seen' (Until 30 { Logged 'Confetti, hearts or applause' })
     Menu 103; Start-Sleep 5                                        # blur
     Menu 118; Check 'the room is learned' (Until 120 { Logged 'Room learned' })
     foreach ($id in 110, 110, 116, 110, 110, 119, 110) { Menu $id; Start-Sleep 4 }   # gone and back: the room, the mole, and black
     Expect 'black' 10; Menu 112; Expect 'live' 15
-    foreach ($id in 111, 113, 114, 111, 112) { Menu $id; Start-Sleep 2 }             # freeze, confetti and hearts
+    foreach ($id in 111, 113, 114, 124, 111, 112) { Menu $id; Start-Sleep 2 }             # freeze, confetti, hearts and applause
     Stop-Process $watch; Start-Sleep 2; $watch = Watch; Expect 'live' 20
     Menu 123; Start-Sleep 2
     Close-App $app                                                 # mid-call, with its settings open

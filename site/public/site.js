@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const canvas = $('call'), g = canvas.getContext('2d'), W = 1280, H = 720;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const names = ['room', 'room-blur', 'person', 'blink', 'hand-temple', 'hand-pinch', 'hand-thumb', 'hand-heart', 'mole'];
+  const names = ['room', 'room-blur', 'person', 'blink', 'hand-temple', 'hand-pinch', 'hand-thumb', 'hand-heart', 'hand-clap', 'mole'];
   const pic = {}, says = text => { $('caption').textContent = text; };
   const buttons = [...document.querySelectorAll('[data-do]')];
   const left = () => document.querySelector('[name=leave]:checked').value;
@@ -12,7 +12,7 @@
   const smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
   const chance = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 
-  // act: what the hands are doing. gone: 0 here, 1 vanished. bits: confetti and hearts in the air.
+  // act: what the hands are doing. gone: 0 here, 1 vanished. bits: confetti, hearts and clapping hands in the air.
   let act = null, gone = 0, leaving = 0, turn = 0, kind = 'mole', zoom = 1, zoomTo = 1, bits = [], ticking = false, last = 0, seen = true, blinkAt = 3;
   const layer = document.createElement('canvas'); layer.width = W; layer.height = H;
   const p = layer.getContext('2d');
@@ -27,6 +27,10 @@
       const s = smooth(.45, 1.35, a), x = zoomTo > 1 ? 70 - 170 * s : -100 + 170 * s;
       p.drawImage(pic['hand-pinch'], x, y - 50);
       p.save(); p.translate(W, 0); p.scale(-1, 1); p.drawImage(pic['hand-pinch'], x, y - 50); p.restore();
+    } else if (act.name === 'clap') {
+      const x = 62 - 150 * Math.abs(Math.cos(Math.max(0, a - .35) * 9.5));  // three claps a second
+      p.drawImage(pic['hand-clap'], x, y);
+      p.save(); p.translate(W, 0); p.scale(-1, 1); p.drawImage(pic['hand-clap'], x, y); p.restore();
     } else p.drawImage(pic['hand-' + act.name], 0, y);
   }
   function tint(colour, much) { if (much <= 0) return; p.globalCompositeOperation = 'source-atop'; p.globalAlpha = much; p.fillStyle = colour; p.fillRect(0, 0, W, H); p.globalAlpha = 1; p.globalCompositeOperation = 'source-over'; }
@@ -67,6 +71,18 @@
   }
   function away() { if (kind === 'mole') g.drawImage(pic.mole, 0, 0, W, H); else if (kind === 'black') { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); } }
 
+  // The app's own clapping hands (Clappers in motion/motion.cpp), from wide apart (0) to touching (1).
+  const HAND = [[.02, .42, .04, .1, .235], [-.13, .02, -.17, -.44, .078], [.01, 0, .02, -.56, .082], [.14, .02, .2, -.5, .078], [.22, .1, .35, -.32, .07], [-.12, .34, -.33, .04, .08]];
+  function clappers(shut) {
+    g.lineCap = 'round';
+    const lines = (all, more, colour) => { g.strokeStyle = colour; for (const [a, b, c, d, w] of all) { g.lineWidth = 2 * (w + more); g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); } };
+    for (const [side, low, colour] of [[-1, .67, '#f6b22c'], [1, .72, '#ffcd42']]) {
+      g.save(); g.scale(side, 1); g.translate(.42 - .26 * shut, low); g.rotate(.42 - .32 * shut); g.translate(-.02, -.62);
+      lines(HAND, .038, '#965412'); lines(HAND, 0, colour); g.restore();
+    }
+    if (shut > .75) lines([[0, -.8, 0, -.98, .032], [-.36, -.74, -.47, -.9, .032], [.36, -.74, .47, -.9, .032]], 0, '#ffec96');
+  }
+
   function draw(t, dt) {
     if (leaving) {
       gone = clamp(gone + leaving * dt / (leaving > 0 ? 1.1 : .8));
@@ -83,9 +99,11 @@
       g.setTransform(1, 0, 0, 1, 0, 0);
     }
     for (const b of bits) {
+      if (b.age < 0) { b.age += dt; continue; }  // not yet
       b.x += b.vx * dt; b.y += b.vy * dt; b.vy += b.fall * dt; b.vx *= 1 - .6 * dt; b.r += b.spin * dt; b.age += dt;
       g.save(); g.translate(b.x + Math.sin(b.age * 3 + b.r) * 12, b.y); g.fillStyle = b.c; g.globalAlpha = clamp((b.life - b.age) * 2);
-      if (b.heart) { const s = b.s; g.rotate(Math.sin(b.age * 2 + b.spin) * .25); g.beginPath(); g.moveTo(0, s * .9); g.bezierCurveTo(-s * 1.5, -s * .1, -s * .75, -s * 1.1, 0, -s * .35); g.bezierCurveTo(s * .75, -s * 1.1, s * 1.5, -s * .1, 0, s * .9); g.fill(); }
+      if (b.clap) { g.rotate(Math.sin(b.r) * .3); g.scale(b.s, b.s); clappers(1 - Math.abs(Math.cos(b.age * 10 + b.r))); }
+      else if (b.heart) { const s = b.s; g.rotate(Math.sin(b.age * 2 + b.spin) * .25); g.beginPath(); g.moveTo(0, s * .9); g.bezierCurveTo(-s * 1.5, -s * .1, -s * .75, -s * 1.1, 0, -s * .35); g.bezierCurveTo(s * .75, -s * 1.1, s * 1.5, -s * .1, 0, s * .9); g.fill(); }
       else { g.rotate(b.r); g.scale(1, Math.cos(b.r * 1.7)); g.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); }
       g.restore();
     }
@@ -97,6 +115,7 @@
   const COLOURS = ['#f5bd57', '#e2574c', '#4fb3a5', '#5b7be0', '#f1ead2', '#c86bb0'];
   const confetti = () => { for (let i = 0; i < 170; i++) { const side = i % 2; bits.push({ x: side ? W + 10 : -10, y: 470, vx: (side ? -1 : 1) * (250 + 850 * Math.random()), vy: -350 - 650 * Math.random(), fall: 820, r: 6 * Math.random(), spin: 8 * Math.random() - 4, s: 14 + 16 * Math.random(), c: COLOURS[i % 6], life: 3.6, age: 0 }); } };
   const hearts = () => { for (let i = 0; i < 34; i++) bits.push({ heart: true, x: 180 + 920 * Math.random(), y: H + 30 + 0 * i, vx: 0, vy: -170 - 330 * Math.random(), fall: 20, r: 6 * Math.random(), spin: 3 * Math.random(), s: 16 + 32 * Math.random(), c: ['#e2574c', '#f08a9b', '#f5bd57'][i % 3], life: 2 + 1.6 * Math.random(), age: 0 }); };
+  const applause = () => { for (let i = 0; i < 26; i++) { const a = -2.7 + 2.26 * Math.random(), v = 260 + 620 * Math.random(); bits.push({ clap: true, x: W / 2, y: 470, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .75, fall: 130, r: 6 * Math.random(), spin: 0, s: 34 + 34 * Math.random(), life: 1.6 + 1.1 * Math.random(), age: -.9 * Math.random() }); } };
 
   function vanish(away) {
     if (away) kind = left();
@@ -115,6 +134,7 @@
     if (away_()) { act = null; leaving = 0; gone = 0; }
     if (name === 'pinch') { zoomTo = zoomTo > 1 ? 1 : 1.9; act = { name, at: now(), fires: .45, lasts: 1.8, from: zoom }; says(zoomTo > 1 ? 'Closer.' : 'And back out again.'); }
     if (name === 'thumb') { act = { name, at: now(), fires: 1, lasts: 2.6, then: calm.matches ? null : confetti }; says('Well done, everyone.'); }
+    if (name === 'clap') { act = { name, at: now(), fires: 1.1, lasts: 2.8, then: calm.matches ? null : applause }; says('A standing ovation, sitting down.'); }
     if (name === 'heart') { act = { name, at: now(), fires: .8, lasts: 2.6, then: calm.matches ? null : hearts }; says('With love, from the 3 o’clock meeting.'); }
     pressed(); start();
   }

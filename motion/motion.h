@@ -28,7 +28,7 @@ struct Report {
     bool vanished = false, frozen = false;
     bool empty = false;      // vanished, and others see an empty room
     float zoom = 1;
-    int parties = 0;         // bursts of confetti or hearts so far
+    int parties = 0;         // bursts of confetti, hearts or clapping hands so far
     std::string note;        // the latest message
     uint64_t note_id = 0;    // changes with each message
     std::string seen;        // with Settings::explain: numbers about the hands, never a picture
@@ -48,7 +48,7 @@ public:
     void ToggleVanish(bool at_once = false);  // at_once: no zap, and no gesture can undo it
     void ToggleFreeze();
     void Reset();  // back to an ordinary live picture
-    void Celebrate(Gesture kind);     // confetti or hearts, without the gesture
+    void Celebrate(Gesture kind);     // confetti, hearts or clapping hands, without the gesture
     void Pretend(const Read& read);   // for tests: as if this had been seen, in fractions of the picture
     Report Now() const;
 
@@ -71,7 +71,7 @@ private:
     void Hide(Frame& frame, double now, bool card);
     bool FitCard(uint32_t w, uint32_t h);
     void Zoom(Frame& frame);
-    void Burst(Gesture kind, Point where, double now);
+    void Burst(Gesture kind, Point where, double now, bool more = false);
     void DrawPieces(Frame& frame, double now);
     void Tell(double began);
     void Say(const std::string& note);

@@ -9,6 +9,7 @@
 #define kBlur 103
 #define kGestures 104
 #define kAllowVanish 105
+#define kAllowApplause 106
 #define kAllowZoom 107
 #define kAllowConfetti 108
 #define kAllowHearts 109
@@ -26,6 +27,7 @@
 #define kInstallUpdate 121
 #define kLookNow 122
 #define kOpenSettings 123
+#define kApplause 124
 #define kFirstCamera 1000  // the list of webcams. 1000 itself is Automatic
 
 #define IDC_STATUS 200
