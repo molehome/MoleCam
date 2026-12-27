@@ -11,7 +11,7 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 | **Pinch with both hands and stretch** | Zoom in, up to 3×. Push together to zoom out |
 | **Thumbs up**, held 0.7 s | Confetti |
 | **Heart with both hands**, held 0.5 s | Hearts |
-| **Clap three times** | Clapping hands fly up, and more with every clap. It watches for this, and does not listen |
+| **Clap three times** (from 0.7.0, on hold) | Clapping hands fly up, and more with every clap. It watches for this, and does not listen |
 
 - **Gestures are off until you turn them on** in [Settings](#use). Each can be turned off by itself.
 - **Background blur is on from the start.** Turn off the blur in Teams, or it will blur the effects too.
@@ -29,8 +29,9 @@ under the GPL 3.0 or later, and none of its code is used here. If you are on Lin
 You need Windows 11 and administrator rights. From version 0.6.0, the same setup program is for ARM processors, such as Snapdragon, and for
 Intel and AMD. The Intel and AMD version is new, and has not been tried on a real laptop yet, so please say how it goes.
 
-> **On hold since 27 December 2026.** Microsoft Defender is flagging version 0.7.0 as possibly unwanted software (`Program:Win32/Wacapew.C!ml`). We
-> believe that is a mistake, and are taking it up with Microsoft. Please wait until this note has gone. If Defender blocks a copy, leave it blocked.
+> **Version 0.7.0 is on hold.** Microsoft Defender is flagging it as possibly unwanted software (`Program:Win32/Wacapew.C!ml`). We believe that is a
+> mistake, and are taking it up with Microsoft. The newest release is 0.6.1, in which Defender found nothing on 27 December. If Defender blocks a copy of
+> either, leave it blocked and [tell us](https://github.com/molehome/MoleCam/issues).
 
 1. Download **MoleCam-setup.exe** from the [newest release](https://github.com/molehome/MoleCam/releases/latest).
 2. **Check it, if you like.** [molecam.fyi](https://molecam.fyi/#install) links to what dozens of virus scanners say about it, and shows the SHA-256

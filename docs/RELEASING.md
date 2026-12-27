@@ -40,7 +40,8 @@ same way, release, and tell people to install that version by hand.
    and the link leads nowhere until this is done. Look at the result, and report a false alarm to the scanner that raised it.
 7. Check the build record of the published file, as the [README](../README.md#check-where-it-was-built) describes.
 
-To stop a bad release, delete it, or publish a newer one. MoleCam never goes back to an older version.
+To stop a bad release, make it a pre-release, or delete it, or publish a newer one. Then change the number in `_release4` in `site/src/index.js`, so that
+the website forgets it at once. MoleCam never goes back to an older version.
 
 ## The actions the build uses
 Each is pinned to an exact commit in `.github/workflows`, with its version beside it, because a tag such as `v5` can be moved to other code.

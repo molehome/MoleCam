@@ -5,7 +5,8 @@ const RELEASES = 'https://github.com/molehome/MoleCam/releases';
 const FRESH = 5 * 60, KEEP = 7 * 24 * 3600;  // seconds: when to look again, and how long to rely on an old answer
 
 async function release(ctx) {
-  const cache = caches.default, key = new Request('https://molecam.fyi/_release3');
+  // Give the key a new number when a release is withdrawn, or each place that remembers it offers it once more.
+  const cache = caches.default, key = new Request('https://molecam.fyi/_release4');
   const kept = await cache.match(key).then(r => r?.json()).catch(() => null);
   const look = async () => {
     const found = await newest();
@@ -25,7 +26,7 @@ const text = value => ({ element: e => { e.setInnerContent(value); } });
 const show = { element: e => { e.removeAttribute('hidden'); } }, remove = { element: e => { e.remove(); } };
 const RELEASED = '0.6.1';  // to go by if GitHub does not answer: at least this has been released
 // While this is true the page offers no download, and says why (the parts marked data-held). Set it to false to go back to normal.
-export const HELD = true;
+export const HELD = false;
 function fill(page, r) {
   const version = r?.version || RELEASED;
   page = new HTMLRewriter().on('[data-from], [data-until]', { element: e => {

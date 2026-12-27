@@ -12,14 +12,14 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 
 ## Next
 
-### 0. The download is offline
-Since 27 December, Microsoft Defender blocks the 0.7.0 setup program as `Program:Win32/Wacapew.C!ml`: in the browser, and in MoleCam's own updater, which
-then says "Not genuine, so refused". Its signature and build record are right, and Microsoft's scanner did not flag 0.6.1. So 0.7.0 is a pre-release, which
-nobody is offered, and molecam.fyi and the README say the download is on hold.
+### 0. 0.7.0 is on hold
+On 27 December, Microsoft Defender blocked the 0.7.0 setup program as `Program:Win32/Wacapew.C!ml`: in the browser, and probably in MoleCam's own updater,
+which said "Not genuine, so refused". Its signature and build record are right. So 0.7.0 is a pre-release, which nobody is offered, and **0.6.1 is the
+newest release again**. Defender found nothing in 0.6.1 on the owner's PC that day. On VirusTotal, Microsoft flags only 0.7.0, and DeepInstinct only 0.6.1.
 - The owner reports it to Microsoft at microsoft.com/wdsi/filesubmission. The form takes 50 MB, and Setup is 64 MB, so send the program files in a ZIP
   with the password `infected`.
-- **To come back:** check the file on VirusTotal and on a real PC, make 0.7.0 (or a newer version) the latest release, set `HELD` to `false` and
-  `RELEASED` to its version in `site/src/index.js`, and take the note out of the README.
+- **To bring 0.7.0 back:** check the file on VirusTotal and download it on a real PC, then make it the latest release. The website's note about it goes by
+  itself (`data-until`). Set `RELEASED` in `site/src/index.js`, and take the notes out of the README.
 - The updater should say that antivirus may have removed the download, when that is what happened.
 
 ### 1. A certificate for Windows
