@@ -2,8 +2,9 @@
 
 The owner does not write code: Claude makes the changes in chat. Starting fresh? Read [docs/HANDOVER.md](docs/HANDOVER.md) first.
 
-- **This repository is public.** Never put the owner's email address, his work details, pictures of him, or the details of an unfixed
+- **This repository is public.** Never put the owner's own email address, his work details, pictures of him, or the details of an unfixed
   security problem in it. Security notes stay in private, as [SECURITY.md](SECURITY.md) says.
+  By his choice, the privacy policy names him, and gives `alert@toutdit.com` as the contact.
 - **Keep the docs in step, in the same commit:** `README.md`, `CODE_SIGNING.md`, `site/public/privacy.html` (the privacy policy, for the app
   and the site: change its date too),
   `docs/RELEASING.md`, `NOTICE.md` for anything used from elsewhere, and `site/public/index.html`, which repeats much of the README.
