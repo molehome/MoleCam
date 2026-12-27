@@ -23,7 +23,7 @@ async function release(ctx) {
 
 const text = value => ({ element: e => { e.setInnerContent(value); } });
 const show = { element: e => { e.removeAttribute('hidden'); } }, remove = { element: e => { e.remove(); } };
-const RELEASED = '0.6.1';  // to go by if GitHub does not answer: at least this has been released
+const RELEASED = '0.7.0';  // to go by if GitHub does not answer: at least this has been released
 function fill(page, r) {
   const version = r?.version || RELEASED;
   page = new HTMLRewriter().on('[data-from], [data-until]', { element: e => {
