@@ -92,5 +92,5 @@ test('news appears with its release, and not before', () => {
 test('the privacy policy is there, dated, and linked from the home page', () => {
   const here = name => readFileSync(new URL(`../public/${name}`, import.meta.url), 'utf8');
   assert.match(here('privacy.html'), /Last changed \d{1,2} [A-Z][a-z]+ \d{4}/);
-  assert.ok(here('index.html').match(/href="\/privacy"/g).length >= 3);
+  assert.match(here('index.html').split('<footer')[1], /href="\/privacy"/);
 });

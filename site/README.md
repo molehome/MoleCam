@@ -23,7 +23,7 @@ The website: a page that shows what MoleCam does and where to download it, and a
 - **Deploying:** push to `main`. Cloudflare Workers Builds deploys when anything in `site/` changes. A change only here does not build the app.
   This needs the Cloudflare app on GitHub to have access to this repository (GitHub: Settings > Applications).
 - **Trying it:** `npx wrangler dev` in this folder.
-- **Analytics:** Cloudflare Web Analytics, by the script in `index.html`. The footer and the privacy policy say what it counts: keep them in step. Cloudflare's Bot Fight Mode adds a script of its own, which is what the
+- **Analytics:** Cloudflare Web Analytics, by the script in `index.html`. The privacy policy says what it counts: keep the two in step. Cloudflare's Bot Fight Mode adds a script of its own, which is what the
   nonce in the page's security policy is for.
 - **No request logs.** Workers Logs is off in `wrangler.jsonc`, because it keeps each visitor's internet address, browser and rough location.
   To look into a fault, use `npx wrangler tail`, which shows requests live and keeps nothing.
