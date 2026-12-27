@@ -29,7 +29,7 @@ function fill(page, r) {
   page = new HTMLRewriter().on('[data-from], [data-until]', { element: e => {
     if (!belongs(version, e.getAttribute('data-from'), e.getAttribute('data-until'))) e.remove();
   } }).transform(page);
-  if (!r) return page;  // the page then sends people to GitHub, and tells them to wait for the check
+  if (!r) return page;  // the page then sends people to GitHub, and asks them to come back before running it
   if (r.state !== 'good') return new HTMLRewriter().on('[data-warning]', show).on('[data-get]', remove).on('[data-check]', remove).transform(page);
   const file = `${RELEASES}/download/v${r.version}/MoleCam-setup.exe`;
   return new HTMLRewriter()
@@ -38,7 +38,8 @@ function fill(page, r) {
     .on('[data-file]', text(`Version ${r.version}, about ${Math.round(r.size / 1e6)} MB, from GitHub.`))
     .on('[data-wait]', remove)
     .on('[data-ready]', show)
-    .on('[data-command]', text(`(Get-FileHash .\\MoleCam-setup.exe).Hash -eq '${r.sha256}'`))
+    .on('[data-hash]', text(r.sha256))
+    .on('[data-scan]', { element: e => { e.setAttribute('href', `https://www.virustotal.com/gui/file/${r.sha256.toLowerCase()}`); } })
     .transform(page);
 }
 

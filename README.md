@@ -29,15 +29,20 @@ You need Windows 11 and administrator rights. From version 0.6.0, the same setup
 Intel and AMD. The Intel and AMD version is new, and has not been tried on a real laptop yet, so please say how it goes.
 
 1. Download **MoleCam-setup.exe** from the [newest release](https://github.com/molehome/MoleCam/releases/latest).
-2. MoleCam is [not signed yet](CODE_SIGNING.md), so check that the file is the one that was built. In PowerShell, in that folder:
+2. **Check it, if you like.** [molecam.fyi](https://molecam.fyi/#install) links to what dozens of virus scanners say about it, and shows the SHA-256
+   of the real file, after checking molehome's signature on it. To see your copy's, type this in PowerShell, in the folder it is in:
 
-       (Get-FileHash .\MoleCam-setup.exe).Hash
+       Get-FileHash .\MoleCam-setup.exe
 
-   It must match the SHA-256 on [molecam.fyi](https://molecam.fyi/#install), which checks molehome's signature on it first. Do not rely on the
-   one on the release's page alone: whoever could swap the file could change that too.
-   To check that it was built from this code as well, see [Check where it was built](#check-where-it-was-built).
-3. Close your calls, then double-click **MoleCam-setup.exe**. Because it is not signed, Windows may say it protected your PC. If the
-   SHA-256 matched, choose **More info > Run anyway**. On a work computer that will not allow it, ask your IT team.
+   That only reads the file. If the two differ, delete it. Do not rely on the SHA-256 on the release's page alone: whoever could swap the file could
+   change that too. You can also [check where it was built](#check-where-it-was-built).
+3. Close your calls, then double-click **MoleCam-setup.exe**.
+   - **Windows will probably warn you.** MoleCam is [not signed for Windows yet](CODE_SIGNING.md), so Windows cannot say who made it. That does not
+     mean it found a virus, and it does not mean the file is safe. If you are happy with what you have read here, choose **More info**, then
+     **Run anyway**. If Windows or your antivirus names a threat, stop and [tell us](https://github.com/molehome/MoleCam/issues). If you are
+     not sure, do not install it. On a work computer, ask your IT team first.
+   - **It asks for administrator rights** because it copies files to Program Files, adds a camera to Windows, adds a firewall rule that keeps
+     `MoleCam.exe` offline, and restarts Windows' camera services. [Uninstalling](#remove) undoes all of it.
 4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.
 
 MoleCam then [offers newer versions itself](#updates). You can also run a newer setup over the top. Your settings stay.
@@ -185,7 +190,7 @@ Every push that changes more than `site/` does this on GitHub for both kinds of 
 Open an issue, with the log if you can. For anything to do with security or privacy, see [SECURITY.md](SECURITY.md) instead.
 
 ## Code signing policy
-MoleCam is not signed yet. [CODE_SIGNING.md](CODE_SIGNING.md) says how it will be, who approves it, and what the app does with your data.
+MoleCam is not signed for Windows yet. [CODE_SIGNING.md](CODE_SIGNING.md) says how it will be, who approves it, and what the app does with your data.
 
 ## Licence
 Copyright 2026 molehome. MoleCam's own code is under the [Apache License 2.0](LICENSE). It comes with no warranty.

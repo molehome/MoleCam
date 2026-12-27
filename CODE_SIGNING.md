@@ -1,17 +1,13 @@
 # Code signing policy
 
-**Status, 26 December 2026: MoleCam is not signed yet.** We applied on that day to the [SignPath Foundation](https://signpath.org),
-which signs open-source software for free. It has not accepted or endorsed MoleCam. Until it does, check a download's SHA-256
-as the [README](README.md#install) describes.
+**Status, 27 December 2026: MoleCam is not signed for Windows yet.** We applied to the [SignPath Foundation](https://signpath.org), which signs
+open-source software for free, and it did not accept MoleCam. We are arranging a certificate of our own. Until then Windows cannot say who made
+MoleCam, and will probably warn you about it. The [README](README.md#install) says what that warning means, and how to check a download.
 
 From version 0.6.1, each release also has a build record, signed by GitHub, that ties the setup program to the commit and workflow that made
 it. [Anyone can check it](README.md#check-where-it-was-built). It is not a Windows signature, and Windows takes no notice of it.
 
-If it accepts, this policy applies to every signed release, and this line will appear here and beside each download:
-
-> Free code signing provided by SignPath.io, certificate by SignPath Foundation
-
-Windows will then show **SignPath Foundation** as the publisher, not MoleCam.
+Once there is a certificate, this policy applies to every signed release, and the publisher that Windows should show will be named here.
 
 ## Who does what
 | Role | Who | What they do |
@@ -20,7 +16,7 @@ Windows will then show **SignPath Foundation** as the publisher, not MoleCam.
 | Reviewer | [molehome](https://github.com/molehome) | Reviews every change offered by anyone else before it is merged |
 | Approver | [molehome](https://github.com/molehome) | Approves each signing by hand. No AI or automation may approve one |
 
-Everyone with one of these roles must use two-factor sign-in for GitHub and SignPath.
+Everyone with one of these roles must use two-factor sign-in for GitHub and for the signing service.
 
 ## What gets signed
 - Only files built from this repository: `MoleCam.exe`, `MoleCamUpdate.exe`, `MoleCamSource.dll`, `molecam-probe.exe`, the setup program and its
@@ -49,4 +45,4 @@ a Start menu entry, and restarts Windows' camera services. [Uninstalling](README
 
 ## If something is wrong
 Report a bad signature, or a signed file that misbehaves, as [SECURITY.md](SECURITY.md) describes. We will stop offering the file,
-help SignPath Foundation look into it, and ask it to revoke the certificate if need be.
+and ask for the certificate to be revoked if need be.

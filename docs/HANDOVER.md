@@ -12,11 +12,18 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 
 ## Next
 
-### 1. SignPath
-The owner applied on 26 December 2026, and is waiting for an answer.
+### 1. A certificate for Windows
+SignPath did not accept MoleCam (27 December). The owner is buying a certificate instead. It must allow signing from GitHub's machines, so not one
+on a USB key or card.
 
-**If it is accepted:** the release job has to sign our `.exe` and `.dll` files *before* Setup is made, then Setup itself, and only then run
-`sign.ps1`, because signing changes the file that `update.txt` describes. The build record must be made after Setup is signed too. Then update `CODE_SIGNING.md`, the README and the website.
+His likely choice is Certum's Open Source certificate in the cloud. It has no official way to sign from GitHub: independent tools (`ssign`, or signing in to
+SimplySign Desktop) do it with the login app's secret, which can sign as him and so belongs in the `release` environment only. Review and pin any
+such tool first.
+
+**Once he has it:** the release job has to sign our `.exe` and `.dll` files *before* Setup is made, then Setup itself, and only then run
+`sign.ps1`, because signing changes the file that `update.txt` describes. The build record must be made after Setup is signed too. Then change what
+`CODE_SIGNING.md`, the README, the website and the release notes in `build.yml` say about Windows' warning. A new certificate does not stop the
+warning at once.
 
 ### 2. Release 0.6.1
 It adds the build record, and changes nothing in the app. The step that makes the record runs only in a release, so **it has not been tried yet**.

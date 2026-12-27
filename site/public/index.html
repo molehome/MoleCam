@@ -113,30 +113,41 @@
 <div class="morning">
   <section class="wrap install" id="install">
     <h2>Install it</h2>
-    <p id="which">You need Windows 11 and administrator rights. The same setup program is for every computer, whether its processor is ARM, such as a Snapdragon, or from Intel or AMD. The Intel and AMD version is new, so <a href="https://github.com/molehome/MoleCam/issues">tell us</a> if something’s wrong.</p>
+    <p id="which">You need Windows 11. The same setup program is for every computer, whether its processor is ARM, such as a Snapdragon, or from Intel or AMD. The Intel and AMD version is new, so <a href="https://github.com/molehome/MoleCam/issues">tell us</a> if something’s wrong.</p>
+    <div class="why">
+      <h3>It’s going to see your webcam, so why trust it?</h3>
+      <dl>
+        <div><dt>You can read all of it</dt><dd>The <a href="https://github.com/molehome/MoleCam">code is public</a>. If code isn’t your thing, ask someone you trust to look.</dd></div>
+        <div><dt>GitHub builds it, not our laptop</dt><dd data-until="0.6.1">GitHub’s own machines make the setup program from that code, and test it before it’s released.</dd><dd data-from="0.6.1">GitHub’s own machines make the setup program from that code, and test it. A signed public record says so, and <a href="https://github.com/molehome/MoleCam#check-where-it-was-built">anyone can check it</a>.</dd></div>
+        <div><dt>The part that sees you can’t go online</dt><dd>It has no network code. If any part but the updater could reach the network, the build would fail.</dd></div>
+        <div><dt>It leaves when you ask</dt><dd>Every build is installed, removed, and searched for anything left behind.</dd></div>
+      </dl>
+      <p class="small">MoleCam is a spare-time project, and most of its code was written by an AI, Claude, at our direction. The <a href="/privacy">privacy policy</a> says who’s responsible for it.</p>
+    </div>
     <ol>
       <li>
         <h3>Download the setup program</h3>
         <p class="stop" data-warning hidden><strong>Don’t download MoleCam just now.</strong> The newest release isn’t signed as it should be, so we can’t tell whether it’s ours. If you’ve just downloaded it, don’t run it. Come back later.</p>
         <p data-get><a class="button" data-download href="https://github.com/molehome/MoleCam/releases/latest">Download MoleCam</a></p>
         <p class="small" data-get data-file>The file is MoleCam-setup.exe, on the newest release’s page on GitHub.</p>
-        <p class="small"><a href="https://github.com/molehome/MoleCam/blob/main/CODE_SIGNING.md">Code signing policy</a>: we’ve applied to have MoleCam signed for free by the <a href="https://signpath.org">SignPath Foundation</a>, which hasn’t accepted it yet.</p>
+        <p class="small" data-ready hidden>This page only offers a release that carries our own signature, and has checked this one.</p>
+        <p data-wait>We couldn’t check the newest release just now. Reload this page in a few minutes, before you run the file.</p>
       </li>
       <li data-check>
-        <h3>Check it’s the real one</h3>
-        <p>MoleCam isn’t signed for Windows yet, so check the file’s fingerprint.</p>
-        <div>
-          <p data-wait>We couldn’t fetch the fingerprint just now. Reload this page in a few minutes, and don’t run the file until you’ve checked it.</p>
-          <div data-ready hidden>
-            <p>We’ve checked our signature on this fingerprint. Open PowerShell in your Downloads folder and paste this. It must answer True. If it doesn’t, delete the file.</p>
-            <div class="command"><code id="command" data-command tabindex="0"></code><button type="button" id="copy" hidden>Copy</button></div>
-          </div>
+        <h3>Check the file, if you’d like to</h3>
+        <div data-ready hidden>
+          <p>This is optional. See <a data-scan rel="noopener" href="https://www.virustotal.com/">what dozens of virus scanners make of it</a> on VirusTotal. New, little-known programs sometimes set off a false alarm, so look at what each one says.</p>
+          <p>To make sure your copy is the same file, open PowerShell in your Downloads folder and type <code>Get-FileHash .\MoleCam-setup.exe</code>. That only reads the file. The answer should match this exactly:</p>
+          <div class="command"><code data-hash></code></div>
+          <p>If it doesn’t, delete the file and <a href="https://github.com/molehome/MoleCam/issues">tell us</a>.</p>
         </div>
-        <p class="small" data-from="0.6.1">Want to see that it was built from the public code? GitHub keeps a signed record of that. <a href="https://github.com/molehome/MoleCam#check-where-it-was-built">Check where it was built</a>.</p>
+        <p data-wait>The file’s fingerprint will be here once we’ve checked the newest release.</p>
       </li>
       <li data-check>
         <h3>Close your calls and run it</h3>
-        <p>Windows may say it protected your PC. If the check passed, choose <strong>More info &gt; Run anyway</strong>. If a work computer won’t allow it, ask your IT team.</p>
+        <p><strong>Windows will probably warn you.</strong> MoleCam doesn’t have a Windows signing certificate yet, so Windows can’t say who made it. That doesn’t mean it found a virus, and it doesn’t mean the file is safe. If you’re happy with what you’ve read here, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+        <p>If Windows or your antivirus names a threat, stop and <a href="https://github.com/molehome/MoleCam/issues">tell us</a>. If you’re not sure, don’t install it. On a work computer, ask your IT team first.</p>
+        <p><strong>It asks for administrator rights</strong> because it copies files to Program Files, adds a camera to Windows, adds a firewall rule that keeps MoleCam’s camera app offline, and restarts Windows’ camera services. Uninstalling undoes all of it.</p>
       </li>
       <li data-check>
         <h3>Choose MoleCam in your call</h3>

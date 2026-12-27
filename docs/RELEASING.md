@@ -33,7 +33,9 @@ same way, release, and tell people to install that version by hand.
 4. GitHub records where the setup program was built. If that fails, nothing is published: run the job again. Then the setup program, `update.txt`, `update.sig`, and the website's copies of those two, `site.txt` and `site.sig`, are added, and it becomes the newest release. Each copy of MoleCam notices within a day,
    and [molecam.fyi](https://molecam.fyi) within minutes of its next visitor.
 5. **Look at [molecam.fyi](https://molecam.fyi/#new)** and see that it has the new version and its news. A release is not finished until it does.
-6. Check the build record of the published file, as the [README](../README.md#check-where-it-was-built) describes.
+6. Send the published setup program to [VirusTotal](https://www.virustotal.com/gui/home/upload). The website and the release link to its report,
+   and the link leads nowhere until this is done. Look at the result, and report a false alarm to the scanner that raised it.
+7. Check the build record of the published file, as the [README](../README.md#check-where-it-was-built) describes.
 
 To stop a bad release, delete it, or publish a newer one. MoleCam never goes back to an older version.
 

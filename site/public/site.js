@@ -143,8 +143,6 @@
   $('panel').addEventListener('change', e => { turn++; if (e.target.name === 'leave' && gone === 1) { kind = left(); says(LEFT[kind]); } });
 
   // Copy the check
-  const copy = $('copy');
-  if (copy && navigator.clipboard) { copy.hidden = false; copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText($('command').textContent); copy.textContent = 'Copied'; } catch { copy.textContent = 'Not copied'; } setTimeout(() => { copy.textContent = 'Copy'; }, 2000); }); }
 
   // Say so if this clearly isn't a computer it runs on. Only some browsers tell; the rest see nothing.
   navigator.userAgentData?.getHighEntropyValues?.(['architecture']).then(d => { if (d.platform !== 'Windows') $('wrong-pc').hidden = false; }).catch(() => {});

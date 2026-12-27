@@ -17,8 +17,10 @@ The website: a page that shows what MoleCam does and where to download it, and a
 - **The download looks after itself.** The Worker looks for the newest release at most every five minutes, and checks molehome's signature on it
   with the public key in `src/release.mjs`, as MoleCam does. The release's notes are not believed, since whoever can swap the setup program
   can edit those too. It reads `site.txt` and `site.sig`, never `update.txt`: GitHub's count of that is the count of copies in use.
-- **What visitors see.** Signed: the download, and a command with the signed SHA-256. Not signed, or the files are missing: no download, and a
-  warning. GitHub does not answer: the last good answer, for up to a week, or else a link to GitHub and a request to wait for the check.
+- **What visitors see.** Signed: the download, the signed SHA-256, and a link to VirusTotal's report on that exact file. Not signed, or the files are missing: no download, and a
+  warning. GitHub does not answer: the last good answer, for up to a week, or else a link to GitHub and a request to come back before running it.
+- **Nothing to paste.** Fake "verification" pages that have people paste commands into PowerShell are a common way to spread malware. So the check is
+  optional, short enough to type, and has no Copy button. Keep it that way, and never tell people to click past a warning without saying what it means.
 - **Tests:** `node --test site/test/release.test.mjs`. GitHub runs them when the site, the key or the signing script changes.
 - **Keep it true.** When a gesture, a requirement or anything about privacy or signing changes in the main README, change it here too.
 - **Deploying:** push to `main`. Cloudflare Workers Builds deploys when anything in `site/` changes. A change only here does not build the app.
