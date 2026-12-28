@@ -441,6 +441,7 @@ void UseChosenPicture(HWND window) {
 
 void Choose(HWND window, UINT command) {
     if (command == kChoosePicture || (command == kFirstAfter + UINT(After::Picture) && !engine.HasPicture())) {
+        if (PictureChosen()) UseChosenPicture(window);  // the last one may have closed a moment ago
         StartChoosingPicture();  // which changes nothing until there is one: see UseChosenPicture
         return;
     }

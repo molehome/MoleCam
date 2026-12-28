@@ -197,7 +197,8 @@ try {
     Click 125; Choose-File "$lab\my pictures\phone.jpg"
     Check 'a JPEG that was stored on its side is taken' (Until 15 { Test-Path $copy }); Start-Sleep 1; Check 'and stands up' (Near (Colours))
     Check 'the log does not say which pictures they were' (-not ((Get-Content $log) -match 'half red|phone\.jpg|not a picture'))
-    Menu 110; Expect 'live' 4; Check 'others see it' ((Get-Content $log)[-1] -match '  Vanished$'); Menu 110; Expect 'pattern' 4
+    Menu 110; Check 'gone' (Until 4 { (Get-Content $log)[-1] -match '  Vanished$' }); Expect 'live' 1; Menu 110;   # not before: asking twice means at once
+    Expect 'pattern' 4
     Write-Host '  every way of going, and back'
     Pick 206 0
     foreach ($way in 0..6) { Pick 205 $way; Start-Sleep -Milliseconds 300; Write-Host "  $(Says 205)"; Menu 110; Expect 'black' 4; Menu 110; Expect 'pattern' 4 }
@@ -271,7 +272,7 @@ try {
     Send 0x312 110 0; Expect 'black' 0.5                        # the shortcut does not wait for the zap
     Menu 151; Start-Sleep 1; Check 'and means black, whatever is chosen' ((Seen) -eq 'black')
     Send 0x312 110 0; Expect 'pattern' 3
-    Menu 110; Expect 'live' 4; Menu 110; Expect 'pattern' 4; Menu 150       # the mole, when not in a hurry
+    Menu 110; Check 'gone' (Until 4 { (Get-Content $log)[-1] -match '  Vanished$' }); Expect 'live' 1; Menu 110; Expect 'pattern' 4; Menu 150       # the mole, when not in a hurry
     Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match '  Frozen$'); $a = "$(& "$to\molecam-probe.exe" pattern 3 share)"
     Write-Host "         $a"
     Check 'the frozen picture grows old' ($a -match 'delay (\d+) ms' -and [int]$Matches[1] -gt 800)
