@@ -23,9 +23,10 @@ try {
         $env:MOLECAM_SIGN = 'rehearsal'
         $throwaway = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=MoleCam rehearsal, not a real signature' -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(1)
         $env:MOLECAM_REHEARSAL = $throwaway.Thumbprint
-        $public = Join-Path $login 'rehearsal.cer'
-        Export-Certificate $throwaway -FilePath $public | Out-Null
-        Import-Certificate $public -CertStoreLocation Cert:\LocalMachine\Root | Out-Null   # so that this machine believes it
+        $trusted = [Security.Cryptography.X509Certificates.X509Store]::new('Root', 'LocalMachine')   # so that this machine believes it
+        $trusted.Open('ReadWrite')
+        $trusted.Add([Security.Cryptography.X509Certificates.X509Certificate2]::new([byte[]]$throwaway.RawData))
+        $trusted.Close()
     } else {
         if (-not $env:CERTUM_EMAIL -or -not $env:CERTUM_OTP) { throw 'CERTUM_EMAIL and CERTUM_OTP are not set. See docs/RELEASING.md' }
         $env:MOLECAM_SIGN = 'certum'
