@@ -100,6 +100,12 @@ ol li > * { grid-column: 2; max-width: 44rem; }
 ol li p { margin-top: .5rem; }
 .small { font-size: 1rem; }
 .stop { background: #fff3ec; color: #7a1d12; border-left: .4rem solid #e2574c; padding: .9rem 1.1rem; border-radius: 4px; }
+.paused { background: #fff8e0; color: #17204a; border-left: .4rem solid var(--lamp); padding: .9rem 1.1rem; border-radius: 4px; }
+.paused a { color: inherit; }
+.pitch .paused { font-size: 1.05rem; }
+.install .paused { max-width: 46rem; margin-top: 1rem; }
+.paused p + p { margin-top: .7rem; }
+.paused ul { margin: .7rem 0; padding-left: 1.2rem; }
 [hidden] { display: none; }
 .command { display: flex; align-items: stretch; gap: .75rem; margin-top: 1rem; max-width: 58rem; }
 .command code { flex: 1; min-width: 0; font: 400 .95rem/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace; background: var(--night); color: var(--moon); padding: .8rem 1rem; border-radius: 6px; overflow-wrap: anywhere; }

@@ -1,6 +1,6 @@
 # MoleCam
 
-**[molecam.fyi](https://molecam.fyi)** shows what it does, and has the download.
+**[molecam.fyi](https://molecam.fyi)** shows what it does. Downloads from the site are [paused](#install) for now.
 
 A camera for Windows 11 that sits between your webcam and your video calls. It blurs your room and answers to your hands.
 You pick **MoleCam** as your camera in Teams, Meet or Zoom.
@@ -11,7 +11,7 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 | **Pinch with both hands and stretch** | Zoom in, up to 3×. Push together to zoom out |
 | **Thumbs up**, held 0.7 s | Confetti |
 | **Heart with both hands**, held 0.5 s | Hearts |
-| **Clap three times** (from 0.7.0, on hold) | Clapping hands fly up, and more with every clap. It watches for this, and does not listen |
+| **Clap three times** (from 0.7.0) | Clapping hands fly up, and more with every clap. It watches for this, and does not listen |
 
 - **Gestures are off until you turn them on** in [Settings](#use). Each can be turned off by itself.
 - **Background blur is on from the start.** Turn off the blur in Teams, or it will blur the effects too.
@@ -30,18 +30,22 @@ under the GPL 3.0 or later, and none of its code is used here. If you are on Lin
 You need Windows 11 and administrator rights. From version 0.6.0, the same setup program is for ARM processors, such as Snapdragon, and for
 Intel and AMD. The Intel and AMD version is new, and has not been tried on a real laptop yet, so please say how it goes.
 
-> **Version 0.7.0 is on hold.** Microsoft Defender is flagging it as possibly unwanted software (`Program:Win32/Wacapew.C!ml`). We believe that is a
-> mistake, and are taking it up with Microsoft. The newest release is 0.6.1, in which Defender found nothing on 27 December. If Defender blocks a copy of
-> either, leave it blocked and [tell us](https://github.com/molehome/MoleCam/issues).
+> **Downloads from molecam.fyi are paused for now.** Something MoleCam does is setting off a couple of virus scanners. We are confident it is a false
+> alarm, and are working out the right fix. All the code is here to review, and you are welcome to download either of these:
+> - **[0.7.0](https://github.com/molehome/MoleCam/releases/tag/v0.7.0)** adds applause. We believe it is clean. Microsoft Defender flags it as possibly
+>   unwanted software (`Program:Win32/Wacapew.C!ml`), and we have asked Microsoft to take another look.
+> - **[0.6.1](https://github.com/molehome/MoleCam/releases/tag/v0.6.1)** is the last one that Microsoft Defender did not flag.
+>
+> If your antivirus stops it, please leave it at that and [let us know](https://github.com/molehome/MoleCam/issues).
 
-1. Download **MoleCam-setup.exe** from the [newest release](https://github.com/molehome/MoleCam/releases/latest).
-2. **Check it, if you like.** [molecam.fyi](https://molecam.fyi/#install) links to what dozens of virus scanners say about it, and shows the SHA-256
-   of the real file, after checking molehome's signature on it. To see your copy's, type this in PowerShell, in the folder it is in:
+1. Download **MoleCam-setup.exe** from the [release](https://github.com/molehome/MoleCam/releases) you want.
+2. **Check it, if you like.** The release's page links to what dozens of virus scanners say about it, and shows the SHA-256 of the real file. To see
+   your copy's, type this in PowerShell, in the folder it is in:
 
        Get-FileHash .\MoleCam-setup.exe
 
    That only reads the file. If the two differ, delete it. Do not rely on the SHA-256 on the release's page alone: whoever could swap the file could
-   change that too. You can also [check where it was built](#check-where-it-was-built).
+   change that too. So [check where it was built](#check-where-it-was-built) as well.
 3. Close your calls, then double-click **MoleCam-setup.exe**.
    - **Windows will probably warn you.** MoleCam is [not signed for Windows yet](CODE_SIGNING.md), so Windows cannot say who made it. That does not
      mean it found a virus, and it does not mean the file is safe. If you are happy with what you have read here, choose **More info**, then

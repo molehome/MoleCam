@@ -92,7 +92,7 @@ test('news appears with its release, and not before', () => {
 
 test('while the download is held, the page can say so and take every way to it away', () => {
   const page = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
-  assert.equal(page.match(/ data-held hidden>/g).length, 2);
+  assert.equal(page.match(/ data-held hidden>/g).length, 3);  // the note and the way to GitHub at the top, and the longer note under Install
   // What is left without the parts that are taken away has no link to the setup program.
   const left = page.replace(/<ol data-steps>[^]*?<\/ol>/, '').replace(/<p[^>]* data-get[^]*?<\/p>/g, '');
   assert.doesNotMatch(left, /data-download|releases\/latest/);

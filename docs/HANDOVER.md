@@ -6,7 +6,7 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 | | |
 |---|---|
 | Newest version | **0.7.0** (27 December), withdrawn to a pre-release the same day: see 0 below, for ARM, Intel and AMD: it adds clapping. Its files, signature and build record were checked. Signed for updates with molehome's key, but not signed for Windows |
-| Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. It checks a release's signature before offering it |
+| Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. **Its download has been paused since 28 December**: see 0 below |
 | Tried on a real laptop | 0.5.0 or earlier, in Teams: vanishing (black, mole, empty room) and zoom work well, thumbs up less so before 0.4.1 |
 | Not known to be tried on a real laptop yet | Clapping, anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
 
@@ -16,6 +16,11 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 On 27 December, Microsoft Defender blocked the 0.7.0 setup program as `Program:Win32/Wacapew.C!ml`: in the browser, and probably in MoleCam's own updater,
 which said "Not genuine, so refused". Its signature and build record are right. So 0.7.0 is a pre-release, which nobody is offered, and **0.6.1 is the
 newest release again**. Defender found nothing in 0.6.1 on the owner's PC that day. On VirusTotal, Microsoft flags only 0.7.0, and DeepInstinct only 0.6.1.
+- **The website offers no download, since 28 December.** The owner chose to pause it, say openly that a couple of scanners flag MoleCam, and point people
+  to this repository. Both 0.7.0, still a pre-release, and 0.6.1 can be had there on the same basis. MoleCam's own updater still offers 0.6.1.
+  Keep the wording calm and exact: 0.6.1 is the last one that *Defender* did not flag, not the last that nothing flagged.
+- **To bring the website's download back,** when he says so: set `HELD` to `false` in `site/src/index.js`. Then put back the README's first line, its
+  note under Install, and its steps 1 and 2, which said that molecam.fyi shows the SHA-256 after checking the signature.
 - The owner reports it to Microsoft at microsoft.com/wdsi/filesubmission. The form takes 50 MB, and Setup is 64 MB, so send the program files in a ZIP
   with the password `infected`.
 - **To bring 0.7.0 back:** check the file on VirusTotal and download it on a real PC, then make it the latest release. The website's note about it goes by

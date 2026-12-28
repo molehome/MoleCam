@@ -41,7 +41,8 @@
       <h1>Two fingers to your temple, and you’re gone.</h1>
       <p>MoleCam is a free camera for video calls. It sits between your webcam and Teams, Meet or Zoom, blurs your room, and answers to your hands.</p>
       <p class="stop" data-warning hidden><strong>Don’t download MoleCam just now.</strong> The newest release isn’t signed as it should be, so we can’t tell whether it’s ours. If you’ve just downloaded it, don’t run it. Come back later.</p>
-      <p class="stop" data-held hidden><strong>MoleCam isn’t available to download just now.</strong> Microsoft Defender is flagging version 0.7.0 as possibly unwanted software. We believe that’s a mistake, and we’re taking it up with Microsoft. We’ll be back when it’s sorted out.</p>
+      <p class="paused" data-held hidden><strong>We’ve paused downloads from this site for now.</strong> Something MoleCam does is setting off a couple of virus scanners. We’re confident it’s a false alarm, and we’re working out the right fix. All the code is on GitHub for anyone to review, and you’re welcome to download MoleCam there. <a href="#install">More about this</a></p>
+      <p class="get" data-held hidden><a class="button" href="https://github.com/molehome/MoleCam">See MoleCam on GitHub</a></p>
       <p class="get" data-get><a class="button" data-download href="https://github.com/molehome/MoleCam/releases/latest">Download MoleCam</a></p>
       <p class="needs"><span data-version>For</span> Windows 11, on ARM, Intel or AMD. <a href="#new">What’s new?</a></p>
       <p class="note" data-get data-until="0.7.0"><strong>Version 0.7.0 is on hold.</strong> Microsoft Defender is flagging it. We believe that’s a mistake, and we’re taking it up with Microsoft. Defender found nothing wrong with 0.6.1 when we checked on 27 December.</p>
@@ -116,7 +117,15 @@
 <div class="morning">
   <section class="wrap install" id="install">
     <h2>Install it</h2>
-    <p class="stop" data-held hidden><strong>MoleCam isn’t available to download just now.</strong> Microsoft Defender is flagging version 0.7.0 as possibly unwanted software. We believe that’s a mistake, and we’re taking it up with Microsoft. We’ll be back when it’s sorted out. If Defender blocks a copy you already have, leave it blocked. If you have an earlier version installed, there’s nothing you need to do.</p>
+    <div class="paused" data-held hidden>
+      <p><strong>We’ve paused downloads from this site for now.</strong> Something MoleCam does is setting off a couple of virus scanners. We’re confident it’s a false alarm, and we want to be open about it while we work out the right fix.</p>
+      <p>You’re welcome to download either of these <a href="https://github.com/molehome/MoleCam/releases">from GitHub</a>:</p>
+      <ul>
+        <li><strong>Version 0.7.0</strong> adds applause. We believe it’s clean. Microsoft Defender flags it as possibly unwanted software, and we’ve asked Microsoft to take another look.</li>
+        <li><strong>Version 0.6.1</strong> is the last one that Microsoft Defender didn’t flag.</li>
+      </ul>
+      <p><a href="https://github.com/molehome/MoleCam">All the code is there</a> to review, with <a href="https://github.com/molehome/MoleCam#install">instructions</a> for checking the file and installing it. If your antivirus stops it, please leave it at that and <a href="https://github.com/molehome/MoleCam/issues">let us know</a>. If you already have MoleCam, there’s nothing you need to do.</p>
+    </div>
     <p id="which">You need Windows 11. The same setup program is for every computer, whether its processor is ARM, such as a Snapdragon, or from Intel or AMD. The Intel and AMD version is new, so <a href="https://github.com/molehome/MoleCam/issues">tell us</a> if something’s wrong.</p>
     <div class="why">
       <h3>It’s going to see your webcam, so why trust it?</h3>

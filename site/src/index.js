@@ -26,7 +26,7 @@ const text = value => ({ element: e => { e.setInnerContent(value); } });
 const show = { element: e => { e.removeAttribute('hidden'); } }, remove = { element: e => { e.remove(); } };
 const RELEASED = '0.6.1';  // to go by if GitHub does not answer: at least this has been released
 // While this is true the page offers no download, and says why (the parts marked data-held). Set it to false to go back to normal.
-export const HELD = false;
+const HELD = true;
 function fill(page, r) {
   const version = r?.version || RELEASED;
   page = new HTMLRewriter().on('[data-from], [data-until]', { element: e => {
