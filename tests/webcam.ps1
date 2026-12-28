@@ -264,6 +264,13 @@ try {
     Check 'sharp to begin with' (Sharp)
     Menu 103; Start-Sleep 1; Check 'blurred' (-not (Sharp))
     Menu 103; Start-Sleep 1; Check 'sharp again' (Sharp)
+    function Ticked($id) { [T.Win]::SendMessageW([T.Win]::GetDlgItem((Dialog), $id), 0xF0, 0, $null) -eq 1 }
+    Menu 126; Start-Sleep 1; Check 'blurred from the menu' (-not (Sharp)); Check 'which leaves the setting alone' ((Setting 'Blur') -eq 0 -and -not (Ticked 103))
+    Menu 103; Start-Sleep 1; Check 'the setting catches up, and it stays blurred' ((Setting 'Blur') -eq 1 -and (Ticked 103) -and -not (Sharp))
+    Menu 126; Start-Sleep 1; Check 'sharp from the menu, with the setting still on' ((Sharp) -and (Setting 'Blur') -eq 1)
+    Menu 103; Start-Sleep 1; Check 'the setting is off, and it stays sharp' ((Sharp) -and (Setting 'Blur') -eq 0)
+    Menu 126; Start-Sleep 1; Check 'blurred' (-not (Sharp)); Menu 102; [void](Until 5 { -not (App) }); Start-App; Expect 'pattern' 8
+    Check 'after a restart it goes by the setting' (Sharp); Menu 123; [void](Until 3 { (Dialog) -ne 0 })
     Menu 110; Expect 'black' 3                                  # after the zap
     Menu 103; Menu 113; Menu 111; Start-Sleep 1; Check 'stays black whatever else is asked for' ((Seen) -eq 'black'); Menu 103
     Stop-Process -Id $watch.Id; Start-Sleep 2; Start-Watch; Expect 'black' 5
@@ -272,7 +279,7 @@ try {
     Send 0x312 110 0; Expect 'black' 0.5                        # the shortcut does not wait for the zap
     Menu 151; Start-Sleep 1; Check 'and means black, whatever is chosen' ((Seen) -eq 'black')
     Send 0x312 110 0; Expect 'pattern' 3
-    Menu 110; Check 'gone' (Until 4 { (Get-Content $log)[-1] -match '  Vanished$' }); Expect 'live' 1; Menu 110; Expect 'pattern' 4; Menu 150       # the mole, when not in a hurry
+    Menu 110; Check 'gone' (Until 4 { (Get-Content $log)[-1] -match '  Vanished$' }); Expect 'live' 1; Menu 110; Expect 'pattern' 4; Menu 150; Start-Sleep 1   # the mole, when not in a hurry. Nothing freezes until the way back is over
     Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match '  Frozen$'); $a = "$(& "$to\molecam-probe.exe" pattern 3 share)"
     Write-Host "         $a"
     Check 'the frozen picture grows old' ($a -match 'delay (\d+) ms' -and [int]$Matches[1] -gt 800)

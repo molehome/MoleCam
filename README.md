@@ -87,6 +87,7 @@ app and switch to MoleCam.
 |---|---|
 | Vanish, Freeze, Confetti, Hearts, Applause | The same without a gesture |
 | Back to normal | Undoes black, freeze and zoom |
+| Blur background | On or off for now. When MoleCam next starts, it goes by the setting |
 | Pause video | Turns the webcam off and shows a card |
 | Settings | Everything below |
 | Close MoleCam | The camera stays in your list and shows a card until you start the app again |
@@ -96,7 +97,7 @@ if you like: closing it leaves MoleCam running. It is an ordinary window, so peo
 
 | Settings | |
 |---|---|
-| Blur background | On or off |
+| Blur background when MoleCam starts | On or off. A change here counts at once too. The menu changes it only until MoleCam closes |
 | Webcam | Which real camera to use |
 | Gestures | Turn them on, and choose which |
 | When I vanish | [How you go, and what others see](#how-you-vanish) while you are gone |

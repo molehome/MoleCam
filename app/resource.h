@@ -25,6 +25,7 @@
 #define kOpenSettings 123
 #define kApplause 124
 #define kChoosePicture 125
+#define kBlurNow 126       // until MoleCam closes. kBlur is what it starts with
 #define kFirstExit 140    // and the ways of going after it, in the order of Exit
 #define kFirstAfter 150   // and what others see after it, in the order of After
 #define kFirstCamera 1000  // the list of webcams. 1000 itself is Automatic

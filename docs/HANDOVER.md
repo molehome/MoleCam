@@ -12,13 +12,18 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 
 ## Next
 
-### The branch `vanish-styles`: 0.8.0, not on `main` and not released
+### The branch `vanish-styles`: 0.8.0, not on `main` and not to be released
+**The owner decided on 28 December** that 0.8.0 is only for him to try, and to show to virus scanners, unsigned. The release will be **0.8.1**, signed with
+the certificate: change the version, and the version and date of its news on the website. Do not tag 0.8.0: a release is offered to everyone. 0.6.1 stays
+the one on offer until then.
+
 Two lists in Settings replace the three buttons and the zap box: how you go (Zap, Fizzle, Burrow, Plughole, Timber, Surprise me, none) and what others
 see (black, the mole, an empty room, a picture of your own). It has everything in 0.7.1, whose news is now part of 0.8.0's.
 - **Not tried:** any of the three new animations on a real webcam or a real person, or on the ARM laptop. Compare "Effects took" in the log there. On two
   Linux cores at 1080p they take a little less time than the zap. Plughole stretches the face, which may be too much on a real one.
 - **Choosing a picture** happens in a second process without the camera, because Windows' file window can reach a network: see `app/picture.h`. That added
   `comdlg32` and `windowscodecs` to `tests/no_network.py`, one function of each.
+- **Blur is in the menu too,** until MoleCam closes. The setting is what it starts with.
 - **The shortcut now always means black.** Up to 0.7 it showed the mole if that was chosen, which was not what the README said.
 - Old settings (`Zap`, `Mole`, `Room`) are read once and left alone, so going back to an older version works.
 - **Still to do before a release:** the television on the website shows only the zap and the fizzle; the newer ONNX Runtime (1b); signing (1);

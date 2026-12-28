@@ -11,7 +11,7 @@ BEGIN
     LTEXT "", IDC_STATUS, 10, 9, 372, 10, SS_NOPREFIX
 
     GROUPBOX "Picture", -1, 8, 24, 184, 52
-    CONTROL "&Blur background", kBlur, "Button", BS_CHECKBOX | WS_TABSTOP, 16, 37, 168, 10
+    CONTROL "&Blur background when MoleCam starts", kBlur, "Button", BS_CHECKBOX | WS_TABSTOP, 16, 37, 168, 10
     LTEXT "&Webcam", -1, 16, 56, 34, 10
     COMBOBOX kFirstCamera, 52, 54, 132, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 

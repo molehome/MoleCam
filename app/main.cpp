@@ -35,6 +35,7 @@ HWND settings_window = nullptr;
 std::vector<CameraInfo> listed;  // the webcams the settings window shows
 UINT taskbar_created;
 Updates updates;
+bool blur_at_start = true;  // what the settings window shows. The menu changes only how it is now
 bool look_daily = false, offered = false;  // offered: the last bubble was about an update
 Updates::Ask asked = Updates::kQuietly;    // the last thing asked of the updater
 std::wstring looked;                       // what came of it, for the settings window
@@ -64,7 +65,6 @@ DWORD ReadNumber(const wchar_t* name, DWORD otherwise) {
 
 struct Choice { UINT command; const wchar_t* name; bool& (*of)(Settings&); };
 const Choice kChoices[] = {
-    {kBlur, L"Blur", [](Settings& s) -> bool& { return s.blur; }},
     {kGestures, L"Gestures", [](Settings& s) -> bool& { return s.gestures; }},
     {kAllowVanish, L"Vanish", [](Settings& s) -> bool& { return s.allowed.vanish; }},
     {kAllowZoom, L"Zoom", [](Settings& s) -> bool& { return s.allowed.zoom; }},
@@ -85,6 +85,7 @@ const std::pair<After, const wchar_t*> kAfters[] = {
 
 Settings LoadSettings() {
     Settings s;
+    s.blur = blur_at_start = ReadNumber(L"Blur", 1) != 0;
     // Up to 0.7, the empty room always came with the fizzle, and the rest with the zap.
     const bool zap = ReadNumber(L"Zap", 1) != 0, room = ReadNumber(L"Room", 0) != 0, mole = ReadNumber(L"Mole", 0) != 0;
     const DWORD exit = ReadNumber(L"Exit", DWORD(!zap ? Exit::None : room ? Exit::Fizzle : Exit::Zap));
@@ -286,6 +287,7 @@ void ShowMenu(HWND window, POINT at) {
     AppendMenuW(menu, MF_STRING | needs_effects, kApplause, L"&Applause");
     AppendMenuW(menu, MF_STRING | needs_effects, kReset, (L"Back to &normal" + keys(kReset)).c_str());
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING | (engine.Chosen().blur ? MF_CHECKED : 0), kBlurNow, L"Blur bac&kground");
     AppendMenuW(menu, MF_STRING | (engine.Paused() ? MF_CHECKED : 0), kPause, L"&Pause video");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kOpenSettings, L"&Settings");
@@ -332,6 +334,7 @@ void RefreshSettings() {
     const bool effects = engine.Effects() != nullptr;
     say(IDC_STATUS, Describe());
     for (const Choice& c : kChoices) tick(int(c.command), c.of(s));
+    tick(kBlur, blur_at_start);
     const auto pick = [&](int id, const auto& all, auto now) {  // but not while the list is open
         const HWND list = GetDlgItem(dialog, id);
         const auto found = std::find_if(std::begin(all), std::end(all), [&](const auto& one) { return one.first == now; });
@@ -449,6 +452,14 @@ void Choose(HWND window, UINT command) {
         Settings s = engine.Chosen();
         if (command >= kFirstAfter) WriteNumber(L"After", DWORD(s.after = After(command - kFirstAfter)));
         else if (command <= kFirstExit + UINT(Exit::Surprise)) WriteNumber(L"Exit", DWORD(s.exit = Exit(command - kFirstExit)));
+        engine.Use(s);
+        ShowIcon(window, NIM_MODIFY);
+        return;
+    }
+    if (command == kBlur || command == kBlurNow) {
+        Settings s = engine.Chosen();
+        if (command == kBlurNow) s.blur = !s.blur;
+        else WriteNumber(L"Blur", s.blur = blur_at_start = !blur_at_start);  // and from now on too
         engine.Use(s);
         ShowIcon(window, NIM_MODIFY);
         return;
