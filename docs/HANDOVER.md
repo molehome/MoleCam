@@ -49,6 +49,18 @@ Windows Server 2025 Intel machines (branch `store-test`, last commit `95abb14`, 
 So the way in is the Store's other kind of listing, for an EXE: our setup program, with it and every program file signed, silent, and at an address with
 the version in it that never changes. Setup already installs silently, and release addresses on GitHub have the version in them.
 
+### 1b. A newer ONNX Runtime, in the next build
+The owner decided on 28 December to include it. Tried that day in a scratch copy, nothing committed:
+- **1.32.0** passes the image, gesture and motion tests on Linux. `tests/no_network.py` finds no way to the network in the official ARM file, and the Intel
+  file loads no network library either. 1.31.1's files look the same.
+- **Be careful with that.** The notes for 1.31.0 say that builds now report usage (1DS) unless made with `--no_telemetry`. The Windows files on NuGet do not
+  seem to, but that can change in any release. If a file fails the check, stay where we are or build our own with `--no_telemetry`. Never loosen the check.
+- **To do:** take the newest version then, change `ORT_VERSION` and `ORT_HASH` in `CMakeLists.txt` and the comment above them, and `README.md`,
+  `CODE_SIGNING.md` and `NOTICE.md`. Run the whole Windows build, which watches for connections while the app runs (`tests/webcam.ps1`), and compare "Effects
+  took" in the log on the ARM laptop. The file is 4 to 6 MB bigger.
+- **It makes a new setup program,** so check that on VirusTotal and a real PC before it is offered, as for 0.7.1. If antivirus objects, build once with
+  1.26.0 to see whether the engine is the reason.
+
 ### 2. Try 0.6.0 or later
 - [ ] Clapping (0.7.0), on the ARM laptop, near and far, quick and slow. **Show what it sees** gives the distance between the palms and the count
       of claps. The numbers it is judged by are at the top of `motion/gestures.cpp`. Try rubbing hands and talking with them too: neither should count.
@@ -75,7 +87,8 @@ owner's private report, not here**: ask him for it before planning a release.
 - The shortcut Ctrl+Alt+Shift+V always means black, at once, even from an empty room.
 - Vanishing goes to black whenever MoleCam is unsure of the room. Part of an empty room is made up by a model (LaMa), and we say so.
 - No drawing of the BBC test card or other people's characters: the mole is our own render (`tools/pictures/`).
-- ONNX Runtime stays at 1.26.0, which has no networking in it. Look at later releases for security fixes now and then.
+- ONNX Runtime has been held at 1.26.0 because it has no networking in it. It moves up in the next build, only if the new one has none either: see 1b.
+- What decides the version is that promise, so check every new one the same way. Later releases do harden the code, mostly against harmful model files; MoleCam opens only its own.
 - Windows adds "(Windows Virtual Camera)" to the camera's name. There is no supported way to change that.
 - The app has no network code. Only `MoleCamUpdate.exe` goes online.
 
