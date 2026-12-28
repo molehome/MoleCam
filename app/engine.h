@@ -29,6 +29,8 @@ public:
     // Blur and gestures.
     void Use(const Settings& settings);
     Settings Chosen() const;
+    void UsePicture(Frame picture);  // the person's own, for After::Picture
+    bool HasPicture() const;
     Motion* Effects() const { return effects_ready_ ? motion_.get() : nullptr; }  // null if they could not be loaded
     bool EffectsFailed() const { return effects_failed_; }
 
@@ -56,6 +58,7 @@ private:
     mutable std::mutex lock_;
     std::wstring camera_;
     Settings settings_;
+    Frame picture_;
 };
 
 }  // namespace molecam

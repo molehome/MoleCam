@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(MoleCam VERSION 0.7.1 LANGUAGES CXX)
+project(MoleCam VERSION 0.8.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -105,12 +105,13 @@ if(WIN32)
   target_include_directories(applink PUBLIC app)
   target_link_libraries(applink PUBLIC common ${MF})
 
-  add_executable(MoleCam WIN32 app/main.cpp app/engine.cpp app/webcam.cpp app/registration.cpp app/label.cpp app/updates.cpp app/app.rc app/settings.rc)
+  add_executable(MoleCam WIN32 app/main.cpp app/engine.cpp app/webcam.cpp app/registration.cpp app/label.cpp app/picture.cpp app/updates.cpp app/app.rc app/settings.rc)
   target_include_directories(MoleCam PRIVATE update)
   set(VERSIONS MOLECAM_VERSION="${PROJECT_VERSION}" MOLECAM_VERSION_WIDE=L"${PROJECT_VERSION}")
   target_compile_definitions(MoleCam PRIVATE ${VERSIONS})
-  target_link_options(MoleCam PRIVATE /MANIFEST:NO /DELAYLOAD:onnxruntime.dll)  # app.rc carries the manifest
-  target_link_libraries(MoleCam PRIVATE applink motion delayimp comctl32)
+  target_link_options(MoleCam PRIVATE /MANIFEST:NO /DELAYLOAD:onnxruntime.dll
+    /DELAYLOAD:comdlg32.dll /DELAYLOAD:windowscodecs.dll)  # app.rc carries the manifest
+  target_link_libraries(MoleCam PRIVATE applink motion delayimp comctl32 comdlg32 windowscodecs)
   if(MOLECAM_CHECK_MEMORY)
     target_sources(MoleCam PRIVATE tests/memory_options.cpp)
   endif()

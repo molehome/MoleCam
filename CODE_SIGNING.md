@@ -33,8 +33,10 @@ separate program, `MoleCamUpdate.exe`, downloads a small file from this reposito
 downloads that too. GitHub sees your internet address, as with any download, and that the request came from MoleCam. Nothing else is
 sent. GitHub counts these downloads, and molehome uses the total to estimate how many copies are in use. To turn the daily look off, clear **Look for updates once a day** in MoleCam's settings.
 
-The app itself, which sees your camera, has no network code. Every build is searched for any, and watched for connections while it runs. Your pictures are never saved. The log holds events, timings and
-the name of your webcam, and hand measurements if you ask for them, and stays on your computer.
+The app itself, which sees your camera, has no network code. Every build is searched for any, and watched for connections while it runs.
+Pictures from your webcam are never saved. The log holds events, timings and the name of your webcam, and hand measurements if you ask for
+them, and stays on your computer. If you choose a picture of your own for others to see, Windows' file window opens in a second process that
+never has the camera, and MoleCam keeps a copy of the picture on your computer.
 
 ONNX Runtime can report usage in some versions. MoleCam uses one that has no network code, and the build fails if any shipped file
 except `MoleCamUpdate.exe` could reach the network.

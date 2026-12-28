@@ -69,8 +69,9 @@ try {
     $app = Open-App; $watch = Watch; Expect 'live' 30
     Menu 104; Check 'a thumbs up is seen' (Until 30 { Logged 'Confetti, hearts or applause' })
     Menu 103; Start-Sleep 5                                        # blur
-    Menu 118; Check 'the room is learned' (Until 120 { Logged 'Room learned' })
-    foreach ($id in 110, 110, 116, 110, 110, 119, 110) { Menu $id; Start-Sleep 4 }   # gone and back: the room, the mole, and black
+    Menu 152; Menu 141; Check 'the room is learned' (Until 120 { Logged 'Room learned' })
+    foreach ($id in 142, 143, 144, 145) { Menu $id; Menu 110; Start-Sleep 6; Menu 110; Start-Sleep 5 }   # each way out of the room, and back
+    foreach ($id in 110, 110, 151, 110, 110, 150, 110) { Menu $id; Start-Sleep 5 }   # gone and back: the room, the mole, and black
     Expect 'black' 10; Menu 112; Expect 'live' 15
     foreach ($id in 111, 113, 114, 124, 111, 112) { Menu $id; Start-Sleep 2 }             # freeze, confetti, hearts and applause
     Stop-Process $watch; Start-Sleep 2; $watch = Watch; Expect 'live' 20

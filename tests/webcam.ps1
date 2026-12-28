@@ -18,6 +18,7 @@ Add-Type -Namespace T -Name Win -MemberDefinition @'
 [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint flags);
 [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr w, IntPtr dc, uint flags);
 [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageW(IntPtr w, uint m, IntPtr a, System.Text.StringBuilder b);
+[DllImport("user32.dll", CharSet=CharSet.Unicode, EntryPoint="SendMessageW")] public static extern IntPtr SendText(IntPtr w, uint m, IntPtr a, string b);
 [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr w, int id, uint mods, uint key);
 [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr w, int id);
 [StructLayout(LayoutKind.Sequential)] public struct Rect { public int L, T, R, B; }
@@ -46,6 +47,7 @@ function Close-Menu { Send 0x1F 0 0; Start-Sleep -Milliseconds 300 }
 function Dialog { [T.Win]::FindWindowW('#32770', 'MoleCam settings') }
 function Click($id, $what = 0) { [void][T.Win]::PostMessageW((Dialog), 0x111, ($what -shl 16) -bor $id, 0) }   # what a control there sends
 function Pick-Webcam($n) { [void][T.Win]::PostMessageW([T.Win]::GetDlgItem((Dialog), 1000), 0x14E, $n, 0); Click 1000 1 }
+function Pick($list, $n) { [void][T.Win]::PostMessageW([T.Win]::GetDlgItem((Dialog), $list), 0x14E, $n, 0); Click $list 1 }   # the line of a list
 function Says($id) { $t = [Text.StringBuilder]::new(256); [void][T.Win]::SendMessageW([T.Win]::GetDlgItem((Dialog), $id), 0xD, 256, $t); "$t" }
 function Setting($name) { (Get-ItemProperty 'HKCU:\Software\MoleCam').$name }
 function Picture($window, $file) {   # of the window itself, whatever is in front of it
@@ -156,10 +158,50 @@ try {
 
     Step 'The settings window, left open during a call'
     $window = Dialog; Menu 123; Start-Sleep 1; Check 'asking again does not open a second one' ((Dialog) -eq $window)
-    Click 116; Check 'the mole, chosen'               (Until 3 { (Setting 'Mole') -eq 1 })
-    Click 116; Start-Sleep 1; Check 'and still chosen when picked again' ((Setting 'Mole') -eq 1)
-    Click 118; Check 'the empty room instead'         (Until 3 { (Setting 'Room') -eq 1 -and (Setting 'Mole') -eq 0 })
-    Click 119; Check 'and back to black'              (Until 3 { (Setting 'Room') -eq 0 -and (Setting 'Mole') -eq 0 })
+    Check 'it starts with the zap, to black' ((Says 205) -eq 'Zap' -and (Says 206) -eq 'Black')
+    Pick 206 1; Check 'the mole, chosen'              (Until 3 { (Setting 'After') -eq 1 })
+    Pick 206 1; Start-Sleep 1; Check 'and still chosen when picked again' ((Setting 'After') -eq 1)
+    Pick 206 2; Check 'the empty room instead'        (Until 3 { (Setting 'After') -eq 2 -and (Says 207) -match 'made up' })
+    Pick 205 2; Check 'by way of a burrow, which leaves the room chosen' (Until 3 { (Setting 'Exit') -eq 3 -and (Setting 'After') -eq 2 })
+    Picture (Dialog) "$PWD\settings-vanish.png"
+    Pick 205 0; Pick 206 0; Check 'and back to the zap, to black' (Until 3 { (Setting 'Exit') -eq 1 -and (Setting 'After') -eq 0 })
+
+    Write-Host '  a picture of their own'
+    Add-Type -AssemblyName System.Drawing
+    New-Item -ItemType Directory -Force "$lab\my pictures" | Out-Null
+    $red = [Drawing.Bitmap]::new(1600, 1200); $g = [Drawing.Graphics]::FromImage($red); $g.Clear([Drawing.Color]::FromArgb(200, 40, 40)); $g.FillRectangle([Drawing.Brushes]::Blue, 800, 0, 800, 1200); $g.Dispose()
+    $red.Save("$lab\my pictures\half red.png"); $red.RotateFlip('Rotate90FlipNone')   # stored on its side, with a note to turn it
+    $note = [Runtime.Serialization.FormatterServices]::GetUninitializedObject([Drawing.Imaging.PropertyItem]); $note.Id = 274; $note.Type = 3; $note.Len = 2; $note.Value = [byte[]](8, 0)
+    $red.SetPropertyItem($note); $red.Save("$lab\my pictures\phone.jpg", [Drawing.Imaging.ImageFormat]::Jpeg)
+    Set-Content "$lab\my pictures\not a picture.png" 'This is only text.'
+    $copy = Join-Path $env:LOCALAPPDATA 'MoleCam\picture.nv12'
+    function Chooser { [T.Win]::FindWindowW('#32770', 'Choose what others see') }
+    function Choose-File($file) {   # types it into Windows' file window
+        Check 'the file window opens' (Until 15 { $w = Chooser; $w -ne 0 -and [T.Win]::IsWindowVisible($w) -and [T.Win]::GetDlgItem($w, 1148) -ne 0 }); Start-Sleep 2
+        [void][T.Win]::SendText([T.Win]::GetDlgItem((Chooser), 1148), 0xC, 0, $file); Start-Sleep -Milliseconds 500
+        [void][T.Win]::PostMessageW((Chooser), 0x111, 1, 0)
+        Check 'and closes' (Until 15 { (Chooser) -eq 0 })
+    }
+    function Colours { $b = [IO.File]::ReadAllBytes($copy); $row = 540 * 1920; $uv = 1920 * 1080 + 270 * 1920; "$($b.Length): $($b[$row + 480]) $($b[$uv + 480]) $($b[$uv + 481]) / $($b[$row + 1440]) $($b[$uv + 1440]) $($b[$uv + 1441])" }
+    function Near($text) { $n = [int[]]([regex]::Matches($text, '\d+').Value); $want = 3110400, 80, 112, 198, 32, 240, 118; Write-Host "         $text"; $n.Count -eq 7 -and -not (0..6 | Where-Object { [Math]::Abs($n[$_] - $want[$_]) -gt 4 }) }
+    Pick 206 3; Check 'without a picture, it asks for one' (Until 15 { (Chooser) -ne 0 })
+    Check 'in a process of its own' (@(App).Count -eq 2); Check 'and nothing changes yet' ((Setting 'After') -eq 0)
+    Picture (Chooser) "$PWD\settings-chooser.png"
+    [void][T.Win]::PostMessageW((Chooser), 0x111, 2, 0); Check 'cancelled: black it stays' ((Until 10 { @(App).Count -eq 1 }) -and (Setting 'After') -eq 0 -and (Says 206) -eq 'Black')
+    Click 125; Choose-File "$lab\my pictures\not a picture.png"
+    Check 'what is not a picture is refused' (Until 10 { [T.Win]::FindWindowW('#32770', 'MoleCam') -ne 0 }); [void][T.Win]::PostMessageW([T.Win]::FindWindowW('#32770', 'MoleCam'), 0x111, 2, 0)
+    Check 'and changes nothing' ((Until 10 { @(App).Count -eq 1 }) -and -not (Test-Path $copy) -and (Setting 'After') -eq 0)
+    Click 125; Choose-File "$lab\my pictures\half red.png"
+    Check 'a PNG is taken'  (Until 15 { (Setting 'After') -eq 3 -and (Says 206) -eq 'My picture' }); Check 'in the right colours' (Near (Colours))
+    Remove-Item $copy
+    Click 125; Choose-File "$lab\my pictures\phone.jpg"
+    Check 'a JPEG that was stored on its side is taken' (Until 15 { Test-Path $copy }); Start-Sleep 1; Check 'and stands up' (Near (Colours))
+    Check 'the log does not say which pictures they were' (-not ((Get-Content $log) -match 'half red|phone\.jpg|not a picture'))
+    Menu 110; Expect 'live' 4; Check 'others see it' ((Get-Content $log)[-1] -match '  Vanished$'); Menu 110; Expect 'pattern' 4
+    Write-Host '  every way of going, and back'
+    Pick 206 0
+    foreach ($way in 0..6) { Pick 205 $way; Start-Sleep -Milliseconds 300; Write-Host "  $(Says 205)"; Menu 110; Expect 'black' 4; Menu 110; Expect 'pattern' 4 }
+    Pick 205 0; Check 'back to the zap' (Until 3 { (Setting 'Exit') -eq 1 })
     [void][T.Win]::SetWindowPos($window, 0, 40, 30, 0, 0, 5)   # moved, not resized
     Start-Sleep 2; $at = [T.Win+Rect]::new(); [void][T.Win]::GetWindowRect($window, [ref]$at)
     Check 'it stays where it is put' ($at.L -eq 40 -and $at.T -eq 30)
@@ -192,6 +234,14 @@ try {
     } finally { Rename-Item "$to\hidden" 'models' }
     Stop-Process -Id $watch.Id; Start-Sleep 2
 
+    Step 'Settings from before 0.8'
+    foreach ($was in @(1, 0, 1, 'Fizzle', 'An empty room'), @(0, 1, 0, 'No animation', 'The mole'), @(1, 0, 0, 'Zap', 'Black')) {
+        foreach ($name in 'Exit', 'After') { Remove-ItemProperty 'HKCU:\Software\MoleCam' $name -ErrorAction SilentlyContinue }
+        Set-ItemProperty 'HKCU:\Software\MoleCam' Zap $was[0] -Type DWord; Set-ItemProperty 'HKCU:\Software\MoleCam' Mole $was[1] -Type DWord; Set-ItemProperty 'HKCU:\Software\MoleCam' Room $was[2] -Type DWord
+        Start-App; Menu 123; Check "$($was[3]), $($was[4])" (Until 10 { (Says 205) -eq $was[3] -and (Says 206) -eq $was[4] })
+        Menu 102; [void](Until 5 { -not (App) })
+    }
+
     Step 'Another program goes for the pictures, without asking Windows for the camera'
     Start-App; Start-Sleep 2
     $why = try { $p = [IO.Pipes.NamedPipeClientStream]::new('.', 'MoleCam.Frames.v1', [IO.Pipes.PipeDirection]::In); $p.Connect(2000); 'let in' } catch { "$_" } finally { if ($p) { $p.Dispose() } }
@@ -219,8 +269,9 @@ try {
     Check 'nothing shows through on reopening' (-not ((Get-Content "$lab\watch.txt") -match 'pattern|live'))
     Menu 110; Expect 'pattern' 3
     Send 0x312 110 0; Expect 'black' 0.5                        # the shortcut does not wait for the zap
-    Menu 116; Start-Sleep 1; Expect 'live' 1; Menu 116; Expect 'black' 2   # the mole, and back to black
+    Menu 151; Start-Sleep 1; Check 'and means black, whatever is chosen' ((Seen) -eq 'black')
     Send 0x312 110 0; Expect 'pattern' 3
+    Menu 110; Expect 'live' 4; Menu 110; Expect 'pattern' 4; Menu 150       # the mole, when not in a hurry
     Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match '  Frozen$'); $a = "$(& "$to\molecam-probe.exe" pattern 3 share)"
     Write-Host "         $a"
     Check 'the frozen picture grows old' ($a -match 'delay (\d+) ms' -and [int]$Matches[1] -gt 800)
@@ -237,10 +288,10 @@ try {
     Menu 104; Check 'then it does' (Until 8 { (& $parties) -gt $n })
     Start-Sleep 5; Check 'once, however long it is held' ((& $parties) -eq $n + 1)
     $n = & $parties; Menu 124; Check 'applause from the menu' (Until 5 { (& $parties) -gt $n })
-    Menu 118; Check 'the room is learned' (Until 40 { (Get-Content $log) -match 'Room learned' })
+    Menu 152; Menu 142; Check 'the room is learned' (Until 40 { (Get-Content $log) -match 'Room learned' })
     Menu 110; Check 'and stays when the person goes' (Until 5 { (Get-Content $log)[-1] -match 'Vanished, leaving the room$' }); Expect 'live' 1
     Send 0x312 110 0; Expect 'black' 0.5                        # the shortcut means black, from an empty room too
-    Send 0x312 110 0; Expect 'live' 3; Menu 119
+    Send 0x312 110 0; Expect 'live' 3; Menu 150; Menu 141
     Menu 103; Start-Sleep 20
     $id = (App).Id
     $net = @(Get-NetTCPConnection -OwningProcess $id -ErrorAction SilentlyContinue) + @(Get-NetUDPEndpoint -OwningProcess $id -ErrorAction SilentlyContinue)

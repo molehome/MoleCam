@@ -9,11 +9,14 @@ import struct
 import sys
 
 # The parts of Windows that may be used. None of them is for the network.
-LIBRARIES = set("""advapi32 comctl32 dbghelp dxgi gdi32 kernel32 mf mfplat mfreadwrite mfsensorgroup ole32 setupapi shell32 user32 winmm
+LIBRARIES = set("""advapi32 comctl32 comdlg32 dbghelp dxgi gdi32 kernel32 mf mfplat mfreadwrite mfsensorgroup ole32 setupapi shell32 user32 windowscodecs winmm
     onnxruntime concrt140 msvcp140 msvcp140_1 msvcp140_2 msvcp140_atomic_wait msvcp140_codecvt_ids vcruntime140 vcruntime140_1""".split())
 FAMILIES = re.compile(r"api-ms-win-(core|crt|eventing|security)-")
 # Some of those can also open a web address, or a program that does. So in our own programs, only these of their functions are allowed.
 FUNCTIONS = {
+    # Windows' file window can reach places on a network, so MoleCam shows it only in a second process that has no camera: see app/picture.h.
+    "comdlg32": {"GetOpenFileNameW"},
+    "windowscodecs": {"WICCreateImagingFactory_Proxy"},  # reads pictures, and makes nothing else
     "mf": {"MFEnumDeviceSources"},
     "mfreadwrite": {"MFCreateSourceReaderFromMediaSource"},
     "mfplat": {"MFStartup", "MFShutdown", "MFCreateMediaType", "MFCreateAttributes", "MFCreateVideoSampleAllocatorEx", "MFCreateEventQueue",

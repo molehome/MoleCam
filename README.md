@@ -7,7 +7,7 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 
 | Do this | And this happens |
 |---|---|
-| **Two fingers to your temple or forehead**, other fingers folded, held 0.5 s | You zap out of existence, leaving black, [the mole](docs/gone-underground.jpg) or an empty room. Do it again to come back |
+| **Two fingers to your temple or forehead**, other fingers folded, held 0.5 s | You vanish [in the way you choose](#how-you-vanish), leaving black, [the mole](docs/gone-underground.jpg), an empty room or a picture of your own. Do it again to come back |
 | **Pinch with both hands and stretch** | Zoom in, up to 3×. Push together to zoom out |
 | **Thumbs up**, held 0.7 s | Confetti |
 | **Heart with both hands**, held 0.5 s | Hearts |
@@ -99,13 +99,13 @@ if you like: closing it leaves MoleCam running. It is an ordinary window, so peo
 | Blur background | On or off |
 | Webcam | Which real camera to use |
 | Gestures | Turn them on, and choose which |
-| When I vanish | Whether others see black, the mole or [an empty room](#leaving-an-empty-room), and whether to zap first |
+| When I vanish | [How you go, and what others see](#how-you-vanish) while you are gone |
 | Shortcuts | What they are, and whether another app has taken one |
 | MoleCam | Start with Windows, and look for updates now or once a day. **Install** appears here when there is a newer version |
 
 | Shortcut | |
 |---|---|
-| Ctrl+Alt+Shift+V | Vanish, or come back. Always at once and to black, even from an empty room. A gesture cannot undo it: only this or the menu brings you back |
+| Ctrl+Alt+Shift+V | Vanish, or come back. Always at once and to black, whatever you have chosen. A gesture cannot undo it: only this or the menu brings you back |
 | Ctrl+Alt+Shift+F | Freeze, or carry on |
 | Ctrl+Alt+Shift+N | Back to normal |
 
@@ -116,8 +116,32 @@ A label at the top of your screen says when others cannot see you, or see a stil
 If you are black or frozen when a call closes, the next one opens in black, until you come back or close MoleCam. A frozen picture
 is never carried into another call, and it stays frozen if your webcam changes.
 
+## How you vanish
+In Settings, under **When I vanish**, there are two lists. Any choice in one goes with any in the other.
+
+| How I go | |
+|---|---|
+| Zap | You ripple, tear into strips and turn electric blue, then thin to a beam that closes |
+| Fizzle | You sparkle, swell a little and pop |
+| Burrow | Earth heaps up and you dig yourself down into it |
+| Plughole | You swirl round and down a hole |
+| Timber | You turn into a cardboard cut-out, wobble and fall over |
+| Surprise me | One of those, and never the same one twice running |
+| No animation | You are gone at once |
+
+| Others see | |
+|---|---|
+| Black | |
+| The mole | [Gone underground, back shortly](docs/gone-underground.jpg) |
+| An empty room | Your room without you: [see below](#leaving-an-empty-room) |
+| My picture | A PNG or JPEG that you pick with **Choose picture** |
+
+- Your picture fills the screen, so the edges of a square or tall one are cut off. See-through parts become black.
+- MoleCam keeps its own copy of it, `%LOCALAPPDATA%\MoleCam\picture.nv12`, so you can move or delete the original. Uninstalling removes the copy.
+- Until an animation ends, after one to two seconds, people can still see parts of you. When it matters, use Ctrl+Alt+Shift+V.
+
 ## Leaving an empty room
-In Settings, under **When I vanish**, choose **Others see an empty room**. You fizzle and pop, and the room stays.
+In Settings, under **When I vanish**, set **Others see** to **An empty room**.
 
 - **There is nothing to set up.** MoleCam learns the room during each call, which takes 5 to 10 seconds. It says when it is ready.
   If you vanish sooner, others see black.
@@ -175,9 +199,11 @@ With **Show what it sees** on, it also holds measurements of your hands.
 - The camera takes pictures only from the `MoleCam.exe` installed beside it, so another program cannot pose as the app.
 - `installer/molecam.iss` is the setup program and the uninstaller, made with Inno Setup.
 - `motion/room.cpp` learns the room and fills in what is behind you. The painting takes seconds, so it has a thread of its own.
-- While others see black or the mole, the live picture is not used at all. With an empty room it is, everywhere but where you are. A zap takes about a second, so until it ends people can still see parts of you. If an effect fails, callers see a card, never the plain picture.
+- While others see black, the mole or your own picture, the live picture is not used at all. With an empty room it is, everywhere but where you are. An animation takes one to two seconds, so until it ends people can still see parts of you. If an effect fails, callers see a card, never the plain picture.
 - The models run on the processor with ONNX Runtime **1.26.0, on purpose**: later official builds can send usage figures to
   Microsoft, and Google's own MediaPipe library sends them to Google.
+- **Choose picture** opens in a second MoleCam process, which never has the camera (`app/picture.cpp`). Windows' file window can show places on a
+  network, and a picture file could be made to do harm, so both are kept away from the process that sees you. It gets only plain pixels.
 - **Nothing but the updater can go online,** and the code keeps that promise by itself. `tests/no_network.py` lists the parts of Windows that the
   shipped programs may use, and fails the build at anything else. `tests/webcam.ps1` has Windows record every connection while the app is put to
   work, and fails if the app made or tried one.

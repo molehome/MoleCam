@@ -33,6 +33,7 @@ struct Report {
     bool vanished = false, frozen = false;
     bool empty = false;      // vanished, and others see an empty room
     Exit exit = Exit::Zap;   // how they went, the last time: never Surprise
+    After sees = After::Black;  // while vanished: what others see, as it turned out
     float zoom = 1;
     int parties = 0;         // bursts of confetti, hearts or clapping hands so far
     std::string note;        // the latest message
@@ -52,7 +53,7 @@ public:
     // From any thread.
     void Use(const Settings& settings);
     void UsePicture(Frame picture);  // the person's own, for After::Picture. An empty one takes it away
-    void ToggleVanish(bool at_once = false);  // at_once: no animation, and no gesture can undo it
+    void ToggleVanish(bool at_once = false);  // at_once: no animation, always to black, and no gesture can undo it
     void ToggleFreeze();
     void Reset();  // back to an ordinary live picture
     void Celebrate(Gesture kind);     // confetti, hearts or clapping hands, without the gesture
@@ -103,6 +104,7 @@ private:
     uint32_t width_ = 0, height_ = 0;
     bool vanished_ = false;
     bool firmly_ = false;  // with the shortcut, so a gesture, which can happen by accident, does not bring the person back
+    bool dark_ = false;    // coming back from that, so from black
     bool leaving_ = false, arriving_ = false;  // part way through an animation
     double moving_at_ = 0, hidden_at_ = -10;
     bool empty_ = false, lit_ = false;  // gone, but for the room; and an animation that ends that way

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <functional>
+#include <numeric>
 #include <thread>
 
 #include "motion.h"
@@ -221,7 +222,7 @@ int main(int argc, char** argv) {
                     motion.ToggleVanish();
                     CHECK(run(someone, 16).nv12 != before.nv12 && !motion.Now().vanished && motion.Now().exit == exit);
                     const Frame gone = run(someone, 50);
-                    CHECK(motion.Now().vanished && motion.Now().empty == (after == After::Room));
+                    CHECK(motion.Now().vanished && motion.Now().empty == (after == After::Room) && motion.Now().sees == after);
                     CHECK(Black(gone) == (after == After::Black) && (after == After::Mole || person(gone) < 0.01f));  // the mole passes for a person
                     if (after != After::Room) CHECK(run(elsewhere, 1).nv12 == gone.nv12);      // nothing of the webcam shows
                     if (after == After::Picture) CHECK(gone.nv12[360 * 1280 + 640] == 90);
@@ -231,7 +232,12 @@ int main(int argc, char** argv) {
                     if (!blur) CHECK(run(someone, 1).nv12 == someone.nv12);                    // and no trace is left
                     motion.ToggleVanish(); run(someone, 12);
                     motion.ToggleVanish(true);
-                    CHECK(Black(run(someone, 1)) == (after == After::Black || after == After::Room) && motion.Now().vanished);  // the shortcut, half way
+                    CHECK(Black(run(someone, 1)) && motion.Now().vanished && motion.Now().sees == After::Black);  // the shortcut, half way: black, whatever was chosen
+                    motion.ToggleVanish();
+                    if (after != After::Room) {                                                // and back from black, not from the picture
+                        const Frame dark = run(someone, 1);
+                        CHECK(std::accumulate(dark.nv12.begin(), dark.nv12.begin() + 1280 * 720, 0.0) / (1280 * 720) < 18);  // but for the zap's beam
+                    }
                     motion.Reset(); run(someone, 2);
                     motion.ToggleVanish(); run(someone, 12);
                     motion.Leave();

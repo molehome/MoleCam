@@ -1,4 +1,4 @@
-# Handover, 27 December 2026
+# Handover, 28 December 2026
 
 Where MoleCam stands and what comes next. **Start with "Next".** Delete a line once it is done, and this file once it is empty.
 
@@ -11,6 +11,18 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 | Not known to be tried on a real laptop yet | Clapping, anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
 
 ## Next
+
+### The branch `vanish-styles`: 0.8.0, not on `main` and not released
+Two lists in Settings replace the three buttons and the zap box: how you go (Zap, Fizzle, Burrow, Plughole, Timber, Surprise me, none) and what others
+see (black, the mole, an empty room, a picture of your own). It has everything in 0.7.1, whose news is now part of 0.8.0's.
+- **Not tried:** any of the three new animations on a real webcam or a real person, or on the ARM laptop. Compare "Effects took" in the log there. On two
+  Linux cores at 1080p they take a little less time than the zap. Plughole stretches the face, which may be too much on a real one.
+- **Choosing a picture** happens in a second process without the camera, because Windows' file window can reach a network: see `app/picture.h`. That added
+  `comdlg32` and `windowscodecs` to `tests/no_network.py`, one function of each.
+- **The shortcut now always means black.** Up to 0.7 it showed the mole if that was chosen, which was not what the README said.
+- Old settings (`Zap`, `Mole`, `Room`) are read once and left alone, so going back to an older version works.
+- **Still to do before a release:** the television on the website shows only the zap and the fizzle; the newer ONNX Runtime (1b); signing (1);
+  the project register.
 
 ### 0. 0.7.0 is on hold
 On 27 December, Microsoft Defender blocked the 0.7.0 setup program as `Program:Win32/Wacapew.C!ml`: in the browser, and probably in MoleCam's own updater,
@@ -89,7 +101,7 @@ owner's private report, not here**: ask him for it before planning a release.
   `tests/no_network.py` is a list of what is allowed, not of what is forbidden. Add to that list only after looking at why.
 - Apache 2.0. No code from Slipring, and it is credited in the README and on the website.
 - **No open-palm freeze gesture.** It went off when he touched his face. Freeze stays in the menu and on its shortcut.
-- The shortcut Ctrl+Alt+Shift+V always means black, at once, even from an empty room.
+- The shortcut Ctrl+Alt+Shift+V always means black, at once, whatever is chosen.
 - Vanishing goes to black whenever MoleCam is unsure of the room. Part of an empty room is made up by a model (LaMa), and we say so.
 - No drawing of the BBC test card or other people's characters: the mole is our own render (`tools/pictures/`).
 - ONNX Runtime has been held at 1.26.0 because it has no networking in it. It moves up in the next build, only if the new one has none either: see 1b.

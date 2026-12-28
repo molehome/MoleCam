@@ -397,6 +397,7 @@ void Motion::Process(Frame& frame, double now) {
             firmly_ = true;
             hidden_at_ = now;
         } else if (vanished_) {
+            dark_ = firmly_;
             vanished_ = firmly_ = false;
             arriving_ = gently;
             if (gently && settings.exit != Exit::Surprise) exit_ = settings.exit;  // else the way they went
@@ -457,7 +458,7 @@ void Motion::Process(Frame& frame, double now) {
         }
     }
     if (vanished_) {
-        if (!empty_) Hide(frame, now, settings.after);  // the live picture is not used at all
+        if (!empty_) Hide(frame, now, firmly_ ? After::Black : settings.after);  // the live picture is not used at all
         else if (zoom_want_ > 1.004f) { zoom_ = zoom_want_; look_ = look_want_; Zoom(frame); }
         zoom_ = zoom_want_;
         look_ = look_want_;
@@ -623,7 +624,7 @@ void Motion::Part(Frame& frame, float gone, double now, const Settings& settings
     // The room gives way to what comes next.
     const float next = Smooth(0.82f, 1, gone);
     if (next <= 0) return;
-    if (const Frame* card = Card(settings.after, W, H)) { Mix(frame, *card, next); return; }
+    if (const Frame* card = Card(arriving_ && dark_ ? After::Black : settings.after, W, H)) { Mix(frame, *card, next); return; }
     const int k = int((1 - next) * 256);
     for (size_t i = 0; i < frame.nv12.size(); ++i) { const int z = i < luma ? 16 : 128; frame.nv12[i] = uint8_t(z + (((frame.nv12[i] - z) * k) >> 8)); }
 }
@@ -1094,6 +1095,8 @@ void Motion::Tell(double began) {
     report_.vanished = vanished_;
     report_.empty = vanished_ && empty_;
     report_.exit = exit_;
+    const After after = settings_.after;
+    report_.sees = report_.empty ? After::Room : firmly_ || (after == After::Mole ? mole_ : own_).nv12.empty() || after == After::Room ? After::Black : after;
     report_.frozen = frozen_;
     report_.zoom = zoom_;
     report_.picture_ms += (float(Clock() - began) * 1000 - report_.picture_ms) * 0.1f;
