@@ -7,12 +7,20 @@
 #include <utility>
 
 namespace molecam {
-namespace { class Clappers; const Clappers& Clapping(); }  // the clapping hands, further down
+namespace { class Clappers; const Clappers& Clapping(); const std::vector<uint8_t>& Soil(); }  // the clapping hands, further down
 namespace {
 
 constexpr double kFade = 0.25;
-constexpr double kLeave = 1.1, kArrive = 0.8;  // how long a zap takes
-constexpr double kFizzOut = 1.0, kFizzIn = 0.9;  // and the gentler one that leaves the room
+// How long each way of going takes, and of coming back
+constexpr double Lasts(Exit e, bool leaving) {
+    switch (e) {
+        case Exit::Fizzle: return leaving ? 1.0 : 0.9;
+        case Exit::Burrow: return leaving ? 1.7 : 1.2;
+        case Exit::Plughole: return leaving ? 1.4 : 1.1;
+        case Exit::Timber: return leaving ? 1.8 : 1.3;
+        default: return leaving ? 1.1 : 0.8;
+    }
+}
 constexpr float kMaxZoom = 3;
 
 void ToBytes(const Plane& p, float scale, std::vector<uint8_t>& out) {
@@ -39,6 +47,7 @@ double Clock() { return std::chrono::duration<double>(std::chrono::steady_clock:
 Motion::Motion(const std::wstring& models, unsigned helpers, bool in_step)
     : folder_(models), crew_(helpers), people_(models), room_(models, in_step), hands_(models), faces_(models), in_step_(in_step) {
     Clapping();  // draws them now, not in the middle of a call
+    Soil();
     if (!in_step_) tracker_ = std::thread([this] { Track(); });
 }
 
@@ -51,6 +60,7 @@ Motion::~Motion() {
 // ---------------------------------------------------------------- Controls
 
 void Motion::Use(const Settings& s) { std::lock_guard hold(lock_); settings_ = s; }
+void Motion::UsePicture(Frame picture) { std::lock_guard hold(lock_); new_picture_ = std::move(picture); }
 void Motion::ToggleVanish(bool at_once) { std::lock_guard hold(lock_); (at_once ? want_black_ : want_vanish_) = true; }
 void Motion::ToggleFreeze() { std::lock_guard hold(lock_); want_freeze_ = true; }
 void Motion::Reset() { std::lock_guard hold(lock_); want_reset_ = true; }
@@ -73,7 +83,9 @@ void Motion::Forget() {
 void Motion::Leave() {
     Forget();
     if (frozen_ || leaving_) vanished_ = true;
-    leaving_ = arriving_ = fizz_ = false;
+    leaving_ = arriving_ = lit_ = false;
+    cut_ = {};
+    live_.clear();
     frozen_ = false;
     freeze_at_ = -10;
     ice_ = ice_done_ = {};
@@ -323,7 +335,11 @@ void Motion::Blur(Frame& frame, const Plane& alpha, bool keep) {
 void Motion::Process(Frame& frame, double now) {
     const double began = Clock();
     Settings settings;
-    { std::lock_guard hold(lock_); settings = settings_; }
+    {
+        std::lock_guard hold(lock_);
+        settings = settings_;
+        if (new_picture_) { own_ = std::move(*new_picture_); new_picture_.reset(); card_ = {}; }
+    }
     outline_fresh_ = false;
     small_.Build(frame);
     if (frame.width != width_ || frame.height != height_) {  // a different webcam or mode
@@ -331,7 +347,7 @@ void Motion::Process(Frame& frame, double now) {
         height_ = frame.height;
         outline_ok_ = false;
         room_.Forget();
-        room_said_ = empty_ = fizz_ = false;
+        room_said_ = empty_ = lit_ = false;
         outline_.at.clear();  // but a frozen picture stays, at its own size: only the person may bring back a live one
     }
 
@@ -366,15 +382,16 @@ void Motion::Process(Frame& frame, double now) {
 
     if (reset) {
         firmly_ = false;
-        vanished_ = empty_ = fizz_ = leaving_ = arriving_ = frozen_ = zooming_ = false;
+        vanished_ = empty_ = lit_ = leaving_ = arriving_ = frozen_ = zooming_ = false;
         freeze_at_ = -10;
         zoom_want_ = 1;
         pieces_.clear();
     }
     if (vanish || black) {
         // A frozen picture must not come alive for a moment on its way out, and asking twice means now.
-        const bool gently = settings.zap && !black && !frozen_ && now - freeze_at_ > kFade;
-        const bool room = settings.room && !black && !frozen_ && room_.Ready(frame.width, frame.height);
+        const bool gently = settings.exit != Exit::None && !black && !frozen_ && now - freeze_at_ > kFade;
+        const bool wants_room = settings.after == After::Room;
+        const bool room = wants_room && !black && !frozen_ && room_.Ready(frame.width, frame.height);
         if (vanished_ && empty_ && black) {
             empty_ = false;  // the shortcut always means black
             firmly_ = true;
@@ -382,12 +399,18 @@ void Motion::Process(Frame& frame, double now) {
         } else if (vanished_) {
             vanished_ = firmly_ = false;
             arriving_ = gently;
-            fizz_ = empty_;
+            if (gently && settings.exit != Exit::Surprise) exit_ = settings.exit;  // else the way they went
+            lit_ = empty_;
             empty_ = false;
         } else if (gently && !leaving_) {
             leaving_ = true;
             arriving_ = false;
-            fizz_ = room;
+            lit_ = room;
+            if (settings.exit != Exit::Surprise) exit_ = settings.exit;
+            else {
+                const int first = int(Exit::Zap), all = int(Exit::Surprise) - first;
+                exit_ = Exit(first + (int(exit_) - first + 1 + int(chance_() / 7 % uint32_t(all - 1))) % all);  // any but the last one
+            }
         } else {
             vanished_ = true;
             firmly_ = black;
@@ -395,9 +418,9 @@ void Motion::Process(Frame& frame, double now) {
             leaving_ = arriving_ = false;
             hidden_at_ = now;
         }
-        if (settings.room && !room && !black && (leaving_ || vanished_))
+        if (wants_room && !room && !black && (leaving_ || vanished_))
             Say(room_.Broken() ? "The empty room could not be made, so others see black. Try reinstalling." : "The room has not been learned yet, so others see black.");
-        zap_at_ = now;
+        moving_at_ = now;
         if (!settings.blur) outline_.at.clear();  // the last one may be old
         // Coming back is always to a live picture.
         frozen_ = false;
@@ -415,25 +438,26 @@ void Motion::Process(Frame& frame, double now) {
     }
 
     float gone = 0;
-    if (settings.card) FitCard(frame.width, frame.height);  // ready before it is wanted
+    Card(settings.after, frame.width, frame.height);  // ready before it is wanted
     if (leaving_) {
-        gone = float((now - zap_at_) / (fizz_ ? kFizzOut : kLeave));
-        if (gone >= 1 || gone < 0) { leaving_ = false; vanished_ = true; empty_ = fizz_; hidden_at_ = now; }
+        gone = float((now - moving_at_) / Lasts(exit_, true));
+        if (gone >= 1 || gone < 0) { leaving_ = false; vanished_ = true; empty_ = lit_; hidden_at_ = exit_ == Exit::Zap ? now : -10; }
     } else if (arriving_) {
-        gone = 1 - float((now - zap_at_) / (fizz_ ? kFizzIn : kArrive));
+        gone = 1 - float((now - moving_at_) / Lasts(exit_, false));
         if (gone <= 0 || gone > 1) { arriving_ = false; gone = 0; }
     }
 
+    if (!leaving_ && !cut_.nv12.empty()) cut_ = {};
     if (vanished_ && empty_) {
         FindOutline(now);
-        if (!settings.room || !Clear(frame, settings.blur)) {
+        if (settings.after != After::Room || !Clear(frame, settings.blur)) {
             empty_ = false;
             hidden_at_ = now;
             Say("Lost track of the room, so others see black.");
         }
     }
     if (vanished_) {
-        if (!empty_) Hide(frame, now, settings.card && !settings.room);  // the live picture is not used at all
+        if (!empty_) Hide(frame, now, settings.after);  // the live picture is not used at all
         else if (zoom_want_ > 1.004f) { zoom_ = zoom_want_; look_ = look_want_; Zoom(frame); }
         zoom_ = zoom_want_;
         look_ = look_want_;
@@ -443,7 +467,7 @@ void Motion::Process(Frame& frame, double now) {
     }
 
     if (settings.blur || gone > 0) FindOutline(now);
-    if (!settings.room) { room_.Forget(); room_said_ = false; }
+    if (settings.after != After::Room) { room_.Forget(); room_said_ = false; }
     else if (gone <= 0 && !(now - learned_at_ < Room::kEvery && now >= learned_at_)) {
         learned_at_ = now;
         FindOutline(now);
@@ -466,8 +490,7 @@ void Motion::Process(Frame& frame, double now) {
         frame = ice_done_;
         frame.sequence = sequence;
     } else {
-        if (gone > 0 && fizz_) Fizzle(frame, gone, now, settings.blur);
-        else if (gone > 0) Zap(frame, gone, now, settings.blur);
+        if (gone > 0) Part(frame, gone, now, settings);
         else if (settings.blur) Blur(frame, outline_ok_ ? outline_ : Plane{});
         if (mix > 0) Mix(frame, ice_done_, mix);
     }
@@ -484,26 +507,29 @@ void Motion::Process(Frame& frame, double now) {
     Tell(began);
 }
 
-// Reads the mole's picture the first time, and fits it to the size wanted. False if it is missing.
-bool Motion::FitCard(uint32_t w, uint32_t h) {
-    if (!card_read_) {
-        card_read_ = true;
-        card_full_ = LoadPicture(std::filesystem::path(folder_).parent_path() / "pictures" / "after_hours.nv12", 1920, 1080);
+// The mole or the person's own picture, at the size wanted. Null for black, and for a picture that is not there.
+const Frame* Motion::Card(After after, uint32_t w, uint32_t h) {
+    if (after != After::Mole && after != After::Picture) return nullptr;
+    if (after == After::Mole && !mole_read_) {
+        mole_read_ = true;
+        mole_ = LoadPicture(std::filesystem::path(folder_).parent_path() / "pictures" / "after_hours.nv12", 1920, 1080);
     }
-    if (card_full_.nv12.empty()) return false;
-    if (card_.width != w || card_.height != h) card_ = Fill(card_full_, w, h);
-    return true;
+    const Frame& from = after == After::Mole ? mole_ : own_;
+    if (from.nv12.empty()) return nullptr;
+    if (card_is_ != after || card_.width != w || card_.height != h) { card_ = Fill(from, w, h); card_is_ = after; }
+    return &card_;
 }
 
-// Black, or the mole at its molehill. Nothing of the webcam's picture gets this far.
-void Motion::Hide(Frame& frame, double now, bool card) {
+// Black, or a picture. Nothing of the webcam's picture gets this far.
+void Motion::Hide(Frame& frame, double now, After after) {
     const size_t luma = size_t{frame.width} * frame.height;
-    if (!card || !FitCard(frame.width, frame.height)) {
+    const Frame* card = Card(after, frame.width, frame.height);
+    if (!card) {
         std::fill_n(frame.nv12.begin(), luma, uint8_t(16));
         std::fill(frame.nv12.begin() + ptrdiff_t(luma), frame.nv12.end(), uint8_t(128));
         return;
     }
-    std::copy(card_.nv12.begin(), card_.nv12.end(), frame.nv12.begin());
+    std::copy(card->nv12.begin(), card->nv12.end(), frame.nv12.begin());
     // A moment of dim static, like an old set finding the channel.
     const float fuzz = 1 - Smooth(0, 0.35f, float(now - hidden_at_));
     if (fuzz <= 0) return;
@@ -536,24 +562,363 @@ bool Motion::Clear(Frame& frame, bool blur) {
     return true;
 }
 
-// Leaves the room as it is. The person fizzles, swells a little, and pops. Coming back is the same in reverse.
-void Motion::Fizzle(Frame& frame, float gone, double now, bool blur) {
-    const uint32_t W = frame.width, H = frame.height, w = small_.At(2).w, h = small_.At(2).h;
-    spare_ = frame.nv12;  // the person, from before they were taken out
-    if (!Clear(frame, blur)) {
-        fizz_ = false;
-        if (arriving_) { arriving_ = false; if (blur) Blur(frame, outline_ok_ ? outline_ : Plane{}); return; }
-        Say("Lost track of the room, so others see black.");
-        Zap(frame, gone, now, blur);
-        return;
-    }
-    const Plane& body = outline_;
-    float sum = 0, mx = 0, top = float(h), low = 0;
+Motion::Extent Motion::Where(const Plane& body, uint32_t W, uint32_t H) const {
+    const uint32_t w = body.w, h = body.h;
+    float sum = 0, mid = 0, left = float(w), right = 0, top = float(h), low = 0;
     for (uint32_t y = 0; y < h; ++y) for (uint32_t x = 0; x < w; ++x)
-        if (const float a = body(x, y); a > 0.5f) { sum += a; mx += a * x; top = std::min(top, float(y)); low = std::max(low, float(y)); }
-    if (sum <= 0) return;  // nobody there
+        if (const float a = body(x, y); a > 0.5f) {
+            sum += a; mid += a * x;
+            left = std::min(left, float(x)); right = std::max(right, float(x));
+            top = std::min(top, float(y)); low = std::max(low, float(y));
+        }
+    if (sum <= 0) return {W / 2.0f, W * 0.3f, W * 0.7f, H * 0.3f, float(H)};
+    const float kx = float(W) / w, ky = float(H) / h;
+    return {mid / sum * kx, left * kx, (right + 1) * kx, top * ky, std::max((low + 1) * ky, top * ky + 1)};
+}
+
+void Motion::Part(Frame& frame, float gone, double now, const Settings& settings) {
+    const uint32_t W = frame.width, H = frame.height, w = small_.At(2).w, h = small_.At(2).h;
+    const size_t luma = size_t{W} * H;
+    live_ = frame.nv12;
+    const bool found = outline_ok_ && outline_.w == w && outline_.h == h;
+    if (lit_ && !Clear(frame, settings.blur)) {
+        lit_ = false;
+        if (arriving_) { arriving_ = false; if (settings.blur) Blur(frame, found ? outline_ : Plane{}); return; }
+        Say("Lost track of the room, so others see black.");
+    }
+    if (found) body_ = outline_;
+    else { body_.Size(w, h); std::fill(body_.at.begin(), body_.at.end(), 1.0f); }  // then the whole picture goes
+    if (!lit_ && !found) {
+        std::fill_n(frame.nv12.begin(), luma, uint8_t(16));
+        std::fill(frame.nv12.begin() + ptrdiff_t(luma), frame.nv12.end(), uint8_t(128));
+    } else if (!lit_) {
+        // What is behind them can only be guessed at, so there it is blurred.
+        Blur(frame, body_, false);
+        if (!settings.blur) {
+            Plane hole = body_;
+            Grow(hole, std::max(1, int(h / 40)));
+            BoxBlur(hole, std::max(1, int(h / 60)), 2, scratch_);
+            crew_.Rows(H * 3 / 2, [&](uint32_t a, uint32_t b) {
+                for (uint32_t row = a; row < b; ++row) {
+                    const bool colour = row >= H;
+                    const float y = colour ? (2 * (row - H) + 1.0f) * h / H - 0.5f : (row + 0.5f) * h / H - 0.5f;
+                    uint8_t* d = &frame.nv12[size_t{row} * W];
+                    const uint8_t* s = &live_[size_t{row} * W];
+                    for (uint32_t x = 0; x + 1 < W; x += 2) {
+                        const float k = hole.Sample((x + 1.0f) * w / W - 0.5f, y);
+                        for (uint32_t i = x; i < x + 2; ++i) d[i] = uint8_t(s[i] + (d[i] - s[i]) * k + 0.5f);
+                    }
+                }
+            });
+        }
+    }
+    switch (exit_) {
+        case Exit::Fizzle: Fizzle(frame, gone, now); break;
+        case Exit::Burrow: Burrow(frame, gone, now); break;
+        case Exit::Plughole: Plughole(frame, gone); break;
+        case Exit::Timber: Timber(frame, gone); break;
+        default: Zap(frame, gone, now); return;  // which sees to the room itself
+    }
+    if (lit_) return;
+    // The room gives way to what comes next.
+    const float next = Smooth(0.82f, 1, gone);
+    if (next <= 0) return;
+    if (const Frame* card = Card(settings.after, W, H)) { Mix(frame, *card, next); return; }
+    const int k = int((1 - next) * 256);
+    for (size_t i = 0; i < frame.nv12.size(); ++i) { const int z = i < luma ? 16 : 128; frame.nv12[i] = uint8_t(z + (((frame.nv12[i] - z) * k) >> 8)); }
+}
+
+namespace {
+
+// How one spot of the picture is made up, from the back: the room, something behind the person, the person, and light.
+struct Spot {
+    float shade = 1;                    // of the room
+    float under = 0, y = 0, u = 128, v = 128;
+    float person = 0, dim = 1;
+    float add = 0;
+};
+
+// Moves the person about. `from` says which point of the picture to take for a place, and is asked only now and then, with straight
+// lines in between. The picture stops at its lower edge and the person does not, so when that edge comes into view its last row stands in
+// for the rest: down to `more` below it, and narrowing to a tail at `mid` if `mid` is not below zero. `dress` is asked once for every four points, with the place, where it comes from, and how much of the person is there.
+template <class From, class Dress>
+void Redraw(Crew& crew, Frame& frame, const std::vector<uint8_t>& live, const Plane& body, float more, float mid, From from, Dress dress) {
+    const uint32_t W = frame.width, H = frame.height, w = body.w, h = body.h;
+    constexpr uint32_t kCell = 8;
+    const uint32_t gw = W / kCell + 2, gh = H / kCell + 2;
+    std::vector<Point> grid(size_t{gw} * gh);
+    crew.Rows(gh, [&](uint32_t a, uint32_t b) {
+        for (uint32_t j = a; j < b; ++j) for (uint32_t i = 0; i < gw; ++i) grid[size_t{j} * gw + i] = from(float(i * kCell), float(j * kCell));
+    });
+    const uint8_t *in = live.data(), *in_uv = in + size_t{W} * H;
+    const auto at = [&](uint32_t x, uint32_t y) {
+        const uint32_t i = x / kCell, j = y / kCell;
+        const float fx = float(x % kCell) / kCell, fy = float(y % kCell) / kCell;
+        const Point *p = &grid[size_t{j} * gw + i], *q = p + gw;
+        Point to = (p[0] * (1 - fx) + p[1] * fx) * (1 - fy) + (q[0] * (1 - fx) + q[1] * fx) * fy;
+        if (const float past = (to.y - (H - 1)) / std::max(more, 1.0f); past > 0 && past < 1) {
+            to.y = H - 1.0f;
+            if (mid >= 0) to.x = mid + (to.x - mid) / (1 - past * past);
+        }
+        return to;
+    };
+    const auto light = [&](Point p) {  // between points
+        const float x = std::clamp(p.x - 0.5f, 0.0f, W - 1.001f), y = std::clamp(p.y - 0.5f, 0.0f, H - 1.001f);
+        const uint32_t ix = uint32_t(x), iy = uint32_t(y);
+        const float fx = x - ix, fy = y - iy;
+        const uint8_t *r = in + size_t{iy} * W + ix, *s = iy + 1 < H ? r + W : r;
+        const uint32_t next = ix + 1 < W;
+        return (r[0] * (1 - fx) + r[next] * fx) * (1 - fy) + (s[0] * (1 - fx) + s[next] * fx) * fy;
+    };
+    crew.Rows(H / 2, [&](uint32_t a, uint32_t b) {
+        for (uint32_t pair = a; pair < b; ++pair) {
+            uint8_t *d0 = &frame.nv12[size_t{pair} * 2 * W], *duv = &frame.nv12[size_t{W} * H + size_t{pair} * W];
+            for (uint32_t x = 0; x + 1 < W; x += 2) {
+                const Point p = at(x + 1, pair * 2 + 1);
+                Spot s;
+                // They end where the picture does.
+                const float inside = std::clamp(std::min({p.x, W - p.x, p.y, H - p.y}) + 0.5f, 0.0f, 1.0f);
+                if (inside > 0) s.person = body.Sample(p.x * w / W - 0.5f, p.y * h / H - 0.5f) * inside;
+                dress(x + 1.0f, pair * 2 + 1.0f, p, inside, s);
+                if (s.shade == 1 && s.under <= 0 && s.person <= 0 && s.add == 0) continue;
+                for (uint32_t j = 0; j < 2; ++j) for (uint32_t i = 0; i < 2; ++i) {
+                    uint8_t& d = d0[size_t{j} * W + x + i];
+                    float v = 16 + (d - 16) * s.shade;
+                    v += (s.y - v) * s.under;
+                    if (s.person > 0) v += (16 + (light(at(x + i, pair * 2 + j) + Point{0.5f, 0.5f}) - 16) * s.dim - v) * s.person;
+                    d = uint8_t(std::clamp(v + s.add, 16.0f, 235.0f));
+                }
+                float u = duv[x], c = duv[x + 1];
+                u += (s.u - u) * s.under; c += (s.v - c) * s.under;
+                if (s.person > 0) {
+                    const size_t k = size_t(std::clamp(p.y / 2, 0.0f, H / 2 - 1.0f)) * W + size_t(std::clamp(p.x / 2, 0.0f, W / 2 - 1.0f)) * 2;
+                    u += (in_uv[k] - u) * s.person; c += (in_uv[k + 1] - c) * s.person;
+                }
+                duv[x] = uint8_t(std::clamp(u, 16.0f, 240.0f)); duv[x + 1] = uint8_t(std::clamp(c, 16.0f, 240.0f));
+            }
+        }
+    });
+}
+
+// Lumps of earth, lit from the upper left, as a square that repeats. Drawn once.
+constexpr uint32_t kSoil = 512;
+const std::vector<uint8_t>& Soil() {
+    static const std::vector<uint8_t> soil = [] {
+        std::vector<float> high(size_t{kSoil} * kSoil);
+        const auto lumps = [&](int cells, float tall, uint32_t seed) {
+            const float size = float(kSoil) / cells;
+            for (uint32_t y = 0; y < kSoil; ++y) for (uint32_t x = 0; x < kSoil; ++x) {
+                const int cx = int(x / size), cy = int(y / size);
+                float best = 0;
+                for (int j = -1; j <= 1; ++j) for (int i = -1; i <= 1; ++i) {
+                    const uint32_t gx = uint32_t(cx + i + cells) % cells, gy = uint32_t(cy + j + cells) % cells, id = gy * cells + gx;
+                    const float dx = x / size - (cx + i + Chance(id, seed)), dy = y / size - (cy + j + Chance(id, seed + 1));
+                    const float turn = Chance(id, seed + 2) * 3.14f, co = std::cos(turn), si = std::sin(turn);
+                    const float ax = (dx * co + dy * si) * 1.15f, ay = (dy * co - dx * si) * (1.4f + Chance(id, seed + 3));
+                    const float r = 0.55f + 0.45f * Chance(id, seed + 4), q = 1 - (ax * ax + ay * ay) / (r * r);
+                    if (q > 0) best = std::max(best, std::sqrt(q) * r * (0.6f + 0.4f * Chance(id, seed + 5)));
+                }
+                high[size_t{y} * kSoil + x] += best * tall;
+            }
+        };
+        lumps(16, 13, 21); lumps(38, 8, 31); lumps(90, 3.5f, 41);
+        std::vector<uint8_t> out(high.size());
+        for (uint32_t y = 0; y < kSoil; ++y) for (uint32_t x = 0; x < kSoil; ++x) {
+            const auto of = [&](uint32_t i, uint32_t j) { return high[size_t{j % kSoil} * kSoil + i % kSoil]; };
+            const float gx = of(x + 1, y) - of(x + kSoil - 1, y), gy = of(x, y + 1) - of(x, y + kSoil - 1);
+            const float lit = (0.45f * gx + 0.7f * gy + 1.1f) / std::sqrt(gx * gx + gy * gy + 4);
+            out[size_t{y} * kSoil + x] = uint8_t(std::clamp(28 + of(x, y) * 2.0f + 120 * std::max(0.0f, lit), 0.0f, 255.0f));
+        }
+        return out;
+    }();
+    return soil;
+}
+
+// A round, soft or lumpy spot over the picture
+void Dab(Frame& f, float cx, float cy, float r, float hard, const std::function<void(float, float, float (&)[3])>& paint, float strength = 1) {
+    const int W = int(f.width), H = int(f.height);
+    const int x0 = std::max(0, int(cx - r - 1)) & ~1, x1 = std::min(W, int(cx + r + 2)), y0 = std::max(0, int(cy - r - 1)) & ~1, y1 = std::min(H, int(cy + r + 2));
+    for (int y = y0; y < y1; ++y) for (int x = x0; x < x1; ++x) {
+        const float dx = (x + 0.5f - cx) / r, dy = (y + 0.5f - cy) / r, d = dx * dx + dy * dy;
+        if (d >= 1) continue;
+        const float k = std::min(1.0f, (1 - std::sqrt(d)) * hard) * strength;
+        float c[3] = {128, 128, 128};
+        paint(dx, dy, c);
+        uint8_t& l = f.nv12[size_t(y) * W + x];
+        l = uint8_t(std::clamp(l + (c[0] - l) * k, 16.0f, 235.0f));
+        if (!(x & 1) && !(y & 1)) {
+            uint8_t* uv = &f.nv12[size_t(W) * H + size_t(y / 2) * W + x];
+            uv[0] = uint8_t(uv[0] + (c[1] - uv[0]) * k); uv[1] = uint8_t(uv[1] + (c[2] - uv[1]) * k);
+        }
+    }
+}
+
+float EarthLight(float lit) { return 17 + lit * 0.40f; }  // dark, damp earth
+constexpr float kEarthU = 118, kEarthV = 139;
+
+}  // namespace
+
+// Earth heaps up in front of them and they dig themselves down into it. Then the heap settles.
+void Motion::Burrow(Frame& frame, float gone, double now) {
+    const uint32_t W = frame.width, H = frame.height;
+    const Extent at = Where(body_, W, H);
     const float T = float(std::fmod(now, 1000.0));
-    const float cx = mx / sum * W / w, y0 = top * H / h, y1 = std::max(low * H / h, y0 + 1), cy = (y0 + y1) / 2, tall = y1 - y0;
+    const float along = arriving_ ? 1 - gone : gone;  // earth flies forwards in time either way
+    const float up = Smooth(0, 0.26f, gone) * (1 - Smooth(0.84f, 1, gone));
+    const float dig = std::clamp((gone - 0.2f) / 0.56f, 0.0f, 1.0f);
+    // Down in three heaves
+    const float sunk = std::clamp(dig - std::sin(dig * 6.2832f * 3) / (6.2832f * 3) * 0.85f, 0.0f, 1.0f), effort = dig > 0 && dig < 1 ? std::sin(dig * 3.1416f) : 0;
+    const float sink = (H - at.top + H * 0.03f) * sunk, sway = W * 0.011f * effort;
+    Redraw(crew_, frame, live_, body_, 0, -1, [&](float x, float y) { return Point{x + sway * std::sin(T * 24 + y / H * 5), y - sink}; },
+           [](float, float, Point, float, Spot&) {});
+
+    const float half = std::clamp((at.right - at.left) * 0.80f, W * 0.2f, W * 0.62f), cx = std::clamp(at.mid, W * 0.1f, W * 0.9f), tall = H * 0.31f;
+    const float shake = effort * H * 0.004f * std::sin(T * 50);
+    const std::vector<uint8_t>& soil = Soil();
+    const float scale = 720.0f / H;
+    const auto heap = [&](float x) {  // its height there
+        const float k = std::abs(x - cx) / half;
+        if (k >= 1) return 0.0f;
+        const float s = x * scale;
+        const float bumps = 0.055f * std::sin(s * 0.043f + 1) + 0.04f * std::sin(s * 0.101f + 4) + 0.022f * std::sin(s * 0.23f);
+        const float slope = 1 - k * k;
+        return tall * (slope * std::sqrt(slope) + bumps * std::min(1.0f, (1 - k) * 4));
+    };
+    const float drop = tall * 1.3f * (1 - up);  // it comes up from below, and goes back there
+    const uint32_t first = uint32_t(std::max(0.0f, H - tall * 1.15f)) & ~1u;
+    if (up > 0.001f) {
+        std::vector<float> edge(W);
+        for (uint32_t x = 0; x < W; ++x) edge[x] = H - heap(x + 0.5f) + drop + shake;
+        crew_.Rows((H - first) / 2, [&](uint32_t a, uint32_t b) {
+            for (uint32_t row = first + a * 2; row < first + b * 2; ++row) {
+                uint8_t *d = &frame.nv12[size_t{row} * W], *duv = &frame.nv12[size_t{W} * H + size_t{row / 2} * W];
+                for (uint32_t x = 0; x < W; ++x) {
+                    if (row + 9 < edge[x] || std::abs(x - cx) >= half) continue;
+                    const uint32_t sx = uint32_t(x * scale * 1.15f + 4096), sy = uint32_t((row - drop - shake + H) * scale * 1.3f + 4096);
+                    const float lit = soil[size_t{sy % kSoil} * kSoil + sx % kSoil];
+                    const float ragged = edge[x] - (lit - 90) * 0.022f / scale;  // lumps stand out along the top
+                    const float k = std::clamp((row - ragged) * 0.6f + 0.5f, 0.0f, 1.0f);
+                    if (k <= 0) continue;
+                    const float deep = (row - ragged) / tall, side = (x - cx) / half;
+                    const float light = EarthLight(lit) * (1.18f - 0.55f * std::min(1.0f, deep) - 0.22f * side);
+                    d[x] = uint8_t(std::clamp(d[x] + (light - d[x]) * k, 16.0f, 235.0f));
+                    if (!(row & 1) && !(x & 1)) { duv[x] = uint8_t(duv[x] + (kEarthU - duv[x]) * k); duv[x + 1] = uint8_t(duv[x + 1] + (kEarthV - duv[x + 1]) * k); }
+                }
+            }
+        });
+    }
+    // Clods thrown up by the digging
+    for (uint32_t i = 0; i < 70; ++i) {
+        const float born = (arriving_ ? 0.02f : 0.06f) + 0.62f * Chance(i, 71), age = (along - born) / 0.36f;
+        if (age <= 0 || age >= 1) continue;
+        const float side = Chance(i, 72) * 2 - 1, x0 = cx + side * half * 0.45f, y0 = H - heap(x0) + drop + H * 0.02f;
+        const float x = x0 + (side * 0.7f + Chance(i, 73) - 0.5f) * H * 0.42f * age, y = y0 - H * (0.45f + 0.75f * Chance(i, 74)) * age + H * 1.25f * age * age;
+        const float big = Chance(i, 75), r = H * (0.004f + 0.017f * big * big);
+        const uint32_t ox = Scramble(i, 76) % kSoil, oy = Scramble(i, 77) % kSoil;
+        Dab(frame, x, y, r, 3.5f, [&](float dx, float dy, float (&c)[3]) {
+            const float lit = soil[size_t{(oy + uint32_t((dy + 2) * r * scale)) % kSoil} * kSoil + (ox + uint32_t((dx + 2) * r * scale)) % kSoil];
+            c[0] = EarthLight(lit * 0.5f + 62) * (1.05f - 0.35f * (dx * 0.5f + dy)); c[1] = kEarthU; c[2] = kEarthV;
+        });
+    }
+}
+
+// They go round and round and down a hole in the middle of them.
+void Motion::Plughole(Frame& frame, float gone) {
+    const uint32_t W = frame.width, H = frame.height;
+    const Extent at = Where(body_, W, H);
+    const float cx = at.mid, cy = at.top + (at.low - at.top) * 0.5f;
+    const float reach = std::hypot(std::max(at.right - cx, cx - at.left), at.low - cy) * 1.02f;
+    const float run = std::clamp(gone / 0.88f, 0.0f, 1.0f), pull = run * run * (0.35f + 0.65f * run);
+    const float lost = reach * reach * pull;  // what has gone down, as an area
+    const float size = 1 - 0.45f * pull, spin = 1.5f * run * run + 3.2f * run * run * run;
+    const float hole = reach * 0.10f * Smooth(0.05f, 0.3f, gone) * (1 - Smooth(0.8f, 0.9f, gone));
+    const float ripple = std::clamp((gone - 0.86f) / 0.14f, 0.0f, 1.0f), ring = reach * (0.04f + 0.30f * std::sqrt(ripple)), thick = H * 0.010f * (1 - ripple) + 1;
+    const auto from = [&](float x, float y) {
+        const float dx = x - cx, dy = y - cy, r2 = dx * dx + dy * dy, r = std::sqrt(r2) + 1e-3f;
+        const float want = std::sqrt(r2 / (size * size) + lost);  // water nearer the hole has come from further out
+        const float turn = spin * (0.35f + 0.75f * reach / (r + 0.35f * reach));
+        const float c = std::cos(turn), s = std::sin(turn), k = want / r;
+        return Point{cx + (dx * c + dy * s) * k, cy + (dy * c - dx * s) * k};
+    };
+    Redraw(crew_, frame, live_, body_, H * 0.7f, cx, from, [&](float x, float y, Point, float, Spot& s) {
+        const float dx = x - cx, dy = y - cy, r = std::sqrt(dx * dx + dy * dy);
+        s.person *= 1 - Smooth(0.80f, 0.86f, gone);
+        if (s.person > 0 && run > 0) {  // arms of light and shade, which wind in as they turn
+            const float arms = std::sin(std::atan2(dy, dx) * 3 + std::log(r / reach + 0.02f) * 5 + spin * 5);
+            s.dim = 1 + 0.20f * arms * std::min(1.0f, run * 2);
+        }
+        if (hole > 0.5f && r < hole * 2.2f) {
+            const float dark = std::clamp((hole * 1.25f - r) / (hole * 0.5f) , 0.0f, 1.0f), near_ = 1 - 0.55f * std::clamp((hole * 2.2f - r) / (hole * 1.2f), 0.0f, 1.0f);
+            s.dim *= near_;
+            s.shade *= 1 - (1 - near_) * 0.8f;
+            // Over them too
+            s.person *= 1 - dark; s.shade *= 1 - dark;
+        }
+        if (ripple > 0 && ripple < 1) {
+            const float off = (r - ring) / thick;
+            if (off > -3 && off < 3) { const float q = 1 - off * off / 9; s.add += 85 * q * q * (1 - ripple); }
+        }
+    });
+}
+
+// They turn into a cardboard cut-out of themselves, wobble, and fall over backwards.
+void Motion::Timber(Frame& frame, float gone) {
+    const uint32_t W = frame.width, H = frame.height;
+    if (leaving_ && (cut_.nv12.empty() || cut_.width != W || cut_.height != H)) {
+        cut_.width = W; cut_.height = H; cut_.nv12 = live_;
+        cut_body_ = body_;
+    }
+    // Going, it is stiff: one still picture. Coming back it is the live one, so that they come to life in it.
+    const std::vector<uint8_t>& live = leaving_ ? cut_.nv12 : live_;
+    const Plane& body = leaving_ ? cut_body_ : body_;
+    const uint32_t w = body.w, h = body.h;
+    const Extent at = Where(body, W, H);
+    Plane edge = body;  // the card they are printed on, with a white margin
+    BoxBlur(edge, std::max(1, int(h / 45)), 3, scratch_);
+    const float card = Smooth(0, 0.09f, gone), flash = std::max(0.0f, 1 - std::abs(gone - 0.05f) / 0.05f);
+    const float rock = std::clamp((gone - 0.12f) / 0.42f, 0.0f, 1.0f), fall = std::clamp((gone - 0.54f) / 0.30f, 0.0f, 1.0f);
+    const float lean = 0.105f * rock * std::sin(rock * 6.2832f * 1.75f) * (1 - fall * 0.35f), back = 1.5708f * fall * fall * (0.3f + 0.7f * fall);
+    const float co = std::cos(lean), si = std::sin(lean), cb = std::max(1e-3f, std::cos(back)), sb = std::sin(back);
+    const float cx = (at.left + at.right) / 2, base = H * 1.01f, far_ = H * 1.7f;
+    const float px = cx + (lean > 0 ? 1 : -1) * (at.right - at.left) * 0.30f * std::min(1.0f, std::abs(lean) * 30);  // it rocks from one corner to the other
+    const auto from = [&](float x, float y) {
+        const float v = base - y, u = x - cx, under = cb * far_ - v * sb;
+        if (under <= 1) return Point{-1e4f, -1e4f};
+        const float up = v * far_ / under, across = cx + u * (far_ + up * sb) / far_;
+        const float dx = across - px, dy = -up;
+        return Point{px + dx * co + dy * si, base + dy * co - dx * si};
+    };
+    const float margin = H * 0.006f, shadow = H * 0.02f * card;
+    if (back < 1.55f)
+        Redraw(crew_, frame, live, body, H * 0.12f, -1, from, [&](float, float, Point p, float inside, Spot& s) {
+            if (p.x < -shadow * 2 || p.y < -shadow * 2 || p.x > W + shadow * 2) return;
+            const auto card_at = [&](float x, float y) { return Smooth(0.10f, 0.20f, edge.Sample(x * w / W - 0.5f, y * h / H - 0.5f)); };
+            s.shade = 1 - 0.38f * card * (1 - fall) * edge.Sample((p.x - shadow) * w / W - 0.5f, (p.y - shadow * 0.6f) * h / H - 0.5f);
+            const float white = card_at(p.x, p.y) * inside, side = card_at(p.x - margin, p.y - margin * 0.4f);
+            const float dim = 1 - 0.45f * sb;
+            // White on the front, brown where its thickness shows
+            s.under = std::max(white, side) * card;
+            s.y = 16 + ((white * 212 + (1 - white) * 118) - 16) * dim; s.u = 128 - (1 - white) * 22; s.v = 128 + (1 - white) * 14;
+            s.dim = dim;
+            s.add = flash * 45 * white;
+        });
+    // The thud
+    const float along = (gone - 0.80f) / 0.20f;
+    if (along > 0 && along < 1)
+        for (uint32_t i = 0; i < 26; ++i) {
+            const float side = Chance(i, 91) * 2 - 1, soon = std::sqrt(along);
+            const float x = cx + side * (at.right - at.left) * (0.45f + 0.35f * soon), y = H - H * (0.02f + 0.13f * Chance(i, 92)) * soon, r = H * (0.035f + 0.07f * Chance(i, 93)) * (0.5f + soon);
+            Dab(frame, x, y, r, 1.2f, [](float, float, float (&c)[3]) { c[0] = 205; c[1] = 122; c[2] = 133; }, 0.55f * (1 - along));
+        }
+}
+
+// They fizzle, swell a little, and pop.
+void Motion::Fizzle(Frame& frame, float gone, double now) {
+    const uint32_t W = frame.width, H = frame.height, w = body_.w, h = body_.h;
+    const Plane& body = body_;
+    const Extent at = Where(body, W, H);
+    const float T = float(std::fmod(now, 1000.0));
+    const float cx = at.mid, cy = (at.top + at.low) / 2, tall = at.low - at.top;
     constexpr float kPop = 0.74f;  // when the fizzing is over
     const float fizz = Smooth(0, kPop, gone), pop = std::clamp((gone - kPop) / 0.12f, 0.0f, 1.0f), after = std::clamp((gone - kPop - 0.07f) / (0.93f - kPop), 0.0f, 1.0f);
     const float size = std::max(0.0f, 1 + 0.05f * Smooth(kPop - 0.1f, kPop, gone) - 1.05f * pop * pop * pop);
@@ -566,7 +931,7 @@ void Motion::Fizzle(Frame& frame, float gone, double now, bool blur) {
             const float a = (i + Chance(i, 11)) * 0.1848f, far_ = ring * (0.75f + 0.75f * Chance(i, 12));
             flecks.push_back({cx + std::cos(a) * far_, cy + std::sin(a) * far_, H * 0.0045f * (0.5f + Chance(i, 13)) * (1 - after) + 0.5f});
         }
-    const uint8_t *live = spare_.data(), *live_uv = live + size_t{W} * H;
+    const uint8_t *live = live_.data(), *live_uv = live + size_t{W} * H;
     crew_.Rows(H / 2, [&](uint32_t a, uint32_t b) {
         for (uint32_t pair = a; pair < b; ++pair) {
             const float y = pair * 2 + 1.0f;
@@ -620,36 +985,19 @@ void Motion::Fizzle(Frame& frame, float gone, double now, bool blur) {
     });
 }
 
-// Part of the way out of existence: 0 is all there, 1 is gone, and then the room goes dark too.
-void Motion::Zap(Frame& frame, float gone, double now, bool blur) {
-    const uint32_t W = frame.width, H = frame.height, w = small_.At(2).w, h = small_.At(2).h;
+// Out of existence: they ripple, tear, turn electric blue, and thin to a beam that closes. The room goes dark with them, unless it stays.
+void Motion::Zap(Frame& frame, float gone, double now) {
+    const uint32_t W = frame.width, H = frame.height, w = body_.w, h = body_.h;
     const float T = float(std::fmod(now, 1000.0));
-    Plane body = outline_;
-    const bool found = outline_ok_ && body.w == w && body.h == h;
-    if (!found) { body.Size(w, h); std::fill(body.at.begin(), body.at.end(), 1.0f); }  // then the whole picture goes
-
-    // The room without them: what is behind them can only be guessed at, so there it is blurred.
-    plate_ = frame;
-    if (found) Blur(plate_, body, false);
-    else { std::fill_n(plate_.nv12.begin(), size_t{W} * H, uint8_t(16)); std::fill(plate_.nv12.begin() + ptrdiff_t(size_t{W} * H), plate_.nv12.end(), uint8_t(128)); }
-    Plane hole;
-    if (found && !blur) { hole = body; Grow(hole, std::max(1, int(h / 40))); BoxBlur(hole, std::max(1, int(h / 60)), 2, scratch_); }
+    const Plane& body = body_;
     Plane glow = body;
     BoxBlur(glow, std::max(1, int(h / 22)), 2, scratch_);
-
-    // Where they are
-    float sum = 0, mid = 0, top = float(h), low = 0;
-    for (uint32_t y = 0; y < h; ++y) for (uint32_t x = 0; x < w; ++x)
-        if (const float a = body(x, y); a > 0.5f) { sum += a; mid += a * x; top = std::min(top, float(y)); low = std::max(low, float(y)); }
-    mid = sum > 0 ? mid / sum * W / w : W / 2.0f;
-    top = top * H / h; low = std::max(low * H / h, top + 1);
-
+    const Extent at = Where(body, W, H);
+    const float mid = at.mid, top = at.top, low = at.low;
     const float wave = Smooth(0, 0.35f, gone), thin = 1 - 0.985f * Smooth(0.45f, 0.82f, gone), heat = Smooth(0.35f, 0.8f, gone);
-    const float shrink = Smooth(0.82f, 0.97f, gone), dust = Smooth(0.5f, 0.95f, gone) * 0.75f, room = 1 - Smooth(0.8f, 1, gone);
+    const float shrink = Smooth(0.82f, 0.97f, gone), dust = Smooth(0.5f, 0.95f, gone) * 0.75f, room = lit_ ? 1 : 1 - Smooth(0.8f, 1, gone);
     const float centre = (top + low) / 2, tall = (low - top) / 2 * (1 - shrink) + H * 0.004f;
     const uint32_t beat = uint32_t(T * 12), grain = std::max(2u, H / 120);
-    const Frame& back = plate_;
-    spare_.resize(frame.nv12.size());
 
     struct Spot { float person, light; float x; float y; };
     // What covers a point: how much of them, how much glow, and which part of the live picture to take.
@@ -681,19 +1029,18 @@ void Motion::Zap(Frame& frame, float gone, double now, bool blur) {
         }
         return v * wave;
     };
-    const uint8_t *live = frame.nv12.data(), *live_uv = live + size_t{W} * H, *plate = back.nv12.data(), *plate_uv = plate + size_t{W} * H;
-    uint8_t *out = spare_.data(), *out_uv = out + size_t{W} * H;
+    const uint8_t *live = live_.data(), *live_uv = live + size_t{W} * H;
+    uint8_t *out = frame.nv12.data(), *out_uv = out + size_t{W} * H;
     crew_.Rows(H / 2, [&](uint32_t a, uint32_t b) {
         for (uint32_t pair = a; pair < b; ++pair) {
             const float shift = shift_at(pair * 2);
             for (uint32_t r = 0; r < 2; ++r) {
                 const uint32_t row = pair * 2 + r;
                 const bool dim = row * 180 / H % 2;  // scan lines
-                const uint8_t *from_plate = plate + size_t{row} * W, *from_live = live + size_t{row} * W;
+                const uint8_t* from_live = live + size_t{row} * W;
                 uint8_t* to = out + size_t{row} * W;
                 // Two points at a time share everything but the picture itself: the soft parts do not need more.
                 for (uint32_t x = 0; x + 1 < W; x += 2) {
-                    const float behind = !blur && found ? hole.Sample((x + 1.0f) * w / W - 0.5f, (row + 0.5f) * h / H - 0.5f) : 1;
                     const Spot s = spot(x + 0.5f, float(row), shift);
                     const bool busy = s.light > 0.004f || s.person > 0;
                     float k = s.person, add = 0;
@@ -706,7 +1053,7 @@ void Motion::Zap(Frame& frame, float gone, double now, bool blur) {
                         if (wave > 0 && shrink < 1) add += lines(x + 0.5f, float(row)) * 105 * std::min(1.0f, s.light * 1.6f) * (1 - shrink);
                     }
                     for (uint32_t i = x; i < x + 2; ++i) {
-                        float v = from_live[i] + (from_plate[i] - from_live[i]) * behind;
+                        float v = to[i];
                         v = 16 + (v - 16) * room;
                         if (busy) {
                             float p = from_live[uint32_t(std::clamp(s.x + (i == x ? -0.5f : 0.5f), 0.0f, W - 1.0f))];
@@ -720,8 +1067,7 @@ void Motion::Zap(Frame& frame, float gone, double now, bool blur) {
             }
             for (uint32_t x = 0; x < W / 2; ++x) {
                 const size_t at = size_t{pair} * W + 2 * x;
-                float u = plate_uv[at], c = plate_uv[at + 1];
-                if (!blur && found) { const float k = hole.Sample((2 * x + 1.0f) * w / W - 0.5f, (2 * pair + 1.0f) * h / H - 0.5f); u = live_uv[at] * (1 - k) + u * k; c = live_uv[at + 1] * (1 - k) + c * k; }
+                float u = out_uv[at], c = out_uv[at + 1];
                 u = 128 + (u - 128) * room; c = 128 + (c - 128) * room;
                 const Spot s = spot(2 * x + 0.5f, 2 * pair + 0.5f, shift);
                 if (s.light > 0.004f || s.person > 0) {
@@ -741,13 +1087,13 @@ void Motion::Zap(Frame& frame, float gone, double now, bool blur) {
             }
         }
     });
-    std::swap(frame.nv12, spare_);
 }
 
 void Motion::Tell(double began) {
     std::lock_guard hold(lock_);
     report_.vanished = vanished_;
     report_.empty = vanished_ && empty_;
+    report_.exit = exit_;
     report_.frozen = frozen_;
     report_.zoom = zoom_;
     report_.picture_ms += (float(Clock() - began) * 1000 - report_.picture_ms) * 0.1f;

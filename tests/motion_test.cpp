@@ -168,7 +168,7 @@ int main(int argc, char** argv) {
     for (bool blur : {true, false}) for (bool card : {false, true}) {
         Motion motion(models, 1, true);
         Settings s;
-        s.blur = blur; s.card = card; motion.Use(s);
+        s.blur = blur; s.after = card ? After::Mole : After::Black; motion.Use(s);
         const auto run = [&](const Frame& in, int n) { Frame f; for (int i = 0; i < n; ++i, t += 1 / 30.0) { f = in; motion.Process(f, t); } return f; };
         const Frame before = run(someone, 10);
         motion.ToggleVanish();
@@ -201,11 +201,74 @@ int main(int argc, char** argv) {
         motion.ToggleVanish(); run(dark, 1);
         CHECK(motion.Now().vanished);                                               // a frozen picture never comes alive on its way out
     }
+    std::printf("Every way of going, to everything that others can see\n");
+    {
+        PersonFinder people(models);
+        const auto person = [&](const Frame& f) { Pyramid p; Mask k; p.Build(f); people.Find(p, k); return k.Share(); };
+        Frame own;
+        own.width = 640; own.height = 480;
+        own.nv12.assign(Nv12Size(640, 480), 90);
+        const Frame elsewhere = InRoom({}, 1280, 720);
+        for (Exit exit : {Exit::Zap, Exit::Fizzle, Exit::Burrow, Exit::Plughole, Exit::Timber})
+            for (After after : {After::Black, After::Mole, After::Room, After::Picture})
+                for (bool blur : {false, true}) {
+                    Motion motion(models, 1, true);
+                    Settings s;
+                    s.exit = exit; s.after = after; s.blur = blur; motion.Use(s);
+                    motion.UsePicture(own);
+                    const auto run = [&](const Frame& in, int n) { Frame f; for (int i = 0; i < n; ++i, t += 1 / 30.0) { f = in; motion.Process(f, t); } return f; };
+                    const Frame before = run(someone, after == After::Room ? 100 : 5);
+                    motion.ToggleVanish();
+                    CHECK(run(someone, 16).nv12 != before.nv12 && !motion.Now().vanished && motion.Now().exit == exit);
+                    const Frame gone = run(someone, 50);
+                    CHECK(motion.Now().vanished && motion.Now().empty == (after == After::Room));
+                    CHECK(Black(gone) == (after == After::Black) && (after == After::Mole || person(gone) < 0.01f));  // the mole passes for a person
+                    if (after != After::Room) CHECK(run(elsewhere, 1).nv12 == gone.nv12);      // nothing of the webcam shows
+                    if (after == After::Picture) CHECK(gone.nv12[360 * 1280 + 640] == 90);
+                    motion.ToggleVanish();
+                    CHECK(run(someone, 12).nv12 != before.nv12 && !motion.Now().vanished);
+                    run(someone, 50);
+                    if (!blur) CHECK(run(someone, 1).nv12 == someone.nv12);                    // and no trace is left
+                    motion.ToggleVanish(); run(someone, 12);
+                    motion.ToggleVanish(true);
+                    CHECK(Black(run(someone, 1)) == (after == After::Black || after == After::Room) && motion.Now().vanished);  // the shortcut, half way
+                    motion.Reset(); run(someone, 2);
+                    motion.ToggleVanish(); run(someone, 12);
+                    motion.Leave();
+                    CHECK(motion.Now().vanished && (after == After::Mole ? run(someone, 1).nv12 == run(elsewhere, 1).nv12 : person(run(someone, 1)) < 0.01f));           // the call ends half way
+                }
+        {   // nobody to be found, a picture that is not there, and an odd size
+            for (Exit exit : {Exit::Burrow, Exit::Plughole, Exit::Timber}) for (const Frame* f : {&elsewhere, &hands, &thumb}) {
+                Motion motion(models, 1, true);
+                Settings s;
+                s.exit = exit; s.after = After::Picture; s.blur = false; motion.Use(s);
+                for (int i = 0; i < 70; ++i, t += 1 / 30.0) { Frame g = *f; if (i == 5) motion.ToggleVanish(); motion.Process(g, t); if (i == 69) CHECK(Black(g)); }
+            }
+        }
+        Motion motion(models, 1, true);
+        Settings s;
+        s.exit = Exit::Surprise; motion.Use(s);
+        const auto run = [&](int n) { for (int i = 0; i < n; ++i, t += 1 / 30.0) { Frame f = someone; motion.Process(f, t); } };
+        Exit last = Exit::None;
+        std::vector<bool> had(7);
+        for (int i = 0; i < 24; ++i) {
+            run(1); motion.ToggleVanish(); run(3);
+            const Exit now = motion.Now().exit;
+            CHECK(now != last && now != Exit::None && now != Exit::Surprise);                  // never the same twice running
+            had[size_t(now)] = true;
+            motion.ToggleVanish(); run(1);
+            motion.ToggleVanish(); run(3);
+            CHECK(motion.Now().exit == now);                                                  // and back the way they went
+            motion.Reset();
+            last = now;
+        }
+        CHECK(std::count(had.begin(), had.end(), true) == 5);
+    }
     std::printf("A gesture cannot undo the shortcut\n");
     for (bool room : {false, true}) {
         Motion motion(models, 1, true);
         Settings s;
-        s.zap = false; s.room = room; motion.Use(s);
+        s.exit = Exit::None; s.after = room ? After::Room : After::Black; motion.Use(s);
         const auto run = [&](int n) { for (int i = 0; i < n; ++i, t += 1 / 30.0) { Frame f = someone; motion.Process(f, t); } return motion.Now().vanished; };
         Read temple;
         temple.fired = Gesture::Vanish;
@@ -249,7 +312,7 @@ int main(int argc, char** argv) {
         for (bool blur : {false, true}) {
             Motion motion(models, 1, true);
             Settings s;
-            s.blur = blur; s.room = true; motion.Use(s);
+            s.blur = blur; s.after = After::Room; s.exit = Exit::Fizzle; motion.Use(s);
             const auto run = [&](const Frame& in, int n) { Frame f; for (int i = 0; i < n; ++i, t += 1 / 30.0) { f = in; motion.Process(f, t); } return f; };
             run(someone, 10);
             motion.ToggleVanish(); run(someone, 40);
@@ -299,14 +362,14 @@ int main(int argc, char** argv) {
         for (const Frame* f : {&other, &hands}) {  // other people, and an odd size of picture
             Motion motion(models, 1, true);
             Settings s;
-            s.blur = false; s.room = true; motion.Use(s);
+            s.blur = false; s.after = After::Room; s.exit = Exit::Fizzle; motion.Use(s);
             for (int i = 0; i < 130; ++i, t += 1 / 30.0) { Frame g = *f; if (i == 80) motion.ToggleVanish(); motion.Process(g, t); }
             CHECK(motion.Now().vanished);
         }
         {   // the painting is left unfinished when the app closes, and does not hold it up
             Motion motion(models, 1);
             Settings s;
-            s.room = true; motion.Use(s);
+            s.after = After::Room; motion.Use(s);
             for (int i = 0; i < 60; ++i, t += 1 / 30.0) { Frame g = someone; motion.Process(g, t); }
         }
     }
