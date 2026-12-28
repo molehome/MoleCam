@@ -212,7 +212,8 @@ int main(int argc, char** argv) {
         const Frame elsewhere = InRoom({}, 1280, 720);
         for (Exit exit : {Exit::Zap, Exit::Fizzle, Exit::Burrow, Exit::Plughole, Exit::Timber})
             for (After after : {After::Black, After::Mole, After::Room, After::Picture})
-                for (bool blur : {false, true}) {
+                {
+                    const bool blur = (int(exit) + int(after)) % 2;  // each way and each ending both with and without. All of both takes too long when checking memory
                     Motion motion(models, 1, true);
                     Settings s;
                     s.exit = exit; s.after = after; s.blur = blur; motion.Use(s);

@@ -81,6 +81,7 @@ if(MSVC)
 endif()
 add_test(NAME gestures COMMAND gesture_test)
 add_test(NAME motion COMMAND motion_test ${CMAKE_SOURCE_DIR}/models ${CMAKE_SOURCE_DIR}/tests/pictures)
+set_tests_properties(motion PROPERTIES TIMEOUT 2400)  # it is slow when checking memory
 
 if(WIN32)
   set(MF mfplat mfuuid mf mfreadwrite mfsensorgroup propsys ole32 advapi32 user32 gdi32 shell32 winmm runtimeobject)
