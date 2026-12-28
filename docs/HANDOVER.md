@@ -38,7 +38,7 @@ such tool first.
 warning at once.
 
 **The Microsoft Store needs the certificate too.** The owner has reserved the name MoleCam there. Tried on 27 December, on GitHub's Windows 11 ARM and
-Windows Server 2025 Intel machines (branch `store-test`, runs 52119893385 and 52120380794), with 0.7.1 inside a Store package (MSIX):
+Windows Server 2025 Intel machines (branch `store-test`, last commit `95abb14`, runs 52119893385 and 52120380794), with 0.7.1 inside a Store package (MSIX):
 - With only the package, Windows would not add the camera. A package registers its camera file for one user, and Windows' camera service runs as Local
   Service, which gets "class not registered".
 - With the usual registration for the whole computer added by hand, the same package worked on Intel: live picture, card when closed, no administrator
