@@ -22,6 +22,31 @@ over the account, or GitHub itself, could sign an update. Two-factor sign-in and
 **If the private half is lost,** nobody can update: everyone has to install the next version by hand. **If it leaks,** replace it the
 same way, release, and tell people to install that version by hand.
 
+## Once: the Windows certificate
+Windows' own signature says who made a program. It is separate from the update key above: MoleCam's updater goes by the key, and Windows by
+the certificate. The certificate is from [Certum](https://www.certum.eu/en/) and stays in Certum's cloud. An independent tool,
+[ssign](https://github.com/Le-Syl21/ssign), signs with it. **Whoever has the login secret can sign as molehome**, so guard it like the
+update key, and never put it in a chat or an online QR reader.
+
+1. When Certum has issued the certificate, start activating its SimplySign app. A page shows a QR code. **Before closing that page,** save
+   the text inside the code, which starts with `otpauth://`, in your password manager. Then scan it with the app.
+2. In GitHub, open **Settings > Environments > release**. Under **Environment secrets**, add `CERTUM_OTP`, with that whole text, and
+   `CERTUM_EMAIL`, with the email address of the Certum account. Not under **Secrets and variables > Actions**, where every build could
+   use them. Clear the clipboard.
+3. Put the certificate's serial number and its exact name in `tools/release/certificate.psd1`. Neither is secret. Until then, a release
+   stops before it publishes anything.
+
+**If the secret leaks,** ask Certum to revoke the certificate and to issue a new QR code.
+
+**How a release is signed.** `tools/release/make_signed.ps1` signs our programs, makes the setup program from them, and signs that and its
+uninstaller. After each file it checks that only the signature was added, and that Windows accepts it, from that certificate and with the
+time. The release job then installs the result, checks the installed files, and removes them. Every ordinary build rehearses all this with a
+throwaway certificate, in the job **rehearse signing**. A rehearsal cannot try Certum itself: only a real release does.
+
+**ssign is fixed to one version** in `tools/release/get_ssign.ps1`, whose code was read on 28 December 2026, but not that of the libraries
+it uses. It is built where there are no secrets. Read what changed before moving to a newer one. Its output is never shown, so a failure
+gives only a short reason.
+
 ## Each release
 1. Set the version in `CMakeLists.txt`, and write its news at the top of **What's new** in `site/public/index.html`, marked
    `data-from="1.2.3"`. The build fails without it. The website shows it by itself once that version is out, and not before. Mark anything else
@@ -30,7 +55,7 @@ same way, release, and tell people to install that version by hand.
    pre-release** and publish. It is empty, and nobody is offered it yet. Without that tick, molecam.fyi warns people
    off it until the files arrive. Or push the tag with git. GitHub builds and tests it all again.
 3. GitHub then asks for approval. Look at the run, and choose **Review deployments > Approve**. No AI or automation may do this.
-4. GitHub records where the setup program was built. If that fails, nothing is published: run the job again. Then the setup program, `update.txt`, `update.sig`, and the website's copies of those two, `site.txt` and `site.sig`, are added, and it becomes the newest release. Each copy of MoleCam notices within a day,
+4. GitHub signs MoleCam for Windows, tries the result, and records where the setup program was built. If that fails, nothing is published: run the job again. Then the setup program, `update.txt`, `update.sig`, and the website's copies of those two, `site.txt` and `site.sig`, are added, and it becomes the newest release. Each copy of MoleCam notices within a day,
    and [molecam.fyi](https://molecam.fyi) within minutes of its next visitor.
 5. **Look at [molecam.fyi](https://molecam.fyi/#new)** and see that it has the new version and its news. A release is not finished until it does. The first visitor after
    five minutes still gets the old page, so load it twice. Then set `RELEASED` in `site/src/index.js` to the new version: it is what the page goes by

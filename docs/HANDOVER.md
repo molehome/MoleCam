@@ -28,14 +28,18 @@ newest release again**. Defender found nothing in 0.6.1 on the owner's PC that d
 SignPath did not accept MoleCam. The owner has ordered a certificate instead, and on 27 December was waiting to be verified. It must allow signing from GitHub's machines, so not one
 on a USB key or card.
 
-His likely choice is Certum's Open Source certificate in the cloud. It has no official way to sign from GitHub: independent tools (`ssign`, or signing in to
-SimplySign Desktop) do it with the login app's secret, which can sign as him and so belongs in the `release` environment only. Review and pin any
-such tool first.
+It is Certum's Open Source certificate in the cloud. On 28 December Certum asked him to repeat the identity check. **The signing is written, on
+the branch `windows-signing`**, and `docs/RELEASING.md` there describes it. Keep it off `main` until there is a certificate: with it, a release
+without one stops.
 
-**Once he has it:** the release job has to sign our `.exe` and `.dll` files *before* Setup is made, then Setup itself, and only then run
-`sign.ps1`, because signing changes the file that `update.txt` describes. The build record must be made after Setup is signed too. Then change what
-`CODE_SIGNING.md`, the README, the website and the release notes in `build.yml` say about Windows' warning. A new certificate does not stop the
-warning at once.
+**Once he has it:**
+1. He saves the login secret and adds it to the `release` environment himself. Never ask for it.
+2. Fill in `tools/release/certificate.psd1`: the serial number, and the exact name.
+3. Change what these say about Windows' warning, and name the publisher: `CODE_SIGNING.md`, `README.md` (two places), and
+   `site/public/index.html`. On the website, mark it with `data-from` the first signed version. The release notes in `build.yml` are done. A new
+   certificate does not stop the warning at once.
+4. Merge the branch, and release. The first real release is also the first time that ssign talks to Certum for us, so expect to look closely.
+   If it fails, nothing is published.
 
 **The Microsoft Store needs the certificate too.** The owner has reserved the name MoleCam there. Tried on 27 December, on GitHub's Windows 11 ARM and
 Windows Server 2025 Intel machines (branch `store-test`, runs 52119893385 and 52120380794), with 0.7.1 inside a Store package (MSIX):

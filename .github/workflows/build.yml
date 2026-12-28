@@ -188,11 +188,50 @@ jobs:
         shell: pwsh
         run: ./tests/memory.ps1 dist/MoleCam-setup.exe newer/MoleCam-setup.exe build/Release checked/Release
 
+  # The tool that signs for Windows, built from code that was read, where there are no secrets. See tools/release/get_ssign.ps1.
+  signer:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - name: Build ssign
+        shell: pwsh
+        run: ./tools/release/get_ssign.ps1 -To signer
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+        with:
+          name: signer
+          path: signer/ssign.exe
+          retention-days: 5
+
+  # The signing of a release, with a throwaway certificate that only this machine believes, so that mistakes show before a release does.
+  rehearse:
+    needs: [setup, signer]
+    name: rehearse signing
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+        with:
+          pattern: package-*
+          path: dist
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+        with: { name: signer, path: signer }
+      - name: Refuse what must be refused
+        shell: pwsh
+        run: ./tests/signing.ps1 signer/ssign.exe dist/package-x64/MoleCam.exe
+      - name: Sign with a throwaway certificate, install, and remove
+        shell: pwsh
+        run: |
+          ./tools/release/make_signed.ps1 -Arm dist/package-arm64 -Intel dist/package-x64 -To rehearsal -Rehearse
+          ./tests/signed.ps1 rehearsal/MoleCam-setup.exe
+
   # Only for a tag such as v1.2.3, and only once molehome has approved it by hand. See docs/RELEASING.md.
   release:
-    needs: try
+    needs: [try, rehearse]
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: windows-latest
+    runs-on: windows-2025
+    timeout-minutes: 30
     environment: release
     permissions:
       contents: write
@@ -202,17 +241,36 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
         with:
           fetch-depth: 0
+          persist-credentials: false  # nothing below pushes, and the signing tool should not find a way to
+      - name: Check the tag
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "The tag is $env:GITHUB_REF_NAME, but this is version $version" }
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE) { throw 'The tag is not on main' }
+      # The same files that the tests above used. Signing them is the only thing that happens to them here.
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
         with:
-          name: MoleCam-setup
-          path: release
+          pattern: package-*
+          path: dist
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+        with: { name: signer, path: signer }
+      - name: Sign for Windows, make the setup program, install it, and remove it
+        shell: pwsh
+        env:
+          CERTUM_EMAIL: ${{ secrets.CERTUM_EMAIL }}
+          CERTUM_OTP: ${{ secrets.CERTUM_OTP }}
+        run: |
+          ./tools/release/make_signed.ps1 -Arm dist/package-arm64 -Intel dist/package-x64 -To release -Ssign signer/ssign.exe
+          ./tests/signed.ps1 release/MoleCam-setup.exe
       # A public record, signed by GitHub, that this exact file was built here from this commit. Anyone can check it: see the README.
-      # It must come after anything that changes the file, such as signing it for Windows.
+      # It must come after anything that changes the file, such as signing it for Windows, above.
       - name: Record where it was built
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: release/MoleCam-setup.exe
-      - name: Sign and publish
+      - name: Sign the update and publish
         shell: pwsh
         env:
           UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
@@ -220,14 +278,12 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
-          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "The tag is $env:GITHUB_REF_NAME, but this is version $version" }
-          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
-          if ($LASTEXITCODE) { throw 'The tag is not on main' }
           ./tools/release/sign.ps1 release/MoleCam-setup.exe $version
           $env:UPDATE_KEY = $null
           $hash = (Get-FileHash release/MoleCam-setup.exe).Hash
+          $publisher = (Import-PowerShellDataFile tools/release/certificate.psd1).Publisher
           $repo = 'https://github.com/molehome/MoleCam/blob/main'
-          "**[How to install it](https://molecam.fyi/#install)**, what Windows' warning means, and how to check the file. If you have MoleCam already, it offers this update itself.`n`nMoleCam is [not signed for Windows yet]($repo/CODE_SIGNING.md), so Windows will probably warn you. GitHub built this file from the public code, and [you can check that]($repo/README.md#check-where-it-was-built).`n`nSHA-256: ``$hash```n`n[What virus scanners say](https://www.virustotal.com/gui/file/$($hash.ToLower())) | [What changed](https://github.com/molehome/MoleCam/commits/v$version) | [Privacy](https://molecam.fyi/privacy)" | Set-Content notes.md
+          "**[How to install it](https://molecam.fyi/#install)**, what Windows' warning means, and how to check the file. If you have MoleCam already, it offers this update itself.`n`nMoleCam is [signed for Windows]($repo/CODE_SIGNING.md): the publisher should be **$publisher**. Windows may still warn you while the certificate is new. GitHub built this file from the public code, and [you can check that]($repo/README.md#check-where-it-was-built).`n`nSHA-256: ``$hash```n`n[What virus scanners say](https://www.virustotal.com/gui/file/$($hash.ToLower())) | [What changed](https://github.com/molehome/MoleCam/commits/v$version) | [Privacy](https://molecam.fyi/privacy)" | Set-Content notes.md
           # The same signed text again for molecam.fyi, so that the count of update.txt stays a count of MoleCam looking for updates.
           Copy-Item release/update.txt release/site.txt
           Copy-Item release/update.sig release/site.sig

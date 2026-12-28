@@ -1,7 +1,8 @@
 # Code signing policy
 
 **Status, 27 December 2026: MoleCam is not signed for Windows yet.** We applied to the [SignPath Foundation](https://signpath.org), which signs
-open-source software for free, and it did not accept MoleCam. We are arranging a certificate of our own. Until then Windows cannot say who made
+open-source software for free, and it did not accept MoleCam. We are arranging a certificate of our own, and the steps
+that will use it are [written and rehearsed](docs/RELEASING.md#once-the-windows-certificate). Until then Windows cannot say who made
 MoleCam, and will probably warn you about it. The [README](README.md#install) says what that warning means, and how to check a download.
 
 From version 0.6.1, each release also has a build record, signed by GitHub, that ties the setup program to the commit and workflow that made
@@ -23,6 +24,8 @@ Everyone with one of these roles must use two-factor sign-in for GitHub and for 
   uninstaller
 - Only from a release tag on `main`, built by [the public workflow](.github/workflows/build.yml) on GitHub's own machines, with every
   test passed
+- Only by the one certificate named in [`tools/release/certificate.psd1`](tools/release/certificate.psd1), after the approval above. The
+  release stops if signing changed anything in a file besides its signature
 - Never other people's files. ONNX Runtime and the Visual C++ runtime ship as Microsoft signed them
 
 ## Privacy
