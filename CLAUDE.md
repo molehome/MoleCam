@@ -16,3 +16,4 @@ The owner does not write code: Claude makes the changes in chat. Starting fresh?
 - One chat at a time should change this repository. Fetch before starting: another may have been here.
 - When what MoleCam does changes, its entry in the private project register changes too (`molehome/ruxleyhq-ops`, `projects.js`).
 - Do not copy code or pictures from [Slipring](https://github.com/AhsanAyaz/slipring): it is under the GPL.
+- **Ideas and work for later go in [docs/BACKLOG.md](docs/BACKLOG.md),** with the date. The owner asked for this record. It is public, so no security problems there.

@@ -1,6 +1,7 @@
 # Handover, 29 December 2026
 
 Where MoleCam stands and what comes next. **Start with "Next".** Delete a line once it is done, and this file once it is empty.
+What can wait for a later version is in [BACKLOG.md](BACKLOG.md).
 
 ## Where things are
 | | |
@@ -16,6 +17,8 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 Decided by the owner on 29 December: **the same version everywhere,** GitHub, the updater and the Microsoft Store. 0.8.1 stays a pre-release for good: it was
 signed that day without trouble, and VirusTotal found nothing in its setup program, Microsoft included. 0.8.2 was signed on 29 December and is a pre-release. **Next, in this order:**
 1. VirusTotal: see the newest [Virus scan](https://github.com/molehome/MoleCam/actions/workflows/scan.yml), new that day, and "The virus scan" in `docs/RELEASING.md`.
+   **On hold since that evening:** six of the seven files are clean, but Microsoft alone, of 70, calls `MoleCamUpdate.exe` for Intel and AMD `Trojan:Win32/Wacatac.C!ml`,
+   a guess by machine learning. Only its online check does. The owner sent it to Microsoft. When they clear it, run the scan once more. Do not rebuild, or it all starts again.
 2. Defender on the Latitude, without installing it.
 3. Merge `privacy-0.8.1` when he says so, with the day's date: 0.8.2 does things that only the new policy describes.
 4. He makes it the latest, and at once updates the Latitude with **Look now**. Then a real call, and Blur on and off from the menu a dozen times: on 29 December that
@@ -136,10 +139,6 @@ What was tried with 1.32.0 on Linux:
   then 21.0 ms on a second go, where 21 is usual. On Intel it was 11.7 ms.
 - **If antivirus objects to 0.8.2,** build once with 1.26.0 to see whether the engine is the reason.
 - The privacy policy has no `data-from`: its new part goes live when `leaner-setup` is merged. It is true of the older versions too. Set its date then.
-
-### 1c. Inno Setup 7
-Setup is made with version 6, which is on GitHub's Windows machines. Version 7 is out. It was left alone on 29 December: a new installer engine gives virus
-scanners something new to judge just as 0.8.2 is to calm them down. Do it after 0.8.2, fetched at a fixed version with its SHA-256.
 
 ### 2. Try 0.6.0 or later
 - [ ] Clapping (0.7.0), on the ARM laptop, near and far, quick and slow. **Show what it sees** gives the distance between the palms and the count

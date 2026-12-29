@@ -61,7 +61,7 @@ Actions**. The key can only ask VirusTotal things, so it does not wait for appro
 [VirusTotal](https://www.virustotal.com/gui/my-apikey).
 
 **Go easy on VirusTotal.** The free key allows 4 calls a minute and 500 a day. The scan makes at most 3 a minute and 200 in a run, one run at a time. It reads
-the reports that exist before it asks for work, does not queue a file twice, and when told to slow down it waits, then stops. Keep it so, and do not run it on
+the reports that exist before it asks for work, does not queue a file twice in one run, and when told to slow down it waits, then stops. Keep it so, leave an hour between runs, and do not run it on
 ordinary builds. The free key is [not for commercial products](https://docs.virustotal.com/reference/public-vs-premium-api): look at that again if MoleCam ever costs money.
 What it is given becomes public, so only ever give it files that are public already.
 
@@ -114,7 +114,7 @@ none of them moves by itself.
 | GitHub's actions | `.github/workflows`, by commit | The newest of each |
 | `puppeteer-core`, for the tests | `tests/package-lock.json` | 26.3.0, the newest |
 | ssign | `tools/release/get_ssign.ps1` | 0.1.13, the newest. Read what changed before moving |
-| Inno Setup | None: GitHub's Windows machines come with version 6 | Version 7 is out. See `docs/HANDOVER.md` |
+| Inno Setup | None: GitHub's Windows machines come with version 6 | Version 7 is out. See `docs/BACKLOG.md` |
 
 **ONNX Runtime can report to Microsoft,** so for each new version, before it goes in:
 1. Read `Privacy.md` in the package, and what the release notes say about telemetry.
