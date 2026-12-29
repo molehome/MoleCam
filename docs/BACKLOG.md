@@ -3,14 +3,16 @@
 Things worth doing in a later version, that nobody has started. What is under way, and what comes next, is in [HANDOVER.md](HANDOVER.md). Security problems never go
 here, because this file is public: see [SECURITY.md](../SECURITY.md).
 
-**The next big release is 1.0.0,** perhaps a few weeks after 29 December 2026 (the owner). No date is set. Accessibility is in it.
+**The next big release is 1.0.0,** perhaps a few weeks after 29 December 2026 (the owner). No date is set. Items 1 to 3 are for it.
 
 When work starts on one, move it to the handover. When it is out, delete it: the website's **What's new** is the record.
 
 | | What | Added | When |
 |---|---|---|---|
 | 1 | [Accessibility](#1-accessibility) | 29 December 2026 | **1.0.0** |
-| 2 | [Inno Setup 7](#2-inno-setup-7) | 29 December 2026 | After 0.8.2. Not decided whether it is in 1.0.0 |
+| 2 | [Updates that are harder to miss](#2-updates-that-are-harder-to-miss) | 29 December 2026 | **1.0.0** |
+| 3 | [A link to the website in Settings](#3-a-link-to-the-website-in-settings) | 29 December 2026 | **1.0.0** |
+| 4 | [Inno Setup 7](#4-inno-setup-7) | 29 December 2026 | After 0.8.2. Not decided whether it is in 1.0.0 |
 
 ## 1. Accessibility
 **Why:** a blind person may not be told whether others can see them. That matters more in MoleCam than anything else on this list. It would also let us tick the Microsoft
@@ -34,6 +36,26 @@ To do:
 Microsoft's lists: [the Store's declaration](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msi/product-declarations) and
 [the checklist](https://learn.microsoft.com/windows/apps/design/accessibility/accessibility-checklist).
 
-## 2. Inno Setup 7
+## 2. Updates that are harder to miss
+**Today,** up to 0.8.2: MoleCam looks once a day, never during a call. For a newer version it shows one Windows notification, "Click here to install it, or find it in
+Settings later", and a click asks before installing. **Each version is mentioned once, ever.** Whoever misses it, or has notifications off, only finds out by opening Settings.
+
+To do:
+- [ ] A notification with buttons: **Install**, **Later** and **What's new**. Buttons need a newer kind of notification than the one MoleCam uses. Look at what that adds to
+      the program first: `tests/no_network.py` must still hold, and virus scanners judge every new thing. If it is too much, a small window of our own by the clock.
+- [ ] **Later** reminds after some days, not every day. Ignoring it counts as Later. Offer to skip a version too.
+- [ ] While an update waits, **Install MoleCam 1.2.3** at the top of the tray menu, and a mark on the icon. This works with notifications off.
+- [ ] Never during a call, as now. One found just as a call starts must be shown after it: today it is marked as mentioned without being shown.
+- [ ] It must work with a keyboard and a screen reader: see 1.
+- [ ] Decide what a copy from the Microsoft Store should do, so that the Store and MoleCam's own updater do not both offer it.
+
+## 3. A link to the website in Settings
+**molecam.fyi**, near the version number, with **What's new** beside it. There is none in the app today.
+
+- [ ] `MoleCam.exe` is not allowed to open web addresses: `tests/no_network.py` stops the build, and that is part of the privacy promise. So ask `MoleCamUpdate.exe` to open it, and
+      let it open only addresses that are written into it. Do not loosen the test for `MoleCam.exe`.
+- [ ] It opens the person's own browser, and only when they click. Check that the README and the privacy policy still say what is true.
+
+## 4. Inno Setup 7
 Setup is made with version 6, which is on GitHub's Windows machines. Version 7 is out. It was left alone on 29 December: a new installer engine gives virus
 scanners something new to judge just as 0.8.2 is to calm them down. Fetch it at a fixed version, with its SHA-256.
