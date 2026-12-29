@@ -49,7 +49,8 @@ is a certificate. The release is made from it: see the plan above. The aim of th
 - **Not installed any more:** `molecam-probe.exe`, which only the tests use and now bring themselves, and the parts of the Visual C++ runtime that nothing loads.
 - **The updater** has an answer of its own (6) for a download that was taken away. It used to say "Not genuine".
 - **The build** notes a fingerprint of each package and of ssign, and what signs them compares it: see `docs/RELEASING.md`.
-- **ONNX Runtime is 1.28.0,** no longer 1.26.0: see 1b.
+- **ONNX Runtime is 1.32.0,** no longer 1.26.0, and what it can report is on the README, the website and in the privacy policy: see 1b.
+- **GitHub's actions and `puppeteer-core`** are at their newest: see "Keeping things up to date" in `docs/RELEASING.md`.
 - **A release now stays a pre-release** until the owner makes it the latest by hand. Before, approving the signing offered it to everyone at once. The
   change is in the `release` job, which only a real release runs, so 0.8.1 is the first to try it. When it has run, look that the release still says
   **Pre-release**, and that `releases/latest` still leads to the version before.
@@ -101,28 +102,33 @@ Windows Server 2025 Intel machines (branch `store-test`, last commit `95abb14`, 
 So the way in is the Store's other kind of listing, for an EXE: our setup program, with it and every program file signed, silent, and at an address with
 the version in it that never changes. Setup already installs silently, and release addresses on GitHub have the version in them.
 
-### 1b. ONNX Runtime stays at 1.28.0
-The owner wanted a newer one in this build. It went from 1.26.0 to 1.28.0 on 29 December, and not to the newest, 1.32.0. These were
-downloaded from NuGet that day and looked into (not 1.27.0 or 1.31.0):
+### 1b. ONNX Runtime: current, kept quiet, and said out loud
+The owner decided on 29 December: keep everything up to date, keep the privacy promise, and say plainly and without malice that Microsoft's engine can report
+back. If it could not be turned off, that would be fine too, as long as we say so. So it is 1.32.0. Other versions were looked into that day (not
+1.27.0 or 1.31.0):
 
 | | Windows files | Linux file | Its own privacy notice |
 |---|---|---|---|
-| 1.26.0, 1.27.1, 1.28.0 | No network code. Windows' event tracing | No network code | Event tracing, on Windows only |
-| 1.29.0, 1.30.0 | The same | **Sends usage to Microsoft** (1DS, `events.data.microsoft.com`) | 1DS on Linux and others, on by default |
-| 1.31.1, 1.32.0 | The same, as far as could be found | **Sends usage to Microsoft** | 1DS in **official Windows builds too**, on by default |
+| 1.26.0, 1.27.1, 1.28.0 | Windows' event tracing only | Nothing | Event tracing, on Windows only |
+| 1.29.0, 1.30.0 | The same | Reports to `mobile.events.data.microsoft.com` (1DS) | 1DS on Linux and others, on by default |
+| 1.31.1, 1.32.0 | The same, as far as could be found | The same | 1DS in official Windows builds too, on by default |
 
-- **Why not 1.32.0:** `tests/no_network.py` passes its Windows files, and neither the address nor the name of 1DS is in them. But they come with a notice that says they
-  send usage figures over the internet. We would be promising the opposite of what Microsoft says about its own file. An earlier note here
-  called 1.32.0 fine: it had not read that notice.
-- **What 1.28.0 gives:** two more versions of fixes. The files are about 0.9 MB bigger. The whole Windows build passed on ARM and Intel (run 52497224955), and Windows saw
-  `MoleCam.exe` try no connection. It is no faster. "Effects took" on ARM was 21.0 ms, as before. On Intel it was 28.3 ms, then 18.6 ms on a second go. GitHub's Intel
-  machines vary that much: 1.26.0 took from 11.7 to 24.2 ms there. The laptop has not tried it.
-- **Event tracing** is in every version, 1.26.0 included. `Environment()` in `motion/vision.cpp` turns it off with `DisableTelemetryEvents`, and sets
-  `ORT_DISABLE_TELEMETRY` for versions that have 1DS. An event about the start may be written before the first of those counts. Only a build of our own would
-  be rid of that.
-- **To go further,** build ONNX Runtime ourselves with `--no_telemetry`, for ARM and Intel. That is a job of its own: a long build, and a DLL
-  that is ours to sign instead of Microsoft's. Never loosen the check, and never go by it alone: read `Privacy.md` in the package too.
+What was tried with 1.32.0 on Linux:
+- **Left on,** it saved `deviceid` and `onnxruntime.db` in `~/.cache/Microsoft/DeveloperTools/.onnxruntime` at once, sent nothing in the first 8 seconds, and had looked up
+  that address and connected within 4 minutes. The owner guessed that it reports seldom, and he was right.
+- **`DisableTelemetryEvents` alone** did not stop it saving. **`ORT_DISABLE_TELEMETRY=1`** did. `Environment()` in `motion/vision.cpp` uses both, and MoleCam's
+  code saved nothing and connected to nothing.
+- **With `CI` or `GITHUB_ACTIONS` set it keeps quiet by itself.** So our tests on GitHub could not have noticed it. They now hide those names, and look for what it
+  saves, not only for connections.
+- **Not known:** whether the switch would work on Windows, because the Windows file has nothing to switch. If a later one does, `tests/no_network.py` should stop the build.
+- **Event tracing** has been in every version on Windows, 1.26.0 included. `DisableTelemetryEvents` turns it off, but only after the engine has started, so an event about the
+  start may come first. Only a build of our own, with `--no_telemetry`, would be rid of that: a long build, and a DLL that is ours to sign, not Microsoft's.
 - **If antivirus objects to 0.8.1,** build once with 1.26.0 to see whether the engine is the reason.
+- The privacy policy has no `data-from`: its new part goes live when `leaner-setup` is merged. It is true of the older versions too. Set its date then.
+
+### 1c. Inno Setup 7
+Setup is made with version 6, which is on GitHub's Windows machines. Version 7 is out. It was left alone on 29 December: a new installer engine gives virus
+scanners something new to judge just as 0.8.1 is to calm them down. Do it after 0.8.1, fetched at a fixed version with its SHA-256.
 
 ### 2. Try 0.6.0 or later
 - [ ] Clapping (0.7.0), on the ARM laptop, near and far, quick and slow. **Show what it sees** gives the distance between the palms and the count
@@ -151,8 +157,8 @@ owner's private report, not here**: ask him for it before planning a release.
 - The shortcut Ctrl+Alt+Shift+V always means black, at once, whatever is chosen.
 - Vanishing goes to black whenever MoleCam is unsure of the room. Part of an empty room is made up by a model (LaMa), and we say so.
 - No drawing of the BBC test card or other people's characters: the mole is our own render (`tools/pictures/`).
-- ONNX Runtime is 1.28.0, the last version without networking on any system: see 1b.
-- What decides the version is that promise, so check every new one the same way. Later releases do harden the code, mostly against harmful model files; MoleCam opens only its own.
+- **Everything is kept up to date** (29 December), ONNX Runtime included. What it can report to Microsoft is turned off, tested and said publicly, as plain fact: see 1b.
+- A new ONNX Runtime goes in only once it is known what it reports, and that is written down.
 - Windows adds "(Windows Virtual Camera)" to the camera's name. There is no supported way to change that.
 - The app has no network code. Only `MoleCamUpdate.exe` goes online.
 

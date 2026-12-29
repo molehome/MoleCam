@@ -84,11 +84,30 @@ gives only a short reason.
 To stop a bad release, make it a pre-release, or delete it, or publish a newer one. Then change the number in `_release4` in `site/src/index.js`, so that
 the website forgets it at once. That stops new offers. MoleCam never goes back to an older version, so whoever has it already needs a newer one.
 
-## The actions the build uses
-Each is pinned to an exact commit in `.github/workflows`, with its version beside it, because a tag such as `v5` can be moved to other code.
-They do not update themselves. To update one, look up the commit of its new version, and change both.
+## Keeping things up to date
+The owner wants everything that MoleCam is made of and built with to be current. Look before each release. Each is fixed to an exact version on purpose, so
+none of them moves by itself.
 
-The one package from npm that the tests use, `puppeteer-core`, is fixed with everything it needs in `tests/package-lock.json`. To update it:
+| What | Where its version is | On 29 December 2026 |
+|---|---|---|
+| ONNX Runtime | `CMakeLists.txt`, with the SHA-256 of the NuGet package | 1.32.0, the newest |
+| GitHub's actions | `.github/workflows`, by commit | The newest of each |
+| `puppeteer-core`, for the tests | `tests/package-lock.json` | 26.3.0, the newest |
+| ssign | `tools/release/get_ssign.ps1` | 0.1.13, the newest. Read what changed before moving |
+| Inno Setup | None: GitHub's Windows machines come with version 6 | Version 7 is out. See `docs/HANDOVER.md` |
+
+**ONNX Runtime can report to Microsoft,** so for each new version, before it goes in:
+1. Read `Privacy.md` in the package, and what the release notes say about telemetry.
+2. Change `ORT_VERSION` and `ORT_HASH`, and the version in `NOTICE.md`, `README.md` (two places, with the date and the link) and `site/public/privacy.html` (the link).
+3. Let the whole build run. `tests/no_network.py` looks in the Windows file for a way to send, `tests/webcam.ps1` for connections and saved reports, and
+   `tests/engine_quiet.sh` checks on Linux that the switch still works, after checking that it can see a report when it is left on.
+4. **If one of them fails, do not loosen it to get past.** Find out what changed. If the engine cannot be kept quiet, the owner decides what to do, and the
+   README, the website and the privacy policy must say what it does before it is released.
+
+**GitHub's actions** are pinned to a commit, with the version beside it, because a tag such as `v5` can be moved to other code. To update one, look up the
+commit of its new version, and change both.
+
+**`puppeteer-core`** is fixed with everything it needs in the lockfile. To update it:
 `npm install --prefix tests --package-lock-only --save-exact --ignore-scripts puppeteer-core@latest`.
 
 ## What the files say

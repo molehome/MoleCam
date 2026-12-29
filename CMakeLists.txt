@@ -47,10 +47,10 @@ add_executable(image_test tests/image_test.cpp)
 target_link_libraries(image_test common)
 add_test(NAME image COMMAND image_test ${CMAKE_SOURCE_DIR}/pictures)
 
-# ONNX Runtime runs the models. 1.28.0 on purpose: it is the last version with no code to send usage figures to Microsoft over the network,
-# on any system. Read "ONNX Runtime stays at 1.28.0" in docs/HANDOVER.md before changing it.
-set(ORT_VERSION 1.28.0)
-set(ORT_HASH 769d1d3ea8ab6cd69f737c9dd4d4462aa4ad0ccfa106eaf506efc40d7bead5db)
+# ONNX Runtime runs the models. It can report to Microsoft, and motion/vision.cpp turns that off. We keep it up to date: docs/RELEASING.md,
+# "Keeping things up to date", says what to look at each time.
+set(ORT_VERSION 1.32.0)
+set(ORT_HASH a9150bc2992cbbb6722070da9910e1ffa989a8bfc67bdd5bb8e745ca755641db)
 set(ORT ${CMAKE_BINARY_DIR}/onnxruntime)
 if(NOT EXISTS ${ORT}/build/native/include/onnxruntime_cxx_api.h)
   file(DOWNLOAD https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/${ORT_VERSION}/microsoft.ml.onnxruntime.${ORT_VERSION}.nupkg

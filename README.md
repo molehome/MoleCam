@@ -19,6 +19,7 @@ You pick **MoleCam** as your camera in Teams, Meet or Zoom.
 - **Your pictures stay on your computer.** Nothing is recorded or sent. The app has no network code. Every build is searched for any, and watched
   for connections while it runs.
   A separate program looks for [updates](#updates) once a day, which you can turn off.
+- **The AI engine is Microsoft's, and can report to Microsoft.** MoleCam turns that off. [What we found, and what may be left](#the-ai-engine-and-microsoft).
 - Your webcam is only on while an app is watching.
 
 ## Where the idea came from
@@ -66,6 +67,26 @@ download against it, with the [GitHub command line](https://cli.github.com) inst
 
 Put the version you downloaded in place of `0.6.1`. It shows that GitHub's own machines built that exact file from that tag of this repository.
 It does not show that the code is safe: for that, read it. Version 0.6.0 and earlier have no such record.
+
+## The AI engine and Microsoft
+MoleCam finds your hands and your outline with [ONNX Runtime](https://github.com/microsoft/onnxruntime), a free, open-source engine by Microsoft. It
+runs on your computer. It also has telemetry: it can report to Microsoft about itself and the computer it is on.
+
+- **What Microsoft says.** [Its privacy notice](https://github.com/microsoft/onnxruntime/blob/v1.32.0/docs/Privacy.md) says that the official builds,
+  those for Windows included, send these reports over the internet, and that this is on unless it is turned off.
+- **What we found** in version 1.32.0, on 29 December 2026:
+  - **For Windows,** which is what MoleCam comes with, we found no code in the file that sends anything over the internet. It can tell Windows' own event
+    tracing about itself, and Windows may pass that to Microsoft, depending on your diagnostic settings.
+  - **For Linux,** the code is there. We left it on, to see. It saved a device number and a report, with the kind of processor, the memory, the system and the name of
+    the program, and contacted a Microsoft address within four minutes. There was no picture in that report.
+- **What MoleCam does.** It uses both of the switches that Microsoft gives for this, as the engine starts. With them, the same test on Linux saved
+  nothing and contacted nothing.
+- **What may be left.** Microsoft says that the engine may already have noted its own start before the second switch can work. On Windows that would be one event
+  for Windows' event tracing.
+- **What we do next time.** We keep the engine up to date, so this could change. [The tests](#build-and-test) look for its reports in every build, and stop
+  the build if they find any. If we ever cannot turn it off, we will say so here.
+
+If you would like more than our word, [block MoleCam in your firewall](#block-it-in-your-firewall). That stops the app's own connections, but not what Windows sends.
 
 ## Block it in your firewall
 This is optional. MoleCam's camera app has no network code, and [every build is checked for it](#how-it-works). If you would rather not take our word
@@ -219,10 +240,8 @@ With **Show what it sees** on, it also holds measurements of your hands.
 - `installer/molecam.iss` is the setup program and the uninstaller, made with Inno Setup. It asks the app to close, and ends it by force only if that fails.
 - `motion/room.cpp` learns the room and fills in what is behind you. The painting takes seconds, so it has a thread of its own.
 - While others see black, the mole or your own picture, the live picture is not used at all. With an empty room it is, everywhere but where you are. An animation takes one to two seconds, so until it ends people can still see parts of you. If an effect fails, callers see a card, never the plain picture.
-- The models run on the processor with ONNX Runtime **1.28.0, on purpose**. From 1.29.0, Microsoft's builds for Linux have code that sends usage figures
-  to Microsoft over the internet, and from 1.31 its privacy notice says the same of Windows. Google's own MediaPipe library sends them to Google.
-- **What is left in 1.28.0** is Windows' own event tracing: ONNX Runtime can tell Windows about itself and how it runs, and Windows may pass that to
-  Microsoft, depending on your diagnostic settings. MoleCam turns it off as soon as ONNX Runtime has started. An event about the start itself may come before that.
+- The models run on the processor with ONNX Runtime 1.32.0, which we keep up to date. [It can report to Microsoft, and MoleCam turns that
+  off](#the-ai-engine-and-microsoft).
 - **Choose picture** opens in a second MoleCam process, which never has the camera (`app/picture.cpp`). Windows' file window can show places on a
   network, and a picture file could be made to do harm, so both are kept away from the process that sees you. It gets only plain pixels.
 - **Nothing but the updater can go online,** and the code keeps that promise by itself. `tests/no_network.py` lists the parts of Windows that the
@@ -243,10 +262,12 @@ Every push that changes more than `site/` does this on GitHub for both kinds of 
   that nothing is left
 - `tests/update.ps1` tries forged, damaged, swapped, missing and older updates, then installs a real one
 - `tests/webcam.ps1` puts it through a rough day with fake webcams: unplugged, frozen, busy and refusing to start; pause, blur,
-  black, freeze and a thumbs up; two apps at once; the camera service restarting; 40 quick openings; and a long watch for leaks
+  black, freeze and a thumbs up; two apps at once; the camera service restarting; 40 quick openings; and a long watch for leaks. It also looks for reports that
+  [the AI engine](#the-ai-engine-and-microsoft) may have saved to send later
 
 Two more jobs repeat the tests on slower builds that watch for mistakes with memory, such as reading past the end of a picture. They are never
-shipped, and a release does not wait for them. One is for `motion/`, on Linux, and also looks for undefined behaviour. The other is for the
+shipped, and a release does not wait for them. One is for `motion/`, on Linux, and also looks for undefined behaviour,
+and checks that the AI engine stays quiet (`tests/engine_quiet.sh`). The other is for the
 camera, the app (`tests/memory.ps1`) and the updater, on Windows for Intel and AMD, because Microsoft's checker is not for ARM. To do it yourself, add
 `-DMOLECAM_CHECK_MEMORY=ON` to the first command above.
 

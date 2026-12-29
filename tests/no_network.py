@@ -24,9 +24,10 @@ FUNCTIONS = {
     "shell32": {"Shell_NotifyIconW", "CommandLineToArgvW", "SHGetKnownFolderPath"},
     "ole32": {"CoTaskMemFree", "CoTaskMemAlloc", "CoInitializeEx", "CoUninitialize"},
 }
-# Names that a program could use to load the network, or something that has it, while it runs.
+# Names that a program could use to load the network, or something that has it, while it runs. The last three are how ONNX Runtime's own reports to
+# Microsoft show: where they go, and what it calls its number for the computer. Its files for Linux have them, and those for Windows did not when this was written.
 NAMES = """winhttp wininet ws2_32 wsock32 mswsock urlmon dnsapi iphlpapi webservices websocket msxml xmlhttp rasapi32 \\device\\afd
-    curl.exe powershell cmd.exe bitsadmin certutil mshta rundll32 events.data.microsoft.com""".split()
+    curl.exe powershell cmd.exe bitsadmin certutil mshta rundll32 events.data.microsoft.com onecollector""".split() + ["telemetry device id"]
 OURS = {"molecam.exe", "molecamsource.dll"}
 OUTSIDE = ("msvcp", "vcruntime", "concrt", "onnxruntime")  # the start of their names
 UPDATER = "molecamupdate.exe"  # it looks for new versions, and never sees a picture

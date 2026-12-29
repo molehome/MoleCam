@@ -22,7 +22,7 @@ jobs:
       arm64: ${{ steps.mark.outputs.arm64 }}
       x64: ${{ steps.mark.outputs.x64 }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: The website has the news of this version
         run: node --test site/test/release.test.mjs
       - name: Build
@@ -54,12 +54,12 @@ jobs:
         run: |
           $mark = ./tools/release/fingerprint.ps1 dist/MoleCam-${{ matrix.cpu }}
           "${{ matrix.cpu }}=$mark" | Tee-Object -Append $env:GITHUB_OUTPUT
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: package-${{ matrix.cpu }}
           path: dist/MoleCam-${{ matrix.cpu }}
           retention-days: 5
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6: what the tests below need
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2: what the tests below need
         with:
           name: tools-${{ matrix.cpu }}
           path: |
@@ -72,8 +72,8 @@ jobs:
     runs-on: windows-11-arm
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           pattern: package-*
           path: dist
@@ -95,11 +95,11 @@ jobs:
           Get-Item dist/MoleCam-setup.exe | Format-Table Length, Name
           $hash = (Get-FileHash dist/MoleCam-setup.exe).Hash
           "SHA-256 of ``MoleCam-setup.exe`` ${version}: ``$hash``" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: MoleCam-setup
           path: dist/MoleCam-setup.exe
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: newer
           path: newer/MoleCam-setup.exe
@@ -117,12 +117,12 @@ jobs:
     runs-on: ${{ matrix.on }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: MoleCam-setup, path: dist }
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: newer, path: newer }
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: 'tools-${{ matrix.cpu }}', path: build/Release }
       - name: Let programs use the camera, as Settings > Privacy would  # Windows Server starts with that off
         if: matrix.cpu == 'x64'
@@ -148,7 +148,7 @@ jobs:
         if: ${{ !cancelled() }}
         shell: pwsh
         run: ./tests/webcam.ps1 dist/MoleCam-setup.exe build/Release -SoakMinutes ${{ github.ref_name == 'main' && 3 || 1 }}
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: pictures-${{ matrix.cpu }}
@@ -163,12 +163,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Build and test with the checker on
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMOLECAM_CHECK_MEMORY=ON
           cmake --build build --parallel
-          ctest --test-dir build --output-on-failure
+          # The tests, and at the same time whether ONNX Runtime stays quiet through them
+          tests/engine_quiet.sh build ctest --test-dir build --output-on-failure
 
   memory-windows:
     needs: setup
@@ -176,12 +177,12 @@ jobs:
     runs-on: windows-2025  # Microsoft's checker is not for ARM
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: MoleCam-setup, path: dist }
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: newer, path: newer }
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: tools-x64, path: build/Release }
       - name: Build with the checker on
         run: |
@@ -212,7 +213,7 @@ jobs:
     outputs:
       ssign: ${{ steps.mark.outputs.ssign }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Build ssign
         shell: pwsh
         run: ./tools/release/get_ssign.ps1 -To signer
@@ -222,7 +223,7 @@ jobs:
         run: |
           $mark = ./tools/release/fingerprint.ps1 signer/ssign.exe
           "ssign=$mark" | Tee-Object -Append $env:GITHUB_OUTPUT
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: signer
           path: signer/ssign.exe
@@ -235,12 +236,12 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           pattern: package-*
           path: dist
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: signer, path: signer }
       - name: Check that they are what the build made
         shell: pwsh
@@ -275,7 +276,7 @@ jobs:
       id-token: write      # these two are for the build record
       attestations: write
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false  # nothing below pushes, and the signing tool should not find a way to
@@ -287,11 +288,11 @@ jobs:
           git merge-base --is-ancestor $env:GITHUB_SHA origin/main
           if ($LASTEXITCODE) { throw 'The tag is not on main' }
       # The same files that the tests above used. Signing them is the only thing that happens to them here.
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           pattern: package-*
           path: dist
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: signer, path: signer }
       - name: Check that they are what the build made
         shell: pwsh

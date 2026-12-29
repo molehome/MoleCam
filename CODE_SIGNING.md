@@ -43,9 +43,9 @@ Pictures from your webcam are never saved. The log holds events, timings and the
 them, and stays on your computer. If you choose a picture of your own for others to see, Windows' file window opens in a second process that
 never has the camera, and MoleCam keeps a copy of the picture on your computer.
 
-ONNX Runtime can report usage in some versions. MoleCam uses one that has no network code, and the build fails if any shipped file
-except `MoleCamUpdate.exe` could reach the network. It can still tell Windows' own event tracing about itself, which MoleCam turns off as soon as it
-has started: [the README](README.md#how-it-works) says more.
+MoleCam's AI engine, Microsoft's ONNX Runtime, can report to Microsoft about itself and the computer. MoleCam turns that off as the engine starts. [The
+README](README.md#the-ai-engine-and-microsoft) says what we found and what may be left. The build fails if any shipped file except `MoleCamUpdate.exe` is
+found to have a way to the network.
 
 ## What installing changes
 The setup program needs administrator rights. It copies files to Program Files, registers a camera with Windows, adds

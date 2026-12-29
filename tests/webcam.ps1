@@ -74,6 +74,9 @@ function Expect($want, $seconds) {
     Check ("{0} after {1:n1}s (allowed {2}s){3}" -f $want, ((Get-Date) - $t).TotalSeconds, $seconds, ($ok ? '' : ", but it shows '$(Seen)'")) $ok
 }
 
+# ONNX Runtime does not report to Microsoft from machines like GitHub's. Hide the names it knows them by, so that it behaves here as it would at home.
+Remove-Item Env:CI, Env:GITHUB_ACTIONS, Env:TF_BUILD, Env:JENKINS_URL -ErrorAction SilentlyContinue
+
 # Has Windows write down every connection that any program makes, listens for, or tries to, from here to the end.
 $began = Get-Date
 auditpol /set '/subcategory:{0CCE9226-69AE-11D9-BED3-505054503030}' /success:enable /failure:enable | Out-Host
@@ -352,6 +355,9 @@ try {
     $up = @(Get-Connections 'MoleCamUpdate.exe')
     Check "Windows saw the updater look for updates ($($up.Count) entries), so it would have seen the rest" ($up.Count -gt 0)
     $made = @(Get-Connections 'MoleCam.exe'); Check "MoleCam.exe never tried $made" (-not $made)
+    # Its reports are rare, so it might only not have come to that yet. But it saves them first, in a folder of this name.
+    $saved = @(Get-ChildItem $env:USERPROFILE, $env:ProgramData -Recurse -Directory -Force -Filter '.onnxruntime' -ErrorAction SilentlyContinue)
+    Check "ONNX Runtime saved no report to send later $saved" (-not $saved)
 
     Step 'Uninstall while it is in use'
     Start-Watch; Expect 'pattern' 8
