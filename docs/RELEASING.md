@@ -36,6 +36,11 @@ update key, and never put it in a chat or an online QR reader.
 3. Put the certificate's serial number and its exact name in `tools/release/certificate.psd1`. Neither is secret. Until then, a release
    stops before it publishes anything.
 
+If the QR code went straight into 1Password, the text is there: edit the entry, copy all of the one-time password field, and cancel.
+
+**The certificate was issued on 29 December 2026 and runs out on 29 December 2027.** Files signed before then stay signed, because each signature says
+when it was made. For a new certificate, change `certificate.psd1`, and the name in `CODE_SIGNING.md`, `README.md` and the website if it differs.
+
 **If the secret leaks,** ask Certum to revoke the certificate and to issue a new QR code.
 
 **How a release is signed.** `tools/release/make_signed.ps1` signs our programs, makes the setup program from them, and signs that and its

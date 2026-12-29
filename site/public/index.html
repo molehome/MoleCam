@@ -144,7 +144,7 @@
         <p class="stop" data-warning hidden><strong>Don’t download MoleCam just now.</strong> The newest release isn’t signed as it should be, so we can’t tell whether it’s ours. If you’ve just downloaded it, don’t run it. Come back later.</p>
         <p data-get><a class="button" data-download href="https://github.com/molehome/MoleCam/releases/latest">Download MoleCam</a></p>
         <p class="small" data-get data-file>The file is MoleCam-setup.exe, on the newest release’s page on GitHub.</p>
-        <p class="small" data-get>Your browser may say the file isn’t commonly downloaded. That means it’s new and has no Windows signing certificate yet, not that a virus was found. If it says a virus was found, stop, and <a href="https://github.com/molehome/MoleCam/issues">tell us</a>.</p>
+        <p class="small" data-get>Your browser may say the file isn’t commonly downloaded. That means <span data-until="0.8.1">it’s new and has no Windows signing certificate yet</span><span data-from="0.8.1">it’s new and few people have it</span>, not that a virus was found. If it says a virus was found, stop, and <a href="https://github.com/molehome/MoleCam/issues">tell us</a>.</p>
         <p class="small" data-ready hidden>This page only offers a release that carries our own signature, and has checked this one.</p>
         <p data-wait>We couldn’t check the newest release just now. Reload this page in a few minutes, before you run the file.</p>
       </li>
@@ -160,7 +160,7 @@
       </li>
       <li data-check>
         <h3>Close your calls and run it</h3>
-        <p><strong>Windows will probably warn you.</strong> MoleCam doesn’t have a Windows signing certificate yet, so Windows can’t say who made it. That doesn’t mean it found a virus, and it doesn’t mean the file is safe. If you’re happy with what you’ve read here, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+        <p><span data-until="0.8.1"><strong>Windows will probably warn you.</strong> MoleCam doesn’t have a Windows signing certificate yet, so Windows can’t say who made it.</span><span data-from="0.8.1"><strong>Windows may warn you.</strong> MoleCam is signed, and the publisher should be <strong>Open Source Developer Oliver Bell</strong>. If Windows shows another one, or none, don’t run it. The certificate is new, so Windows may not trust it yet.</span> A warning doesn’t mean it found a virus, and it doesn’t mean the file is safe. If you’re happy with what you’ve read here, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
         <p>If Windows or your antivirus names a threat, stop and <a href="https://github.com/molehome/MoleCam/issues">tell us</a>. If you’re not sure, don’t install it. On a work computer, ask your IT team first.</p>
         <p><strong>It asks for administrator rights</strong> because it copies files to Program Files, adds a camera to Windows, <span data-until="0.7.1">adds a firewall rule that keeps MoleCam’s camera app offline,</span> and restarts Windows’ camera services. <span data-from="0.7.1">It doesn’t change your firewall, but <a href="https://github.com/molehome/MoleCam#block-it-in-your-firewall">you can</a>, as a second lock.</span> Uninstalling undoes all of it.</p>
       </li>

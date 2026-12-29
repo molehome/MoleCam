@@ -1,14 +1,18 @@
 # Code signing policy
 
-**Status, 27 December 2026: MoleCam is not signed for Windows yet.** We applied to the [SignPath Foundation](https://signpath.org), which signs
-open-source software for free, and it did not accept MoleCam. We are arranging a certificate of our own, and the steps
-that will use it are [written and rehearsed](docs/RELEASING.md#once-the-windows-certificate). Until then Windows cannot say who made
-MoleCam, and will probably warn you about it. The [README](README.md#install) says what that warning means, and how to check a download.
+**Status, 29 December 2026: we have a certificate, and have not released anything signed with it yet.** Version 0.8.1 is to be the first. The
+[steps that use it](docs/RELEASING.md#once-the-windows-certificate) have been rehearsed, but not yet with the real certificate. Versions up to
+0.7.0 are not signed for Windows, so Windows cannot say who made them.
+
+**The publisher that Windows should show is `Open Source Developer Oliver Bell`.** The certificate is from [Certum](https://www.certum.eu/en/), a
+certificate authority in Poland, which checked who he is. A signature says who made a file, and that nobody has changed it since. It does not say that the file is
+safe, and Windows may still warn you while the certificate is new. The [README](README.md#install) says what that warning means, and how to check
+a download.
 
 From version 0.6.1, each release also has a build record, signed by GitHub, that ties the setup program to the commit and workflow that made
 it. [Anyone can check it](README.md#check-where-it-was-built). It is not a Windows signature, and Windows takes no notice of it.
 
-Once there is a certificate, this policy applies to every signed release, and the publisher that Windows should show will be named here.
+This policy applies to every signed release.
 
 ## Who does what
 | Role | Who | What they do |

@@ -48,10 +48,12 @@ Intel and AMD. The Intel and AMD version is new, and has not been tried on a rea
    That only reads the file. If the two differ, delete it. Do not rely on the SHA-256 on the release's page alone: whoever could swap the file could
    change that too. So [check where it was built](#check-where-it-was-built) as well.
 3. Close your calls, then double-click **MoleCam-setup.exe**.
-   - **Windows will probably warn you.** MoleCam is [not signed for Windows yet](CODE_SIGNING.md), so Windows cannot say who made it. That does not
-     mean it found a virus, and it does not mean the file is safe. If you are happy with what you have read here, choose **More info**, then
-     **Run anyway**. If Windows or your antivirus names a threat, stop and [tell us](https://github.com/molehome/MoleCam/issues). If you are
-     not sure, do not install it. On a work computer, ask your IT team first.
+   - **Windows may warn you.** Versions up to 0.7.0 are not signed for Windows, so Windows cannot say who made them. From 0.8.1, MoleCam is
+     [signed](CODE_SIGNING.md), and the publisher should be **Open Source Developer Oliver Bell**. If Windows shows another one for those, or none, do
+     not run it. Windows may still warn you about a signed version while the certificate is new. A warning does not mean it found a virus, and
+     it does not mean the file is safe. If you are happy with what you have read here, choose **More info**, then **Run anyway**. If Windows or
+     your antivirus names a threat, stop and [tell us](https://github.com/molehome/MoleCam/issues). If you are not sure, do not install it. On a
+     work computer, ask your IT team first.
    - **It asks for administrator rights** because it copies files to Program Files, adds a camera to Windows, and restarts Windows'
      camera services. It does not change your firewall, but [you can](#block-it-in-your-firewall). [Uninstalling](#remove) undoes all of it.
 4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.
@@ -278,7 +280,7 @@ been tried only on moving pictures made from a photograph of a hand, not on a fi
 Open an issue, with the log if you can. For anything to do with security or privacy, see [SECURITY.md](SECURITY.md) instead.
 
 ## Code signing policy
-MoleCam is not signed for Windows yet. [CODE_SIGNING.md](CODE_SIGNING.md) says how it will be, who approves it, and what the app does with your data.
+MoleCam is signed for Windows from version 0.8.1. [CODE_SIGNING.md](CODE_SIGNING.md) says what is signed, who approves it, and what the app does with your data.
 
 ## Licence
 Copyright 2026 molehome. MoleCam's own code is under the [Apache License 2.0](LICENSE). It comes with no warranty.
