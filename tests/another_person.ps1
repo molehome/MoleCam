@@ -16,10 +16,13 @@ function Install {   # as the Microsoft Store would, with what it is told to use
 $secret = ConvertTo-SecureString "$([guid]::NewGuid())aA1!" -AsPlainText -Force
 New-LocalUser standard -Password $secret | Out-Null
 Add-LocalGroupMember Users standard -ErrorAction SilentlyContinue
+$folder = $null   # theirs, once Windows has made it
 $login = [pscredential]::new("$env:COMPUTERNAME\standard", $secret); $sid = (Get-LocalUser standard).SID.Value
 Copy-Item (Split-Path $probe) "$public\probe" -Recurse -Force
 function As($file, [string[]]$with, [switch]$Leave) {
-    $p = Start-Process $file $with -Credential $login -WorkingDirectory $public -LoadUserProfile -PassThru
+    # Otherwise it would start with this script's idea of where its folders are, which is the administrator's
+    $places = if ($folder) { @{ USERPROFILE = $folder; APPDATA = "$folder\AppData\Roaming"; LOCALAPPDATA = "$folder\AppData\Local"; USERNAME = 'standard' } } else { @{} }
+    $p = Start-Process $file $with -Credential $login -WorkingDirectory $public -LoadUserProfile -PassThru -Environment $places
     if ($Leave) { return $p }
     if (-not $p.WaitForExit(90000)) { $p.Kill(); throw "$file did not end" }
     $p.ExitCode
