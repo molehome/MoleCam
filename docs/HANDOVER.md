@@ -12,9 +12,15 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 
 ## Next
 
-### 0.8.2, on the branch `uninstall-cleanly`: not on `main`
-**0.8.1 is out as a signed pre-release** (29 December; its signing worked first time). VirusTotal found nothing in its setup program, Microsoft included. Still
-to come, all by the owner: Defender on the Latitude, the new privacy policy, making it the latest, and the update test. See the plan for 0.8.1 below.
+### 0.8.2 is the next release, and 0.8.1 is skipped
+Decided by the owner on 29 December: **the same version everywhere,** GitHub, the updater and the Microsoft Store. 0.8.1 stays a pre-release for good: it was
+signed that day without trouble, and VirusTotal found nothing in its setup program, Microsoft included. 0.8.2 is on `main`, not released. **Next, in this order:**
+1. He tags `v0.8.2` as a pre-release, and approves the signing.
+2. VirusTotal, and Defender on the Latitude without installing it.
+3. Merge `privacy-0.8.1` when he says so, with the day's date: 0.8.2 does things that only the new policy describes.
+4. He makes it the latest, and at once updates the Latitude with **Look now**. Then a real call, and Blur on and off from the menu a dozen times: on 29 December that
+   check failed once in one of several builds of the same code (`blurred from the menu`, ARM), probably because the machine was slow.
+5. He submits it to the Store.
 
 0.8.2 is for the **Microsoft Store**, which checks that uninstalling leaves nothing. In 0.8.1, if one person uses MoleCam and another's administrator password
 removes it, the first keeps a dead camera in their list, and their settings. Found on 29 December with the signed file (branch `store-exe`, a test only).
@@ -23,34 +29,20 @@ removes it, the first keeps a dead camera in their list, and their settings. Fou
   may not start other programs. If MoleCam is running, it does the same for itself.
 - **A third person's camera is still out of reach.** The README tells them to run `MoleCam.exe --forget`. That option replaces `--unregister`.
 - `tests/another_person.ps1` tries it. It cannot type a password into Windows' question, so nobody has tried that part: do it once by hand.
-- The date of its news on the website must be the day it comes out. The website must not change until the owner says so: see below.
+- The date of its news on the website must be the day it comes out.
 - **The Store takes our setup program as an EXE.** What to enter, and the text, are in the owner's private document "MoleCam: Microsoft Store submission".
-  Submit 0.8.2 or later, not 0.8.1.
+  Submit 0.8.2 or later, not 0.8.1. The file at its address must never change after that, so never run that version's release job again.
 
-### The plan for 0.8.1, decided on 29 December
-**The certificate came on 29 December, and 0.8.1 is on `main`, not released.** Next: the owner tags it and approves the signing.
-
-**The website must not change until 0.8.1 is known to pass the virus scanners** (the owner, 29 December). What is new in `index.html` is marked
-`data-from="0.8.1"` and stays hidden until then. `privacy.html` has no such marks, so its new version waits on the branch **`privacy-0.8.1`**. **Merge that once the
-signed files have passed, and before 0.8.1 is made the latest:** 0.8.1 does things that only the new version describes. Set its date then.
-
-Nobody tries 0.8.0 on a laptop. The owner waits for the certificate, signs everything, and releases 0.8.1, all from the branch `leaner-setup`:
-1. Done: the certificate.
-2. **0.8.1 is prepared.** If it comes out on another day than 29 December, change the date of its news on the website. Merged to `main` on 29 December.
-3. **He tags it and approves the signing.** It comes out as a pre-release, which nobody is offered.
-4. **Check the signed file:** VirusTotal, its build record, and Defender on the Latitude, without installing it.
-5. **He makes it the latest, and at once updates the Latitude with Look now.** That is the test of the updater, and the first time the new animations
-   (Burrow, Plughole, Timber) and the new ONNX Runtime meet a real webcam. Compare "Effects took" in the log with what it was.
-6. **If it is bad,** make it a pre-release again, and fix it in 0.8.2.
-
-Steps 3 to 6 are in `docs/RELEASING.md`, "Each release". What he has not decided: when the website's download comes back (see 0 below).
+**The website must not change until the release is known to pass the virus scanners** (the owner, 29 December). What is new in `index.html` is marked `data-from` 0.8.1
+or 0.8.2, and stays hidden until then. `privacy.html` has no such marks, so its new version waits on the branch `privacy-0.8.1`. What the owner has not
+decided: when the website's download comes back (see 0 below).
 
 ### The branch `vanish-styles`: 0.8.0, not on `main` and not to be released
-It was made to be tried unsigned. On 29 December the owner chose not to, and to go straight to a signed **0.8.1**: see the plan above. Do not tag 0.8.0.
+It was made to be tried unsigned. On 29 December the owner chose not to, and to go straight to a signed version. Do not tag 0.8.0.
 0.6.1 stays the one on offer until then. The branch itself is now part of `leaner-setup`.
 
 Two lists in Settings replace the three buttons and the zap box: how you go (Zap, Fizzle, Burrow, Plughole, Timber, Surprise me, none) and what others
-see (black, the mole, an empty room, a picture of your own). It has everything in 0.7.1, whose news is now part of 0.8.1's.
+see (black, the mole, an empty room, a picture of your own). It has everything in 0.7.1, whose news is now part of 0.8.2's.
 - **Not tried:** any of the three new animations on a real webcam or a real person, or on the ARM laptop. Compare "Effects took" in the log there. On two
   Linux cores at 1080p they take a little less time than the zap. Plughole stretches the face, which may be too much on a real one.
 - **Choosing a picture** happens in a second process without the camera, because Windows' file window can reach a network: see `app/picture.h`. That added
@@ -61,8 +53,7 @@ see (black, the mole, an empty room, a picture of your own). It has everything i
 - **Still to do before a release:** the television on the website shows only the zap and the fizzle; the project register.
 
 ### The branch `leaner-setup`: the next one to go on with
-Made on 29 December from `vanish-styles` with `windows-signing` merged in, so it replaces both. It is 0.8.1 since the certificate came.
-The release is made from it: see the plan above. The aim of the rest is to give virus scanners less to dislike:
+Made on 29 December from `vanish-styles` with `windows-signing` merged in, so it replaces both. It is on `main` since 29 December. The aim of the rest is to give virus scanners less to dislike:
 - **Setup** no longer runs `netsh`. It leaves the old firewall rule alone. The README says how to add that rule by hand, for anyone who wants it, and how to take it away. It asks the app to close (`WM_CLOSE`) and waits up to
   8 seconds before `taskkill`. `net stop` for the camera services is still there.
 - **Not installed any more:** `molecam-probe.exe`, which only the tests use and now bring themselves, and the parts of the Visual C++ runtime that nothing loads.
@@ -72,8 +63,7 @@ The release is made from it: see the plan above. The aim of the rest is to give 
 - **GitHub's actions and `puppeteer-core`** are at their newest: see "Keeping things up to date" in `docs/RELEASING.md`.
 - **Each signed program can be had by itself,** for VirusTotal and Microsoft (`tools/release/for_scanning.ps1`), at the bottom of the release's run.
 - **A release now stays a pre-release** until the owner makes it the latest by hand. Before, approving the signing offered it to everyone at once. The
-  change is in the `release` job, which only a real release runs, so 0.8.1 is the first to try it. When it has run, look that the release still says
-  **Pre-release**, and that `releases/latest` still leads to the version before.
+  change is in the `release` job, which only a real release runs, and it worked for 0.8.1.
 - **Not known:** whether this changes what any scanner says. Check the setup program on VirusTotal and on a real PC.
 
 ### 0. 0.7.0 is on hold
@@ -107,8 +97,7 @@ without one stops.
 3. Change what these say about Windows' warning, and name the publisher: `CODE_SIGNING.md`, `README.md` (two places), and
    `site/public/index.html`. On the website, mark it with `data-from` the first signed version. The release notes in `build.yml` are done. A new
    certificate does not stop the warning at once.
-4. Go on with the plan for 0.8.1 above. The signing is now part of `leaner-setup`, which is the branch to merge. The first real release is also the first time that ssign talks to Certum for us, so expect to look closely.
-   If it fails, nothing is published.
+4. Done: 0.8.1 was signed on the first try. If signing fails, nothing is published.
 
 **The Microsoft Store needs the certificate too.** The owner has reserved the name MoleCam there. Tried on 27 December, on GitHub's Windows 11 ARM and
 Windows Server 2025 Intel machines (branch `store-test`, last commit `95abb14`, runs 52119893385 and 52120380794), with 0.7.1 inside a Store package (MSIX):
@@ -145,12 +134,12 @@ What was tried with 1.32.0 on Linux:
   start may come first. Only a build of our own, with `--no_telemetry`, would be rid of that: a long build, and a DLL that is ours to sign, not Microsoft's.
 - **On GitHub's Windows machines** (run 52508431991) 1.32.0 tried no connection, saved no report, and was as fast as 1.26.0. "Effects took" on ARM was 27.7 ms,
   then 21.0 ms on a second go, where 21 is usual. On Intel it was 11.7 ms.
-- **If antivirus objects to 0.8.1,** build once with 1.26.0 to see whether the engine is the reason.
+- **If antivirus objects to 0.8.2,** build once with 1.26.0 to see whether the engine is the reason.
 - The privacy policy has no `data-from`: its new part goes live when `leaner-setup` is merged. It is true of the older versions too. Set its date then.
 
 ### 1c. Inno Setup 7
 Setup is made with version 6, which is on GitHub's Windows machines. Version 7 is out. It was left alone on 29 December: a new installer engine gives virus
-scanners something new to judge just as 0.8.1 is to calm them down. Do it after 0.8.1, fetched at a fixed version with its SHA-256.
+scanners something new to judge just as 0.8.2 is to calm them down. Do it after 0.8.2, fetched at a fixed version with its SHA-256.
 
 ### 2. Try 0.6.0 or later
 - [ ] Clapping (0.7.0), on the ARM laptop, near and far, quick and slow. **Show what it sees** gives the distance between the palms and the count
