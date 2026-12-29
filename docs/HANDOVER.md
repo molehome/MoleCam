@@ -114,7 +114,9 @@ downloaded from NuGet that day and looked into (not 1.27.0 or 1.31.0):
 - **Why not 1.32.0:** `tests/no_network.py` passes its Windows files, and neither the address nor the name of 1DS is in them. But they come with a notice that says they
   send usage figures over the internet. We would be promising the opposite of what Microsoft says about its own file. An earlier note here
   called 1.32.0 fine: it had not read that notice.
-- **What 1.28.0 gives:** two more versions of fixes. On Linux it passes every test, and is no faster. The files are about 0.9 MB bigger.
+- **What 1.28.0 gives:** two more versions of fixes. The files are about 0.9 MB bigger. The whole Windows build passed on ARM and Intel (run 52497224955), and Windows saw
+  `MoleCam.exe` try no connection. It is no faster. "Effects took" on ARM was 21.0 ms, as before. On Intel it was 28.3 ms, then 18.6 ms on a second go. GitHub's Intel
+  machines vary that much: 1.26.0 took from 11.7 to 24.2 ms there. The laptop has not tried it.
 - **Event tracing** is in every version, 1.26.0 included. `Environment()` in `motion/vision.cpp` turns it off with `DisableTelemetryEvents`, and sets
   `ORT_DISABLE_TELEMETRY` for versions that have 1DS. An event about the start may be written before the first of those counts. Only a build of our own would
   be rid of that.
