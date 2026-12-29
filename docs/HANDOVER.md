@@ -1,4 +1,4 @@
-# Handover, 28 December 2026
+# Handover, 29 December 2026
 
 Where MoleCam stands and what comes next. **Start with "Next".** Delete a line once it is done, and this file once it is empty.
 
@@ -12,10 +12,22 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 
 ## Next
 
+### The plan for 0.8.1, decided on 29 December
+Nobody tries 0.8.0 on a laptop. The owner waits for the certificate, signs everything, and releases 0.8.1, all from the branch `leaner-setup`:
+1. **The certificate comes.** Follow "Once he has it" under 1.
+2. **Prepare 0.8.1** on `leaner-setup`: the version in `CMakeLists.txt`, and on the website the version and date of its news (now marked 0.8.0) and
+   what it says about signing. Do what is left under "Still to do before a release". Then merge to `main` and wait for the build.
+3. **He tags it and approves the signing.** It comes out as a pre-release, which nobody is offered.
+4. **Check the signed file:** VirusTotal, its build record, and Defender on the Latitude, without installing it.
+5. **He makes it the latest, and at once updates the Latitude with Look now.** That is the test of the updater, and the first time the new animations
+   (Burrow, Plughole, Timber) and the new ONNX Runtime meet a real webcam. Compare "Effects took" in the log with what it was.
+6. **If it is bad,** make it a pre-release again, and fix it in 0.8.2.
+
+Steps 3 to 6 are in `docs/RELEASING.md`, "Each release". What he has not decided: when the website's download comes back (see 0 below).
+
 ### The branch `vanish-styles`: 0.8.0, not on `main` and not to be released
-**The owner decided on 28 December** that 0.8.0 is only for him to try, and to show to virus scanners, unsigned. The release will be **0.8.1**, signed with
-the certificate: change the version, and the version and date of its news on the website. Do not tag 0.8.0: a release is offered to everyone. 0.6.1 stays
-the one on offer until then.
+It was made to be tried unsigned. On 29 December the owner chose not to, and to go straight to a signed **0.8.1**: see the plan above. Do not tag 0.8.0.
+0.6.1 stays the one on offer until then. The branch itself is now part of `leaner-setup`.
 
 Two lists in Settings replace the three buttons and the zap box: how you go (Zap, Fizzle, Burrow, Plughole, Timber, Surprise me, none) and what others
 see (black, the mole, an empty room, a picture of your own). It has everything in 0.7.1, whose news is now part of 0.8.0's.
@@ -26,17 +38,21 @@ see (black, the mole, an empty room, a picture of your own). It has everything i
 - **Blur is in the menu too,** until MoleCam closes. The setting is what it starts with.
 - **The shortcut now always means black.** Up to 0.7 it showed the mole if that was chosen, which was not what the README said.
 - Old settings (`Zap`, `Mole`, `Room`) are read once and left alone, so going back to an older version works.
-- **Still to do before a release:** the television on the website shows only the zap and the fizzle; the newer ONNX Runtime (1b); signing (1);
+- **Still to do before a release:** the television on the website shows only the zap and the fizzle; signing (1);
   the project register.
 
 ### The branch `leaner-setup`: the next one to go on with
 Made on 29 December from `vanish-styles` with `windows-signing` merged in, so it replaces both. It is still 0.8.0, and still not for `main` until there
-is a certificate. To make the release from it: 0.8.1, as above, and "Once he has it" under 1. The aim of the rest is to give virus scanners less to dislike:
+is a certificate. The release is made from it: see the plan above. The aim of the rest is to give virus scanners less to dislike:
 - **Setup** no longer runs `netsh`. It leaves the old firewall rule alone. The README says how to add that rule by hand, for anyone who wants it, and how to take it away. It asks the app to close (`WM_CLOSE`) and waits up to
   8 seconds before `taskkill`. `net stop` for the camera services is still there.
 - **Not installed any more:** `molecam-probe.exe`, which only the tests use and now bring themselves, and the parts of the Visual C++ runtime that nothing loads.
 - **The updater** has an answer of its own (6) for a download that was taken away. It used to say "Not genuine".
 - **The build** notes a fingerprint of each package and of ssign, and what signs them compares it: see `docs/RELEASING.md`.
+- **ONNX Runtime is 1.28.0,** no longer 1.26.0: see 1b.
+- **A release now stays a pre-release** until the owner makes it the latest by hand. Before, approving the signing offered it to everyone at once. The
+  change is in the `release` job, which only a real release runs, so 0.8.1 is the first to try it. When it has run, look that the release still says
+  **Pre-release**, and that `releases/latest` still leads to the version before.
 - **Not known:** whether this changes what any scanner says. Check the setup program on VirusTotal and on a real PC.
 
 ### 0. 0.7.0 is on hold
@@ -70,7 +86,7 @@ without one stops.
 3. Change what these say about Windows' warning, and name the publisher: `CODE_SIGNING.md`, `README.md` (two places), and
    `site/public/index.html`. On the website, mark it with `data-from` the first signed version. The release notes in `build.yml` are done. A new
    certificate does not stop the warning at once.
-4. Merge the branch, and release. The first real release is also the first time that ssign talks to Certum for us, so expect to look closely.
+4. Go on with the plan for 0.8.1 above. The signing is now part of `leaner-setup`, which is the branch to merge. The first real release is also the first time that ssign talks to Certum for us, so expect to look closely.
    If it fails, nothing is published.
 
 **The Microsoft Store needs the certificate too.** The owner has reserved the name MoleCam there. Tried on 27 December, on GitHub's Windows 11 ARM and
@@ -85,17 +101,26 @@ Windows Server 2025 Intel machines (branch `store-test`, last commit `95abb14`, 
 So the way in is the Store's other kind of listing, for an EXE: our setup program, with it and every program file signed, silent, and at an address with
 the version in it that never changes. Setup already installs silently, and release addresses on GitHub have the version in them.
 
-### 1b. A newer ONNX Runtime, in the next build
-The owner decided on 28 December to include it. Tried that day in a scratch copy, nothing committed:
-- **1.32.0** passes the image, gesture and motion tests on Linux. `tests/no_network.py` finds no way to the network in the official ARM file, and the Intel
-  file loads no network library either. 1.31.1's files look the same.
-- **Be careful with that.** The notes for 1.31.0 say that builds now report usage (1DS) unless made with `--no_telemetry`. The Windows files on NuGet do not
-  seem to, but that can change in any release. If a file fails the check, stay where we are or build our own with `--no_telemetry`. Never loosen the check.
-- **To do:** take the newest version then, change `ORT_VERSION` and `ORT_HASH` in `CMakeLists.txt` and the comment above them, and `README.md`,
-  `CODE_SIGNING.md` and `NOTICE.md`. Run the whole Windows build, which watches for connections while the app runs (`tests/webcam.ps1`), and compare "Effects
-  took" in the log on the ARM laptop. The file is 4 to 6 MB bigger.
-- **It makes a new setup program,** so check that on VirusTotal and a real PC before it is offered, as for 0.7.1. If antivirus objects, build once with
-  1.26.0 to see whether the engine is the reason.
+### 1b. ONNX Runtime stays at 1.28.0
+The owner wanted a newer one in this build. It went from 1.26.0 to 1.28.0 on 29 December, and not to the newest, 1.32.0. These were
+downloaded from NuGet that day and looked into (not 1.27.0 or 1.31.0):
+
+| | Windows files | Linux file | Its own privacy notice |
+|---|---|---|---|
+| 1.26.0, 1.27.1, 1.28.0 | No network code. Windows' event tracing | No network code | Event tracing, on Windows only |
+| 1.29.0, 1.30.0 | The same | **Sends usage to Microsoft** (1DS, `events.data.microsoft.com`) | 1DS on Linux and others, on by default |
+| 1.31.1, 1.32.0 | The same, as far as could be found | **Sends usage to Microsoft** | 1DS in **official Windows builds too**, on by default |
+
+- **Why not 1.32.0:** `tests/no_network.py` passes its Windows files, and neither the address nor the name of 1DS is in them. But they come with a notice that says they
+  send usage figures over the internet. We would be promising the opposite of what Microsoft says about its own file. An earlier note here
+  called 1.32.0 fine: it had not read that notice.
+- **What 1.28.0 gives:** two more versions of fixes. On Linux it passes every test, and is no faster. The files are about 0.9 MB bigger.
+- **Event tracing** is in every version, 1.26.0 included. `Environment()` in `motion/vision.cpp` turns it off with `DisableTelemetryEvents`, and sets
+  `ORT_DISABLE_TELEMETRY` for versions that have 1DS. An event about the start may be written before the first of those counts. Only a build of our own would
+  be rid of that.
+- **To go further,** build ONNX Runtime ourselves with `--no_telemetry`, for ARM and Intel. That is a job of its own: a long build, and a DLL
+  that is ours to sign instead of Microsoft's. Never loosen the check, and never go by it alone: read `Privacy.md` in the package too.
+- **If antivirus objects to 0.8.1,** build once with 1.26.0 to see whether the engine is the reason.
 
 ### 2. Try 0.6.0 or later
 - [ ] Clapping (0.7.0), on the ARM laptop, near and far, quick and slow. **Show what it sees** gives the distance between the palms and the count
@@ -116,6 +141,7 @@ owner's private report, not here**: ask him for it before planning a release.
 - The repository's **About** text still mentions freeze as a gesture, and has no link to the website. Only the owner can change it.
 
 ## Decisions already made
+- **A signed release is a pre-release first** (29 December). The owner checks the signed file, and then makes it the latest by hand.
 - **No firewall rule** (27 December, from 0.7.1). Setup should not change people's firewalls. The code has to keep the promise by itself, so
   `tests/no_network.py` is a list of what is allowed, not of what is forbidden. Add to that list only after looking at why.
 - Apache 2.0. No code from Slipring, and it is credited in the README and on the website.
@@ -123,7 +149,7 @@ owner's private report, not here**: ask him for it before planning a release.
 - The shortcut Ctrl+Alt+Shift+V always means black, at once, whatever is chosen.
 - Vanishing goes to black whenever MoleCam is unsure of the room. Part of an empty room is made up by a model (LaMa), and we say so.
 - No drawing of the BBC test card or other people's characters: the mole is our own render (`tools/pictures/`).
-- ONNX Runtime has been held at 1.26.0 because it has no networking in it. It moves up in the next build, only if the new one has none either: see 1b.
+- ONNX Runtime is 1.28.0, the last version without networking on any system: see 1b.
 - What decides the version is that promise, so check every new one the same way. Later releases do harden the code, mostly against harmful model files; MoleCam opens only its own.
 - Windows adds "(Windows Virtual Camera)" to the camera's name. There is no supported way to change that.
 - The app has no network code. Only `MoleCamUpdate.exe` goes online.

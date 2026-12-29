@@ -1,6 +1,6 @@
 # Releasing
 
-MoleCam looks at the newest release here and offers to install it. It believes a release only if it is signed with
+MoleCam looks at the latest release here, never at a pre-release, and offers to install it. It believes a release only if it is signed with
 molehome's key, so replacing the files of a release is not enough to get something installed.
 
 **The key is only as safe as the GitHub account.** It is kept as a secret in this repository's `release` environment, so someone who took
@@ -58,18 +58,31 @@ gives only a short reason.
    pre-release** and publish. It is empty, and nobody is offered it yet. Without that tick, molecam.fyi warns people
    off it until the files arrive. Or push the tag with git. GitHub builds and tests it all again.
 3. GitHub then asks for approval. Look at the run, and choose **Review deployments > Approve**. No AI or automation may do this.
-4. GitHub signs MoleCam for Windows, tries the result, and records where the setup program was built. If that fails, nothing is published: run the job again. Then the setup program, `update.txt`, `update.sig`, and the website's copies of those two, `site.txt` and `site.sig`, are added, and it becomes the newest release. Each copy of MoleCam notices within a day,
-   and [molecam.fyi](https://molecam.fyi) within minutes of its next visitor.
-5. **Look at [molecam.fyi](https://molecam.fyi/#new)** and see that it has the new version and its news. A release is not finished until it does. The first visitor after
-   five minutes still gets the old page, so load it twice. Then set `RELEASED` in `site/src/index.js` to the new version: it is what the page goes by
-   when GitHub does not answer.
-6. Give [VirusTotal](https://www.virustotal.com/gui/home/url) the setup program's download address, or the file itself. From an address it scans the
-   file too, a few minutes later. The website and the release link to its report,
-   and the link leads nowhere until this is done. Look at the result, and report a false alarm to the scanner that raised it.
-7. Check the build record of the published file, as the [README](../README.md#check-where-it-was-built) describes.
+4. GitHub signs MoleCam for Windows, tries the result, and records where the setup program was built. If that fails, nothing is published: run the
+   job again. Then it adds the setup program, `update.txt`, `update.sig`, and the website's copies of those two, `site.txt` and `site.sig`. **It is
+   still a pre-release:** no copy of MoleCam is offered it, and molecam.fyi does not mention it. But anyone can see and download it on GitHub.
+5. **Check the signed file while it is a pre-release:**
+   - Give [VirusTotal](https://www.virustotal.com/gui/home/url) its download address, or the file itself. From an address it scans the file too, a few
+     minutes later. The website and the release link to its report, and the link leads nowhere until this is done. Report a false alarm to the
+     scanner that raised it.
+   - Check its build record, as the [README](../README.md#check-where-it-was-built) describes.
+   - Download it on a real PC and see whether Microsoft Defender objects. In its **Properties > Digital Signatures**, look for the publisher. Do not
+     install it, or there is nothing left to try the update with.
+   - If something is wrong, stop here. Nobody was offered it. Fix it and use a new version number.
+6. **Make it the latest.** On GitHub, edit the release, untick **Set as a pre-release**, tick **Set as the latest release**, and choose **Update
+   release**. Only the owner does this. Each copy of MoleCam notices within a day, and [molecam.fyi](https://molecam.fyi) within minutes of its next
+   visitor.
+7. **Try the update at once,** before most people are offered it. On a PC with an older version, open MoleCam's Settings and choose **Look now**, then
+   **Install**. Then use it in a real call. The older version does the updating, so its messages are the old ones: up to 0.7.0, "Not
+   genuine" can also mean that antivirus took the download away.
+8. **Look at [molecam.fyi](https://molecam.fyi/#new)** and see that it has the new version and its news. A release is not finished until it does. The first
+   visitor after five minutes still gets the old page, so load it twice. Then set `RELEASED` in `site/src/index.js` to the new version: it is what the
+   page goes by when GitHub does not answer.
+
+**Do not run the release job again after step 6.** It would make the release a pre-release once more, with a newly signed file.
 
 To stop a bad release, make it a pre-release, or delete it, or publish a newer one. Then change the number in `_release4` in `site/src/index.js`, so that
-the website forgets it at once. MoleCam never goes back to an older version.
+the website forgets it at once. That stops new offers. MoleCam never goes back to an older version, so whoever has it already needs a newer one.
 
 ## The actions the build uses
 Each is pinned to an exact commit in `.github/workflows`, with its version beside it, because a tag such as `v5` can be moved to other code.

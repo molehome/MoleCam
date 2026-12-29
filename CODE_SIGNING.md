@@ -26,6 +26,8 @@ Everyone with one of these roles must use two-factor sign-in for GitHub and for 
   test passed
 - Only by the one certificate named in [`tools/release/certificate.psd1`](tools/release/certificate.psd1), after the approval above. The
   release stops if signing changed anything in a file besides its signature
+- Never something that goes straight to everyone. A signed release is published as a pre-release, which MoleCam does not offer. molehome checks
+  the signed file, and then makes it the latest by hand
 - Never other people's files. ONNX Runtime and the Visual C++ runtime ship as Microsoft signed them
 
 ## Privacy
@@ -42,7 +44,8 @@ them, and stays on your computer. If you choose a picture of your own for others
 never has the camera, and MoleCam keeps a copy of the picture on your computer.
 
 ONNX Runtime can report usage in some versions. MoleCam uses one that has no network code, and the build fails if any shipped file
-except `MoleCamUpdate.exe` could reach the network.
+except `MoleCamUpdate.exe` could reach the network. It can still tell Windows' own event tracing about itself, which MoleCam turns off as soon as it
+has started: [the README](README.md#how-it-works) says more.
 
 ## What installing changes
 The setup program needs administrator rights. It copies files to Program Files, registers a camera with Windows, adds

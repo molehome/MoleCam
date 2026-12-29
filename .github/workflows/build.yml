@@ -335,13 +335,14 @@ jobs:
           Copy-Item release/update.txt release/site.txt
           Copy-Item release/update.sig release/site.sig
           $files = 'release/MoleCam-setup.exe', 'release/update.txt', 'release/update.sig', 'release/site.txt', 'release/site.sig'
-          # Making the tag on GitHub's website makes an empty pre-release with it, which this fills in and then makes public as the newest.
+          # It stays a pre-release, which MoleCam and molecam.fyi do not offer to anyone, until molehome has checked the signed file and made it
+          # the latest by hand: see docs/RELEASING.md. Making the tag on GitHub's website makes an empty one with it, which this fills in.
           gh release view "v$version" --json tagName 2>$null | Out-Null
           if ($LASTEXITCODE) {
-              gh release create "v$version" $files --verify-tag --latest --title "MoleCam $version" --notes-file notes.md
+              gh release create "v$version" $files --verify-tag --prerelease --latest=false --title "MoleCam $version" --notes-file notes.md
           } else {
               gh release upload "v$version" $files --clobber
               if ($LASTEXITCODE) { exit 1 }
-              gh release edit "v$version" --draft=false --prerelease=false --latest --title "MoleCam $version" --notes-file notes.md
+              gh release edit "v$version" --draft=false --prerelease --latest=false --title "MoleCam $version" --notes-file notes.md
           }
           if ($LASTEXITCODE) { exit 1 }

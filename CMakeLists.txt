@@ -47,10 +47,10 @@ add_executable(image_test tests/image_test.cpp)
 target_link_libraries(image_test common)
 add_test(NAME image COMMAND image_test ${CMAKE_SOURCE_DIR}/pictures)
 
-# ONNX Runtime runs the models. 1.26.0 on purpose: later official builds can send usage figures to Microsoft over the network,
-# and this one has no networking in it. Check that again before changing the version (tests/no_network.py).
-set(ORT_VERSION 1.26.0)
-set(ORT_HASH 50cc3772668f04b8373ad65a36793f94699bc4e818f6e691fc68f1578c38ce42)
+# ONNX Runtime runs the models. 1.28.0 on purpose: it is the last version with no code to send usage figures to Microsoft over the network,
+# on any system. Read "ONNX Runtime stays at 1.28.0" in docs/HANDOVER.md before changing it.
+set(ORT_VERSION 1.28.0)
+set(ORT_HASH 769d1d3ea8ab6cd69f737c9dd4d4462aa4ad0ccfa106eaf506efc40d7bead5db)
 set(ORT ${CMAKE_BINARY_DIR}/onnxruntime)
 if(NOT EXISTS ${ORT}/build/native/include/onnxruntime_cxx_api.h)
   file(DOWNLOAD https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/${ORT_VERSION}/microsoft.ml.onnxruntime.${ORT_VERSION}.nupkg

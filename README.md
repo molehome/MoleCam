@@ -219,8 +219,10 @@ With **Show what it sees** on, it also holds measurements of your hands.
 - `installer/molecam.iss` is the setup program and the uninstaller, made with Inno Setup. It asks the app to close, and ends it by force only if that fails.
 - `motion/room.cpp` learns the room and fills in what is behind you. The painting takes seconds, so it has a thread of its own.
 - While others see black, the mole or your own picture, the live picture is not used at all. With an empty room it is, everywhere but where you are. An animation takes one to two seconds, so until it ends people can still see parts of you. If an effect fails, callers see a card, never the plain picture.
-- The models run on the processor with ONNX Runtime **1.26.0, on purpose**: later official builds can send usage figures to
-  Microsoft, and Google's own MediaPipe library sends them to Google.
+- The models run on the processor with ONNX Runtime **1.28.0, on purpose**. From 1.29.0, Microsoft's builds for Linux have code that sends usage figures
+  to Microsoft over the internet, and from 1.31 its privacy notice says the same of Windows. Google's own MediaPipe library sends them to Google.
+- **What is left in 1.28.0** is Windows' own event tracing: ONNX Runtime can tell Windows about itself and how it runs, and Windows may pass that to
+  Microsoft, depending on your diagnostic settings. MoleCam turns it off as soon as ONNX Runtime has started. An event about the start itself may come before that.
 - **Choose picture** opens in a second MoleCam process, which never has the camera (`app/picture.cpp`). Windows' file window can show places on a
   network, and a picture file could be made to do harm, so both are kept away from the process that sees you. It gets only plain pixels.
 - **Nothing but the updater can go online,** and the code keeps that promise by itself. `tests/no_network.py` lists the parts of Windows that the
