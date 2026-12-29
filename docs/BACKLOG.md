@@ -47,7 +47,10 @@ To do:
 - [ ] While an update waits, **Install MoleCam 1.2.3** at the top of the tray menu, and a mark on the icon. This works with notifications off.
 - [ ] Never during a call, as now. One found just as a call starts must be shown after it: today it is marked as mentioned without being shown.
 - [ ] It must work with a keyboard and a screen reader: see 1.
-- [ ] Decide what a copy from the Microsoft Store should do, so that the Store and MoleCam's own updater do not both offer it.
+- [ ] Copies from the Microsoft Store use this same updater. Microsoft says that [the Store does not update EXE apps](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msi/publish-update-to-your-app-on-store)
+      that people already have, so nobody is offered an update twice. The owner would like updates to come from the Store. That needs an MSIX package, which cannot carry the
+      camera today: see "The Microsoft Store" in [HANDOVER.md](HANDOVER.md). Look again before 1.0.0 whether either has changed.
+- [ ] Send each new version to the Store too, or new people there get an old one first. Microsoft has a tool that a release could use.
 
 ## 3. A link to the website in Settings
 **molecam.fyi**, near the version number, with **What's new** beside it. There is none in the app today.
