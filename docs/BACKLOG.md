@@ -3,12 +3,14 @@
 Things worth doing in a later version, that nobody has started. What is under way, and what comes next, is in [HANDOVER.md](HANDOVER.md). Security problems never go
 here, because this file is public: see [SECURITY.md](../SECURITY.md).
 
-Newest at the top. When work starts on one, move it to the handover. When it is out, delete it: the website's **What's new** is the record.
+**The next big release is 1.0.0,** perhaps a few weeks after 29 December 2026 (the owner). No date is set. Accessibility is in it.
+
+When work starts on one, move it to the handover. When it is out, delete it: the website's **What's new** is the record.
 
 | | What | Added | When |
 |---|---|---|---|
-| 1 | [Accessibility](#1-accessibility) | 29 December 2026 | The version after 0.8.2 |
-| 2 | [Inno Setup 7](#2-inno-setup-7) | 29 December 2026 | After 0.8.2 |
+| 1 | [Accessibility](#1-accessibility) | 29 December 2026 | **1.0.0** |
+| 2 | [Inno Setup 7](#2-inno-setup-7) | 29 December 2026 | After 0.8.2. Not decided whether it is in 1.0.0 |
 
 ## 1. Accessibility
 **Why:** a blind person may not be told whether others can see them. That matters more in MoleCam than anything else on this list. It would also let us tick the Microsoft
