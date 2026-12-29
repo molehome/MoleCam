@@ -94,6 +94,25 @@ begin
   Log(Format('%s %s: %d', [Name, Parameters, Code]));
 end;
 
+{ Uninstalling runs as an administrator, who may be another person to Windows. So Settings > Apps runs our own program first, as the person who is
+  there. It starts the uninstaller, and takes away that person's camera, settings and log when Leave, below, says so. See update/update.h. }
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Key, Command: String;
+begin
+  if CurStep <> ssPostInstall then exit;
+  Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7C0E8B52-3B0E-4B0D-9C4B-5E0B7A1D6F24}_is1';
+  Command := '"' + ExpandConstant('{app}\MoleCamUpdate.exe') + '" uninstall';
+  if RegWriteStringValue(HKLM, Key, 'UninstallString', Command) then
+    RegWriteStringValue(HKLM, Key, 'QuietUninstallString', Command + ' quiet');
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  CreateMutex('MoleCam.Uninstalling');  { MoleCamUpdate waits for as long as this is there }
+  Result := True;
+end;
+
 { Windows keeps the camera DLL open. Its services start again by themselves when next needed. }
 procedure StopCameraServices;
 begin
@@ -136,6 +155,30 @@ begin
   if Running(App) then RunQuietly(ExpandConstant('{sys}\taskkill.exe'), '/f /im MoleCam.exe');
 end;
 
+{ Tells what runs as the person who is there to take away what is theirs: MoleCam itself, if it is running, and what Settings > Apps started. }
+procedure Leave;
+var
+  Window: HWND;
+  I: Integer;
+begin
+  Window := FindWindowByClassName('MoleCamTray');
+  if Window <> 0 then begin
+    PostMessage(Window, 32772, 0, 0);  { kLeave }
+    for I := 1 to 100 do begin
+      Sleep(100);
+      if not Running(ExpandConstant('{app}\MoleCam.exe')) then break;
+    end;
+  end;
+  Window := FindWindowByClassName('MoleCamLeaving');
+  if Window <> 0 then begin
+    PostMessage(Window, 32772, 0, 0);
+    for I := 1 to 200 do begin
+      Sleep(100);
+      if not Running(ExpandConstant('{app}\MoleCamUpdate.exe')) then break;
+    end;
+  end;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   StopApp;
@@ -148,9 +191,10 @@ begin
   case CurUninstallStep of
     usUninstall:
       begin
+        Leave;
         StopApp;
-        { Off the camera list first, so that an open call cannot load the DLL again. }
-        RunQuietly(ExpandConstant('{app}\MoleCam.exe'), '--unregister --quiet');
+        { And the same for the administrator, who may be the same person. Off the camera list first, so that an open call cannot load the DLL again. }
+        RunQuietly(ExpandConstant('{app}\MoleCam.exe'), '--forget');
         StopCameraServices;
       end;
     usPostUninstall:

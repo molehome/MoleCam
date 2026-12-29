@@ -144,6 +144,10 @@ jobs:
         if: ${{ !cancelled() }}
         shell: pwsh
         run: ./tests/update.ps1 dist/MoleCam-setup.exe newer/MoleCam-setup.exe 99.0.0 build/Release
+      - name: Use it as somebody who is not an administrator, and have one uninstall it
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: ./tests/another_person.ps1 dist/MoleCam-setup.exe build/Release
       - name: Put it through a rough day with fake webcams
         if: ${{ !cancelled() }}
         shell: pwsh

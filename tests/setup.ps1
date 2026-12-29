@@ -7,7 +7,7 @@ function Invoke-Setup([string]$File) {
     if ($p.ExitCode) { Get-Content $log -Tail 40 -ErrorAction SilentlyContinue | Out-Host; throw "$(Split-Path $File -Leaf) returned $($p.ExitCode)" }
     foreach ($name in 'MoleCam.exe', 'MoleCamUpdate.exe', 'MoleCamSource.dll', 'onnxruntime.dll') {
         $path = Join-Path $env:ProgramFiles "MoleCam\$name"
-        if ($File -notmatch 'unins' -and -not (Test-Path $path)) { throw "Setup did not install $name" }
+        if (-not (Test-Path $path)) { throw "Setup did not install $name" }
     }
     foreach ($name in 'molecam-probe.exe', 'concrt140.dll') {   # which older versions came with
         if (Test-Path (Join-Path $env:ProgramFiles "MoleCam\$name")) { throw "Setup left $name there" }
@@ -22,8 +22,20 @@ function Get-Probe([string]$Build) {
     Copy-Item (Join-Path $PSScriptRoot '../pictures') (Split-Path $probe) -Recurse -Force   # to know the cards by
 }
 
-# From the entry that Settings > Apps shows
-function Uninstall-MoleCam { Invoke-Setup (Get-ItemProperty $entry).UninstallString.Trim('"') }
+# As Settings > Apps does. The program it starts does not wait for the whole of it.
+function Uninstall-MoleCam {
+    if ((Get-ItemProperty $entry).QuietUninstallString -notmatch '^"([^"]+)" (.+)$') { throw 'The entry in Settings does not say how to uninstall' }
+    $p = Start-Process $Matches[1] $Matches[2] -Wait -PassThru
+    if ($p.ExitCode) { throw "Uninstalling returned $($p.ExitCode)" }
+    Wait-Uninstalled
+}
+function Wait-Uninstalled {
+    for ($i = 0; $i -lt 240; $i++) {
+        if (-not (Test-Path $entry) -and -not (Get-Process | Where-Object Name -Match '^(unins000|_unins|_iu14)')) { Start-Sleep 1; return }
+        Start-Sleep -Milliseconds 500
+    }
+    throw 'Uninstalling did not end'
+}
 
 # Everything that installing or using MoleCam puts on a computer, and is still there
 function Get-Leftovers {

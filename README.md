@@ -109,15 +109,13 @@ To add the rule, run this in PowerShell as administrator, after installing:
 
 ## Remove
 Close your calls, then **Settings > Apps > Installed apps > MoleCam > Uninstall**. That removes the app, the camera, the Start menu
-entry, your settings and the log. Your real webcam is not affected. A [firewall rule](#block-it-in-your-firewall), if you have one, stays.
+entry, your settings and the log. Your real webcam is not affected. A [firewall rule](#block-it-in-your-firewall), if you have one, stays. From
+version 0.8.2 it does this even if you type another person's administrator password.
 
-If you sign in as one person and type another person's administrator password to remove it, first choose **Close MoleCam** in the tray menu and
-run this in PowerShell as yourself. Windows keeps the camera and settings for each person, and the uninstaller would look in the wrong
-place:
+**Does somebody else use MoleCam on the same computer?** Windows keeps the camera and settings for each person, and uninstalling cannot reach theirs.
+So before you uninstall, each of them should close MoleCam and run this in PowerShell as themselves:
 
-    Start-Process "$env:ProgramFiles\MoleCam\MoleCam.exe" --unregister -Wait
-    Remove-Item HKCU:\Software\MoleCam, $env:LOCALAPPDATA\MoleCam -Recurse
-    Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run MoleCam -ErrorAction SilentlyContinue
+    Start-Process "$env:ProgramFiles\MoleCam\MoleCam.exe" --forget -Wait
 
 ## Use
 Click the tray icon, a ring with an orange centre, for its menu. To practise, open the Windows **Camera**
@@ -262,6 +260,7 @@ On Windows with Visual Studio 2022 or later and its C++ tools. For Intel and AMD
 Every push that changes more than `site/` does this on GitHub for both kinds of processor, makes one setup program for both, and then:
 - `tests/end_to_end.ps1` runs the setup program, looks at the camera through Windows and Microsoft Edge, then uninstalls it and checks
   that nothing is left
+- `tests/another_person.ps1` uses MoleCam as somebody who is not an administrator, has one uninstall it, and checks that nothing is left for either
 - `tests/update.ps1` tries forged, damaged, swapped, missing and older updates, then installs a real one
 - `tests/webcam.ps1` puts it through a rough day with fake webcams: unplugged, frozen, busy and refusing to start; pause, blur,
   black, freeze and a thumbs up; two apps at once; the camera service restarting; 40 quick openings; and a long watch for leaks. It also looks for reports that

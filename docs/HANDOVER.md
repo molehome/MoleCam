@@ -12,6 +12,21 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 
 ## Next
 
+### 0.8.2, on the branch `uninstall-cleanly`: not on `main`
+**0.8.1 is out as a signed pre-release** (29 December; its signing worked first time). VirusTotal found nothing in its setup program, Microsoft included. Still
+to come, all by the owner: Defender on the Latitude, the new privacy policy, making it the latest, and the update test. See the plan for 0.8.1 below.
+
+0.8.2 is for the **Microsoft Store**, which checks that uninstalling leaves nothing. In 0.8.1, if one person uses MoleCam and another's administrator password
+removes it, the first keeps a dead camera in their list, and their settings. Found on 29 December with the signed file (branch `store-exe`, a test only).
+- **Settings > Apps now runs `MoleCamUpdate.exe uninstall`** instead of Inno Setup's own program. It runs as the person who is there, asks for the
+  administrator, and takes away what is theirs when the uninstaller says so (`kLeave` in `update/update.h`). It is in the updater because the app
+  may not start other programs. If MoleCam is running, it does the same for itself.
+- **A third person's camera is still out of reach.** The README tells them to run `MoleCam.exe --forget`. That option replaces `--unregister`.
+- `tests/another_person.ps1` tries it. It cannot type a password into Windows' question, so nobody has tried that part: do it once by hand.
+- The date of its news on the website must be the day it comes out. The website must not change until the owner says so: see below.
+- **The Store takes our setup program as an EXE.** What to enter, and the text, are in the owner's private document "MoleCam: Microsoft Store submission".
+  Submit 0.8.2 or later, not 0.8.1.
+
 ### The plan for 0.8.1, decided on 29 December
 **The certificate came on 29 December, and 0.8.1 is on `main`, not released.** Next: the owner tags it and approves the signing.
 

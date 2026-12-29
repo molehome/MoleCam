@@ -19,4 +19,11 @@ enum UpdateResult : int {
 constexpr wchar_t kTrayWindow[] = L"MoleCamTray";
 constexpr UINT kAskInCall = WM_APP + 2;  // to the tray window: 1 while an app is using the camera
 
+// Uninstalling runs as an administrator, who may be another person to Windows and cannot reach this one's camera and settings. So the uninstaller
+// sends kLeave to whichever of these windows is there, and that program, which runs as this person, takes them away. installer/molecam.iss has the
+// same names and number.
+constexpr wchar_t kLeavingWindow[] = L"MoleCamLeaving";            // of "MoleCamUpdate uninstall"
+constexpr wchar_t kUninstalling[] = L"MoleCam.Uninstalling";       // a mutex, there for as long as the uninstaller runs
+constexpr UINT kLeave = WM_APP + 4;
+
 }  // namespace molecam

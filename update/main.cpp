@@ -3,6 +3,7 @@
 //   MoleCamUpdate check                 is there one?
 //   MoleCamUpdate install               fetches it, checks it, and asks Windows for permission to go on
 //   MoleCamUpdate apply <folder> <who>  the part that runs as administrator, and has no use for the network
+//   MoleCamUpdate uninstall [quiet]     what Settings > Apps runs. It is here because the app may not start other programs. No network either
 //
 // A release has three files: the setup program, update.txt, which gives its version, size and SHA-256, and update.sig, which signs
 // update.txt. Nothing is believed until the signature has been checked against the key in key.h. The download lands where any
@@ -352,6 +353,82 @@ int Apply(const std::wstring& from, const std::wstring& who) {
     return kUpToDate;
 }
 
+struct Leaving {
+    HANDLE uninstaller = nullptr;  // the program that was started. It hands over to a copy of itself, so its end is not the end
+    int nothing = 0;               // how many looks in a row found no uninstaller
+    int patience = 20;
+};
+
+// Starts MoleCam as this person, to take away its camera, settings and log. See kLeave in update.h.
+void Forget() {
+    const std::wstring folder = OwnFolder(), app = folder + L"\\MoleCam.exe";
+    std::wstring line = L"\"" + app + L"\" --forget";
+    STARTUPINFOW start{};
+    start.cb = sizeof start;
+    PROCESS_INFORMATION process{};
+    if (folder.empty() || !CreateProcessW(app.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &start, &process)) return;
+    CloseHandle(process.hThread);
+    WaitForSingleObject(process.hProcess, 15000);
+    CloseHandle(process.hProcess);
+}
+
+LRESULT CALLBACK HandleLeaving(HWND window, UINT message, WPARAM w, LPARAM l) {
+    auto* const state = reinterpret_cast<Leaving*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+    switch (message) {
+        case kLeave:
+            KillTimer(window, 1);
+            Forget();
+            DestroyWindow(window);
+            return 0;
+        case WM_TIMER: {
+            // It may be waiting for an answer to "Remove MoleCam?", for as long as that takes. If it has gone without a word, the answer was no.
+            bool there = state->uninstaller && WaitForSingleObject(state->uninstaller, 0) == WAIT_TIMEOUT;
+            if (const HANDLE mutex = OpenMutexW(SYNCHRONIZE, FALSE, kUninstalling)) { there = true; CloseHandle(mutex); }
+            else if (GetLastError() == ERROR_ACCESS_DENIED) there = true;  // it belongs to the administrator
+            state->nothing = there ? 0 : state->nothing + 1;
+            if (state->nothing > state->patience) DestroyWindow(window);
+            return 0;
+        }
+        case WM_DESTROY:
+            PostQuitMessage(0);
+            return 0;
+    }
+    return DefWindowProcW(window, message, w, l);
+}
+
+// Asks Windows for permission, runs the uninstaller as administrator, and stays here as this person until it says kLeave.
+int Uninstall(bool quiet, bool started_already) {
+    const std::wstring folder = OwnFolder(), program = folder + L"\\unins000.exe";
+    if (folder.empty()) return kFailed;
+    WNDCLASSW type{};
+    type.lpfnWndProc = HandleLeaving;
+    type.hInstance = GetModuleHandleW(nullptr);
+    type.lpszClassName = kLeavingWindow;
+    RegisterClassW(&type);
+    const HWND window = CreateWindowW(kLeavingWindow, L"MoleCam", 0, 0, 0, 0, 0, nullptr, nullptr, type.hInstance, nullptr);
+    if (!window) return kFailed;
+    Leaving state;
+    SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&state));
+    if (started_already) {
+        state.patience = 120;
+    } else {
+        SHELLEXECUTEINFOW go{};
+        go.cbSize = sizeof go;
+        go.fMask = SEE_MASK_NOCLOSEPROCESS;
+        go.lpVerb = L"runas";
+        go.lpFile = program.c_str();
+        go.lpParameters = quiet ? L"/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" : L"";
+        go.nShow = SW_SHOWNORMAL;
+        if (!ShellExecuteExW(&go)) return GetLastError() == ERROR_CANCELLED ? kNotAllowed : kFailed;
+        state.uninstaller = go.hProcess;
+    }
+    SetTimer(window, 1, 500, nullptr);
+    MSG message;
+    while (GetMessageW(&message, nullptr, 0, 0) > 0) DispatchMessageW(&message);
+    if (state.uninstaller) CloseHandle(state.uninstaller);
+    return kUpToDate;
+}
+
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
@@ -362,5 +439,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     if (what == L"check" && count == 2) return Check();
     if (what == L"install" && count == 2) { (void)CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE); return Install(); }
     if (what == L"apply" && count == 4) return Apply(args[2], args[3]);
+    if (what == L"uninstall") {
+        const std::wstring how = count > 2 ? args[2] : L"";
+#ifdef MOLECAM_UPDATE_TEST
+        if (how == L"started") return Uninstall(true, true);  // the tests cannot answer Windows' question, so they start the uninstaller themselves
+#endif
+        (void)CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+        return Uninstall(how == L"quiet", false);
+    }
     return kFailed;
 }
