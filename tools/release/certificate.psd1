@@ -1,6 +1,6 @@
 # The Windows certificate that releases are signed with. Nothing here is secret: Windows shows it to anyone who looks at a signed file.
-# While Serial is empty there is no certificate, and a release stops before it publishes anything. See docs/RELEASING.md.
+# It runs out on 29 December 2027. While Serial is empty, a release stops before it publishes anything. See docs/RELEASING.md.
 @{
-    Serial    = ''   # as Certum shows it, in hexadecimal
-    Publisher = ''   # the certificate's common name (CN), exactly
+    Serial    = '0dc240fc44286872863dcd0665296235'   # as Certum shows it, in hexadecimal
+    Publisher = 'Open Source Developer Oliver Bell'   # the certificate's common name (CN), exactly
 }

@@ -33,8 +33,9 @@ the branch `windows-signing`**, and `docs/RELEASING.md` there describes it. Keep
 without one stops.
 
 **Once he has it:**
-1. He saves the login secret and adds it to the `release` environment himself. Never ask for it.
-2. Fill in `tools/release/certificate.psd1`: the serial number, and the exact name.
+1. Done, 29 December: Certum issued it, and he added `CERTUM_EMAIL` and `CERTUM_OTP` to the `release` environment himself. Never ask for the secret.
+   Nothing has tried it against Certum yet.
+2. Done: `tools/release/certificate.psd1`, and step 3 too. The three files there say that 0.8.1 is the first signed version, so change all if it is not.
 3. Change what these say about Windows' warning, and name the publisher: `CODE_SIGNING.md`, `README.md` (two places), and
    `site/public/index.html`. On the website, mark it with `data-from` the first signed version. The release notes in `build.yml` are done. A new
    certificate does not stop the warning at once.
