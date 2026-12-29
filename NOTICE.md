@@ -9,7 +9,7 @@ project. No code was taken from the projects below.
 | [LaMa](https://github.com/advimman/lama) (big-lama) by Roman Suvorov and others, Samsung Research | Apache 2.0 | `models/room.onnx`: paints the room behind you. Converted and made smaller by `tools/room/convert.py`, from the copy published by [Sanster](https://github.com/Sanster/models/releases/tag/add_big_lama) |
 | [MediaPipe test photographs](https://github.com/google-ai-edge/mediapipe) by Google | Apache 2.0 | `tests/pictures/` |
 | [ONNX Runtime](https://github.com/microsoft/onnxruntime) 1.26.0 by Microsoft | MIT | Runs the models. Shipped as `onnxruntime.dll` |
-| Visual C++ runtime by Microsoft | Visual Studio redistributable terms | Shipped as `msvcp140*.dll`, `vcruntime140*.dll` and `concrt140.dll` |
+| Visual C++ runtime by Microsoft | Visual Studio redistributable terms | Shipped as `msvcp140.dll`, `msvcp140_1.dll`, `vcruntime140.dll` and, for Intel and AMD, `vcruntime140_1.dll` |
 | [Inno Setup](https://jrsoftware.org/isinfo.php) by Jordan Russell and Martijn Laan | Inno Setup License | Makes the setup program, and is part of it |
 | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft | MIT, in `site/art/LICENSE-fluent-emoji.txt` | The hands on the website, three of them altered. Not part of the app, whose clapping hands are our own drawing |
 | [Windows-Camera samples](https://github.com/microsoft/Windows-Camera) by Microsoft, [VCamSample](https://github.com/smourier/VCamSample) by Simon Mourier | MIT | Showed how Windows 11 expects a virtual camera to behave |

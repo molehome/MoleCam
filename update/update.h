@@ -12,6 +12,7 @@ enum UpdateResult : int {
     kInCall = 3,
     kNotAllowed = 4,     // the person said no to Windows' question
     kFailed = 5,
+    kRemoved = 6,        // the download is gone or locked away, which is what antivirus does
     kUpdateFound = 10,   // and its version is in HKCU\Software\MoleCam, UpdateFound
 };
 

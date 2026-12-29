@@ -1,18 +1,19 @@
 # Installs MoleCam, then checks the camera through Windows itself. For throwaway machines only: it changes the computer.
-param([Parameter(Mandatory)][string]$Setup)
+param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Build)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'setup.ps1')
+Get-Probe $Build
 $Setup = (Resolve-Path $Setup).Path
 $to = Join-Path $env:ProgramFiles 'MoleCam'
 $log = Join-Path $env:LOCALAPPDATA 'MoleCam\log.txt'
 
 function Look($want) {
-    & "$to\molecam-probe.exe" $want 5 | Out-Host
+    & $probe $want 5 | Out-Host
     if ($LASTEXITCODE) { throw "Expected the camera to show: $want" }
 }
 try {
     Invoke-Setup $Setup
-    if (@(Get-Leftovers) -contains 'the firewall rule') { throw 'Installing changed the firewall' }
+    if (@(Get-NetFirewallRule | Where-Object DisplayName -Match 'MoleCam')) { throw 'Installing changed the firewall' }
     New-Item 'HKCU:\Software\MoleCam' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\MoleCam' Blur 0 -Type DWord   # the colour bars must arrive untouched
     $app = Start-Process "$to\MoleCam.exe" '--test-pattern', '--quiet' -PassThru
     Start-Sleep 5
@@ -26,11 +27,10 @@ try {
     $edge = "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe"
     node (Join-Path $PSScriptRoot 'browser_test.mjs') $edge | Out-Host
     if ($LASTEXITCODE) { throw 'The browser did not show the camera properly' }
-    Write-Host '--- installing over the top of a version that added a firewall rule'
-    New-NetFirewallRule -DisplayName 'MoleCam: no network' -Direction Outbound -Action Block -Program "$to\MoleCam.exe" | Out-Null
-    if (@(Get-Leftovers) -notcontains 'the firewall rule') { throw 'The check for leftovers cannot see the firewall rule' }
-    Invoke-Setup $Setup; Look card
-    if (@(Get-Leftovers) -contains 'the firewall rule') { throw 'The old firewall rule is still there' }
+    Write-Host '--- installing over the top of an older version, while it runs'
+    foreach ($name in 'molecam-probe.exe', 'concrt140.dll') { Set-Content "$to\$name" 'from an older version' }
+    Invoke-Setup $Setup; Look card   # Invoke-Setup sees that those two are gone
+    if ((Get-Content $log)[-1] -notmatch '  Closed$') { throw 'Setup ended the app by force' }
     Write-Host '--- a damaged download: refused, and a good one puts it right'
     $bad = Join-Path $env:TEMP 'MoleCam-damaged.exe'
     $bytes = [IO.File]::ReadAllBytes($Setup)

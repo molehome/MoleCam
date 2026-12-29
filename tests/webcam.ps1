@@ -2,6 +2,7 @@
 param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Build, [int]$SoakMinutes = 3)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'setup.ps1')
+Get-Probe $Build
 $Setup = (Resolve-Path $Setup).Path
 $to = Join-Path $env:ProgramFiles 'MoleCam'
 $log = Join-Path $env:LOCALAPPDATA 'MoleCam\log.txt'
@@ -59,14 +60,14 @@ function Picture($window, $file) {   # of the window itself, whatever is in fron
     } catch { Write-Host "  (no picture: $_)" }
 }
 function Look($want, $seconds = 4) {
-    $out = & "$to\molecam-probe.exe" $want $seconds; $ok = $LASTEXITCODE -eq 0
+    $out = & $probe $want $seconds; $ok = $LASTEXITCODE -eq 0
     Write-Host "         $out"; Check "shows $want" $ok
     return "$out"
 }
 function Lit { Test-Path "$lab\light" }
 
 # A viewer that stays open through what follows, like a long call.
-function Start-Watch { $script:watch = Start-Process "$to\molecam-probe.exe" 'watch', '3600' -RedirectStandardOutput "$lab\watch.txt" -PassThru -WindowStyle Hidden }
+function Start-Watch { $script:watch = Start-Process $probe 'watch', '3600' -RedirectStandardOutput "$lab\watch.txt" -PassThru -WindowStyle Hidden }
 function Seen { $l = @(Get-Content "$lab\watch.txt" -ErrorAction SilentlyContinue) | Where-Object { $_ -match '^ *[\d.]+s ' }; if ($l) { (@($l)[-1] -replace '^ *[\d.]+s ', '') } else { '' } }
 function Expect($want, $seconds) {
     $t = Get-Date; $ok = Until $seconds { (Seen) -like "$want*" }
@@ -250,17 +251,17 @@ try {
     Start-Watch; Expect 'pattern' 8; Menu 123; [void](Until 3 { (Dialog) -ne 0 })   # left open for the rest of the day
 
     Step 'Two apps watching at once'
-    $out = & "$to\molecam-probe.exe" pattern 5 share; Write-Host "         $out"; Check 'a second app can join' ($LASTEXITCODE -eq 0); Expect 'pattern' 1
+    $out = & $probe pattern 5 share; Write-Host "         $out"; Check 'a second app can join' ($LASTEXITCODE -eq 0); Expect 'pattern' 1
 
     Step 'Another app already has the real webcam'
     Menu 100; Expect 'card: VIDEO PAUSED' 3; Start-Sleep 1
-    $rival = Start-Process "$to\molecam-probe.exe" 'watch', '60', "`"name=$other`"" -PassThru -WindowStyle Hidden -RedirectStandardOutput "$lab\rival.txt"
+    $rival = Start-Process $probe 'watch', '60', "`"name=$other`"" -PassThru -WindowStyle Hidden -RedirectStandardOutput "$lab\rival.txt"
     Start-Sleep 4; Menu 100; Expect 'pattern' 8
     Check 'both get pictures' (-not $rival.HasExited -and (Get-Content "$lab\rival.txt") -match 'pattern')
     Stop-Process -Id $rival.Id; Start-Sleep 1; Expect 'pattern' 8
 
     Step 'Blur, black and freeze'
-    function Sharp { "$(& "$to\molecam-probe.exe" pattern 3 share)" -match 'delay' }   # the time blocks are too fine to survive a blur
+    function Sharp { "$(& $probe pattern 3 share)" -match 'delay' }   # the time blocks are too fine to survive a blur
     Check 'sharp to begin with' (Sharp)
     Menu 103; Start-Sleep 1; Check 'blurred' (-not (Sharp))
     Menu 103; Start-Sleep 1; Check 'sharp again' (Sharp)
@@ -280,7 +281,7 @@ try {
     Menu 151; Start-Sleep 1; Check 'and means black, whatever is chosen' ((Seen) -eq 'black')
     Send 0x312 110 0; Expect 'pattern' 3
     Menu 110; Check 'gone' (Until 4 { (Get-Content $log)[-1] -match '  Vanished$' }); Expect 'live' 1; Menu 110; Expect 'pattern' 4; Menu 150; Start-Sleep 1   # the mole, when not in a hurry. Nothing freezes until the way back is over
-    Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match '  Frozen$'); $a = "$(& "$to\molecam-probe.exe" pattern 3 share)"
+    Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match '  Frozen$'); $a = "$(& $probe pattern 3 share)"
     Write-Host "         $a"
     Check 'the frozen picture grows old' ($a -match 'delay (\d+) ms' -and [int]$Matches[1] -gt 800)
     Stop-Process -Id $watch.Id; Start-Sleep 2; Start-Watch; Expect 'black' 5
@@ -324,14 +325,14 @@ try {
 
     Step 'Opened and closed 40 times'
     $bad = 0; $t = Get-Date
-    1..40 | ForEach-Object { & "$to\molecam-probe.exe" '' 1 | Select-String 'showing' | ForEach-Object { if ("$_" -match 'showing: (nothing|live)') { $bad++ } }; if ($LASTEXITCODE) { $bad++ } }
+    1..40 | ForEach-Object { & $probe '' 1 | Select-String 'showing' | ForEach-Object { if ("$_" -match 'showing: (nothing|live)') { $bad++ } }; if ($LASTEXITCODE) { $bad++ } }
     Check ("no failures in {0:n0}s" -f ((Get-Date) - $t).TotalSeconds) ($bad -eq 0)
     Look 'pattern' 4 | Out-Null
 
     Step "Watched for $SoakMinutes minutes, with blur and gestures on"
     Menu 103; Menu 104
     $service = { Get-Process -Id (Get-CimInstance Win32_Service -Filter "Name='FrameServer'").ProcessId }
-    $soak = Start-Process "$to\molecam-probe.exe" 'pattern', ($SoakMinutes * 60) -RedirectStandardOutput "$lab\soak.txt" -PassThru -WindowStyle Hidden
+    $soak = Start-Process $probe 'pattern', ($SoakMinutes * 60) -RedirectStandardOutput "$lab\soak.txt" -PassThru -WindowStyle Hidden
     $null = $soak.Handle
     Start-Sleep 30
     $a1 = App; $s1 = & $service; $cpu = $a1.CPU; $scpu = $s1.CPU; $t = Get-Date
@@ -350,7 +351,7 @@ try {
     Step 'Who used the network, in all that time'
     $up = @(Get-Connections 'MoleCamUpdate.exe')
     Check "Windows saw the updater look for updates ($($up.Count) entries), so it would have seen the rest" ($up.Count -gt 0)
-    foreach ($program in 'MoleCam.exe', 'molecam-probe.exe') { $made = @(Get-Connections $program); Check "$program never tried $made" (-not $made) }
+    $made = @(Get-Connections 'MoleCam.exe'); Check "MoleCam.exe never tried $made" (-not $made)
 
     Step 'Uninstall while it is in use'
     Start-Watch; Expect 'pattern' 8

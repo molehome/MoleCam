@@ -4,6 +4,7 @@
 param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Newer, [Parameter(Mandatory)][string]$Build, [Parameter(Mandatory)][string]$Checked)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'setup.ps1')
+Get-Probe $Build
 $to = Join-Path $env:ProgramFiles 'MoleCam'; $log = Join-Path $env:LOCALAPPDATA 'MoleCam\log.txt'
 $lab = 'C:\MoleCamTest'; $key = 'HKLM:\Software\MoleCamTest'
 $reports = 'C:\MoleCamMemory'   # as in memory_options.cpp
@@ -26,7 +27,7 @@ function Set-Fake($name, $value) { if (-not (Test-Path $key)) { New-Item $key | 
 function Fake($what, $name) { & "$lab\fake_webcam.exe" $what $name; if ($LASTEXITCODE) { throw "Could not $what $name" } }
 function Seen { $l = @(Get-Content "$lab\watch.txt" -ErrorAction SilentlyContinue) -match '^ *[\d.]+s '; if ($l) { $l[-1] -replace '^ *[\d.]+s ', '' } else { '' } }
 function Expect($want, $seconds) { $ok = Until $seconds { (Seen) -like "$want*" }; Check "$want$($ok ? '' : ", but it shows '$(Seen)'")" $ok }
-function Watch { Start-Process "$to\molecam-probe.exe" 'watch', '3600' -RedirectStandardOutput "$lab\watch.txt" -PassThru -WindowStyle Hidden }
+function Watch { Start-Process $probe 'watch', '3600' -RedirectStandardOutput "$lab\watch.txt" -PassThru -WindowStyle Hidden }
 function Open-App {
     $p = Start-Process "$to\MoleCam.exe" '--quiet' -PassThru; $null = $p.Handle
     if (-not (Until 60 { $p.HasExited -or (Tray) -ne 0 }) -or $p.HasExited) { throw "The app did not start ($($p.ExitCode))" }

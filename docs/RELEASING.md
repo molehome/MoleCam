@@ -43,6 +43,9 @@ uninstaller. After each file it checks that only the signature was added, and th
 time. The release job then installs the result, checks the installed files, and removes them. Every ordinary build rehearses all this with a
 throwaway certificate, in the job **rehearse signing**. A rehearsal cannot try Certum itself: only a real release does.
 
+**What is signed is what was built.** Each job that makes something notes a fingerprint of it (`tools/release/fingerprint.ps1`), and the jobs
+that use it compare it first: the two packages, and ssign itself. The fingerprints travel as text, apart from the files.
+
 **ssign is fixed to one version** in `tools/release/get_ssign.ps1`, whose code was read on 28 December 2026, but not that of the libraries
 it uses. It is built where there are no secrets. Read what changed before moving to a newer one. Its output is never shown, so a failure
 gives only a short reason.
@@ -71,6 +74,9 @@ the website forgets it at once. MoleCam never goes back to an older version.
 ## The actions the build uses
 Each is pinned to an exact commit in `.github/workflows`, with its version beside it, because a tag such as `v5` can be moved to other code.
 They do not update themselves. To update one, look up the commit of its new version, and change both.
+
+The one package from npm that the tests use, `puppeteer-core`, is fixed with everything it needs in `tests/package-lock.json`. To update it:
+`npm install --prefix tests --package-lock-only --save-exact --ignore-scripts puppeteer-core@latest`.
 
 ## What the files say
 `update.txt` holds the version, and the size and SHA-256 of the setup program. `update.sig` signs those exact bytes: ECDSA on the curve

@@ -34,7 +34,7 @@ try {
     }
 
     foreach ($folder in $Arm, $Intel) {
-        foreach ($name in 'MoleCam.exe', 'MoleCamUpdate.exe', 'MoleCamSource.dll', 'molecam-probe.exe') {
+        foreach ($name in 'MoleCam.exe', 'MoleCamUpdate.exe', 'MoleCamSource.dll') {
             & (Join-Path $PSScriptRoot 'sign_file.ps1') (Join-Path $folder $name)
         }
         # Nothing of ours may be missed

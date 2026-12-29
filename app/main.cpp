@@ -248,12 +248,14 @@ void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
         if (result == kUpToDate) return;  // Setup is on its way, and will close this program
         Log(L"The update was not installed: %d", result);
         looked = result == kNoAnswer ? L"The download stopped." : result == kNotGenuine ? L"Not genuine, so refused." :
-                 result == kInCall ? L"Try again after your call." : result == kNotAllowed ? L"Permission was refused." : L"That did not work.";
+                 result == kInCall ? L"Try again after your call." : result == kNotAllowed ? L"Permission was refused." :
+                 result == kRemoved ? L"Antivirus may have removed it." : L"That did not work.";
         Tell(window, L"MoleCam was not updated",
              result == kNoAnswer ? L"GitHub could not be reached, or the download stopped. Nothing was changed." :
              result == kNotGenuine ? L"The download was not genuine, so it was deleted. Nothing was changed." :
              result == kInCall ? L"An app is using the camera. Try again after your call." :
-             result == kNotAllowed ? L"Windows was not given permission. Nothing was changed." : L"Something went wrong. Nothing was changed.");
+             result == kNotAllowed ? L"Windows was not given permission. Nothing was changed." :
+             result == kRemoved ? L"The download disappeared before it could be installed. Your antivirus may have removed it. Nothing was changed." : L"Something went wrong. Nothing was changed.");
         return;
     }
     if (!answered) Log(L"Looking for updates failed: %d", result);

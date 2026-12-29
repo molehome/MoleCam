@@ -20,8 +20,8 @@ Once there is a certificate, this policy applies to every signed release, and th
 Everyone with one of these roles must use two-factor sign-in for GitHub and for the signing service.
 
 ## What gets signed
-- Only files built from this repository: `MoleCam.exe`, `MoleCamUpdate.exe`, `MoleCamSource.dll`, `molecam-probe.exe`, the setup program and its
-  uninstaller
+- Only files built from this repository: `MoleCam.exe`, `MoleCamUpdate.exe`, `MoleCamSource.dll`, the setup program and its uninstaller
+- Only the very files that the build made and tested. The release compares each with a fingerprint that the build noted, and stops if one differs
 - Only from a release tag on `main`, built by [the public workflow](.github/workflows/build.yml) on GitHub's own machines, with every
   test passed
 - Only by the one certificate named in [`tools/release/certificate.psd1`](tools/release/certificate.psd1), after the approval above. The

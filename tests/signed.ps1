@@ -6,7 +6,7 @@ $ErrorActionPreference = 'Stop'
 $check = Join-Path $PSScriptRoot '../tools/release/check_signed.ps1'
 $to = Join-Path $env:ProgramFiles 'MoleCam'
 Invoke-Setup (Resolve-Path $Setup).Path
-& $check (@('MoleCam.exe', 'MoleCamUpdate.exe', 'MoleCamSource.dll', 'molecam-probe.exe', 'unins000.exe') | ForEach-Object { Join-Path $to $_ })
+& $check (@('MoleCam.exe', 'MoleCamUpdate.exe', 'MoleCamSource.dll', 'unins000.exe') | ForEach-Object { Join-Path $to $_ })
 Uninstall-MoleCam
 if (Test-Path $to) { throw 'It did not remove itself' }
 Write-Host 'Signed setup program: installed, checked and removed'

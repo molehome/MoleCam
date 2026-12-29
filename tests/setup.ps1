@@ -5,14 +5,22 @@ function Invoke-Setup([string]$File) {
     $log = Join-Path $env:TEMP 'molecam-setup.log'
     $p = Start-Process $File '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
     if ($p.ExitCode) { Get-Content $log -Tail 40 -ErrorAction SilentlyContinue | Out-Host; throw "$(Split-Path $File -Leaf) returned $($p.ExitCode)" }
-    foreach ($name in 'MoleCam.exe', 'MoleCamUpdate.exe', 'MoleCamSource.dll', 'molecam-probe.exe', 'onnxruntime.dll') {
+    foreach ($name in 'MoleCam.exe', 'MoleCamUpdate.exe', 'MoleCamSource.dll', 'onnxruntime.dll') {
         $path = Join-Path $env:ProgramFiles "MoleCam\$name"
         if ($File -notmatch 'unins' -and -not (Test-Path $path)) { throw "Setup did not install $name" }
     }
-    $probe = Join-Path $env:ProgramFiles 'MoleCam\molecam-probe.exe'
-    if (Test-Path $probe) { Copy-Item $probe $viewer -Force }
+    foreach ($name in 'molecam-probe.exe', 'concrt140.dll') {   # which older versions came with
+        if (Test-Path (Join-Path $env:ProgramFiles "MoleCam\$name")) { throw "Setup left $name there" }
+    }
 }
-$viewer = Join-Path $env:TEMP 'molecam-viewer.exe'   # a copy, to look for the camera with once the program is gone
+
+# What the tests look at the camera with, as a call app would. It is not part of MoleCam, so it comes from the build.
+$probe = Join-Path $env:TEMP 'molecam-probe\molecam-probe.exe'
+function Get-Probe([string]$Build) {
+    New-Item (Split-Path $probe) -ItemType Directory -Force | Out-Null
+    Copy-Item (Join-Path $Build 'molecam-probe.exe') $probe -Force
+    Copy-Item (Join-Path $PSScriptRoot '../pictures') (Split-Path $probe) -Recurse -Force   # to know the cards by
+}
 
 # From the entry that Settings > Apps shows
 function Uninstall-MoleCam { Invoke-Setup (Get-ItemProperty $entry).UninstallString.Trim('"') }
@@ -30,6 +38,5 @@ function Get-Leftovers {
     foreach ($p in $places.GetEnumerator()) { if (Test-Path -LiteralPath $p.Value) { $p.Key } }
     if (Get-Process MoleCam -ErrorAction SilentlyContinue) { 'the running app' }
     if ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).MoleCam) { 'starting with Windows' }
-    if (Get-NetFirewallRule -DisplayName 'MoleCam: no network' -ErrorAction SilentlyContinue) { 'the firewall rule' }
-    if ((& $viewer '' 1) -match '^Camera: MoleCam') { 'the camera in Windows'' list' }   # as a call app would find it
+    if ((& $probe '' 1) -match '^Camera: MoleCam') { 'the camera in Windows'' list' }   # as a call app would find it
 }

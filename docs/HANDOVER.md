@@ -29,10 +29,21 @@ see (black, the mole, an empty room, a picture of your own). It has everything i
 - **Still to do before a release:** the television on the website shows only the zap and the fizzle; the newer ONNX Runtime (1b); signing (1);
   the project register.
 
+### The branch `leaner-setup`: the next one to go on with
+Made on 29 December from `vanish-styles` with `windows-signing` merged in, so it replaces both. It is still 0.8.0, and still not for `main` until there
+is a certificate. To make the release from it: 0.8.1, as above, and "Once he has it" under 1. The aim of the rest is to give virus scanners less to dislike:
+- **Setup** no longer runs `netsh`. It leaves the old firewall rule alone, and the README says how to take it away. It asks the app to close (`WM_CLOSE`) and waits up to
+  8 seconds before `taskkill`. `net stop` for the camera services is still there.
+- **Not installed any more:** `molecam-probe.exe`, which only the tests use and now bring themselves, and the parts of the Visual C++ runtime that nothing loads.
+- **The updater** has an answer of its own (6) for a download that was taken away. It used to say "Not genuine".
+- **The build** notes a fingerprint of each package and of ssign, and what signs them compares it: see `docs/RELEASING.md`.
+- **Not known:** whether this changes what any scanner says. Check the setup program on VirusTotal and on a real PC.
+
 ### 0. 0.7.0 is on hold
 On 27 December, Microsoft Defender blocked the 0.7.0 setup program as `Program:Win32/Wacapew.C!ml`: in the browser, and probably in MoleCam's own updater,
 which said "Not genuine, so refused". Its signature and build record are right. So 0.7.0 is a pre-release, which nobody is offered, and **0.6.1 is the
-newest release again**. Defender found nothing in 0.6.1 on the owner's PC that day. On VirusTotal, Microsoft flags only 0.7.0, and DeepInstinct only 0.6.1.
+newest release again**. Defender found nothing in 0.6.1 on the owner's PC that day. On VirusTotal, late on 28 December, nothing flagged 0.7.0 any more, Microsoft included,
+though six scanners timed out. DeepInstinct still flagged 0.6.1. Not yet tried again on a real PC.
 - **The website offers no download, since 28 December.** The owner chose to pause it, say openly that a couple of scanners flag MoleCam, and point people
   to this repository. Both 0.7.0, still a pre-release, and 0.6.1 can be had there on the same basis. MoleCam's own updater still offers 0.6.1.
   Keep the wording calm and exact: 0.6.1 is the last one that *Defender* did not flag, not the last that nothing flagged.
@@ -44,7 +55,6 @@ newest release again**. Defender found nothing in 0.6.1 on the owner's PC that d
   itself (`data-until`). Set `RELEASED` in `site/src/index.js`, and take the notes out of the README.
 - **0.7.1 is on `main`, not released.** It has no firewall rule, so its setup program is a new file, which Microsoft has not seen. Check it on VirusTotal
   and on a real PC before it is offered to anybody.
-- The updater should say that antivirus may have removed the download, when that is what happened.
 
 ### 1. A certificate for Windows
 SignPath did not accept MoleCam. The owner has ordered a certificate instead, and on 27 December was waiting to be verified. It must allow signing from GitHub's machines, so not one

@@ -18,6 +18,9 @@ jobs:
     name: build ${{ matrix.cpu }}
     runs-on: ${{ matrix.on }}
     timeout-minutes: 30
+    outputs:  # what each package must still be when it is made into a setup program, and signed. See tools/release/fingerprint.ps1
+      arm64: ${{ steps.mark.outputs.arm64 }}
+      x64: ${{ steps.mark.outputs.x64 }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
       - name: The website has the news of this version
@@ -37,8 +40,7 @@ jobs:
           Get-ChildItem $package -Recurse -File | Format-Table Length, Name
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
           $machine = @{ arm64 = 0xAA64; x64 = 0x8664 }['${{ matrix.cpu }}']
-          # Microsoft's vcruntime140_1.dll for ARM really is for Intel: only programs being emulated load it.
-          foreach ($f in Get-ChildItem $package -Recurse -File -Include *.exe, *.dll -Exclude vcruntime140_1.dll) {
+          foreach ($f in Get-ChildItem $package -Recurse -File -Include *.exe, *.dll) {
               $b = [IO.File]::ReadAllBytes($f.FullName); $is = [BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 60) + 4)
               if ($is -ne $machine) { throw "$($f.Name) is for another processor" }
           }
@@ -46,6 +48,12 @@ jobs:
               $i = $f.VersionInfo; Write-Host "$($f.Name): $($i.ProductName) $($i.ProductVersion), $($i.FileDescription)"
               if ($i.ProductName -ne 'MoleCam' -or $i.ProductVersion -ne $version) { throw "$($f.Name) does not say what it is" }
           }
+      - name: Note what was made
+        id: mark
+        shell: pwsh
+        run: |
+          $mark = ./tools/release/fingerprint.ps1 dist/MoleCam-${{ matrix.cpu }}
+          "${{ matrix.cpu }}=$mark" | Tee-Object -Append $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
           name: package-${{ matrix.cpu }}
@@ -69,6 +77,14 @@ jobs:
         with:
           pattern: package-*
           path: dist
+      - name: Check that they are what the build made
+        shell: pwsh
+        env:
+          ARM64: ${{ needs.build.outputs.arm64 }}
+          X64: ${{ needs.build.outputs.x64 }}
+        run: |
+          ./tools/release/fingerprint.ps1 dist/package-arm64 $env:ARM64
+          ./tools/release/fingerprint.ps1 dist/package-x64 $env:X64
       - name: Make the installer
         run: |
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
@@ -121,8 +137,9 @@ jobs:
       - name: Install it and look at it through Windows
         shell: pwsh
         run: |
-          npm install --prefix tests --no-save --no-package-lock puppeteer-core@24
-          ./tests/end_to_end.ps1 dist/MoleCam-setup.exe
+          npm ci --prefix tests --ignore-scripts  # exactly what tests/package-lock.json lists
+          if ($LASTEXITCODE) { exit 1 }
+          ./tests/end_to_end.ps1 dist/MoleCam-setup.exe build/Release
       - name: Update it, with forgeries first
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -192,11 +209,19 @@ jobs:
   signer:
     runs-on: windows-2025
     timeout-minutes: 30
+    outputs:
+      ssign: ${{ steps.mark.outputs.ssign }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
       - name: Build ssign
         shell: pwsh
         run: ./tools/release/get_ssign.ps1 -To signer
+      - name: Note what was made
+        id: mark
+        shell: pwsh
+        run: |
+          $mark = ./tools/release/fingerprint.ps1 signer/ssign.exe
+          "ssign=$mark" | Tee-Object -Append $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
         with:
           name: signer
@@ -205,7 +230,7 @@ jobs:
 
   # The signing of a release, with a throwaway certificate that only this machine believes, so that mistakes show before a release does.
   rehearse:
-    needs: [setup, signer]
+    needs: [build, setup, signer]
     name: rehearse signing
     runs-on: windows-2025
     timeout-minutes: 20
@@ -217,9 +242,21 @@ jobs:
           path: dist
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
         with: { name: signer, path: signer }
+      - name: Check that they are what the build made
+        shell: pwsh
+        env:
+          ARM64: ${{ needs.build.outputs.arm64 }}
+          X64: ${{ needs.build.outputs.x64 }}
+          SIGNER: ${{ needs.signer.outputs.ssign }}
+        run: |
+          ./tools/release/fingerprint.ps1 dist/package-arm64 $env:ARM64
+          ./tools/release/fingerprint.ps1 dist/package-x64 $env:X64
+          ./tools/release/fingerprint.ps1 signer/ssign.exe $env:SIGNER
       - name: Refuse what must be refused
         shell: pwsh
-        run: ./tests/signing.ps1 signer/ssign.exe dist/package-x64/MoleCam.exe
+        run: |
+          ./tests/fingerprint.ps1
+          ./tests/signing.ps1 signer/ssign.exe dist/package-x64/MoleCam.exe
       - name: Sign with a throwaway certificate, install, and remove
         shell: pwsh
         run: |
@@ -228,7 +265,7 @@ jobs:
 
   # Only for a tag such as v1.2.3, and only once molehome has approved it by hand. See docs/RELEASING.md.
   release:
-    needs: [try, rehearse]
+    needs: [build, signer, try, rehearse]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: windows-2025
     timeout-minutes: 30
@@ -256,6 +293,16 @@ jobs:
           path: dist
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
         with: { name: signer, path: signer }
+      - name: Check that they are what the build made
+        shell: pwsh
+        env:
+          ARM64: ${{ needs.build.outputs.arm64 }}
+          X64: ${{ needs.build.outputs.x64 }}
+          SIGNER: ${{ needs.signer.outputs.ssign }}
+        run: |
+          ./tools/release/fingerprint.ps1 dist/package-arm64 $env:ARM64
+          ./tools/release/fingerprint.ps1 dist/package-x64 $env:X64
+          ./tools/release/fingerprint.ps1 signer/ssign.exe $env:SIGNER
       - name: Sign for Windows, make the setup program, install it, and remove it
         shell: pwsh
         env:

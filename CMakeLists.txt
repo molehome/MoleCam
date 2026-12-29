@@ -132,6 +132,7 @@ if(WIN32)
   endforeach()
   target_compile_definitions(MoleCamUpdateTest PRIVATE MOLECAM_UPDATE_TEST)
 
+  # For the tests. It is not installed.
   add_executable(molecam-probe tools/probe.cpp)
   target_link_libraries(molecam-probe PRIVATE common ${MF})
 
@@ -164,9 +165,15 @@ if(WIN32)
   set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
   set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE)
   include(InstallRequiredSystemLibraries)
+  # Only the ones that something here loads. tests/no_network.py fails if one is missing.
+  set(CRT "msvcp140|msvcp140_1|vcruntime140")
+  if(CPU STREQUAL "x64")
+    string(APPEND CRT "|vcruntime140_1")
+  endif()
+  list(FILTER CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS INCLUDE REGEX "[/\\\\](${CRT})[.]dll$")
 
   set(P MoleCam-${CPU})
-  install(TARGETS MoleCam MoleCamUpdate molecam-probe RUNTIME DESTINATION ${P})
+  install(TARGETS MoleCam MoleCamUpdate RUNTIME DESTINATION ${P})
   install(TARGETS MoleCamSource RUNTIME DESTINATION ${P} ARCHIVE DESTINATION unused)
   install(FILES ${ORT_BIN}/onnxruntime.dll ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION ${P})
   install(DIRECTORY models pictures DESTINATION ${P})

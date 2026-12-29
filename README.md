@@ -52,7 +52,7 @@ Intel and AMD. The Intel and AMD version is new, and has not been tried on a rea
      **Run anyway**. If Windows or your antivirus names a threat, stop and [tell us](https://github.com/molehome/MoleCam/issues). If you are
      not sure, do not install it. On a work computer, ask your IT team first.
    - **It asks for administrator rights** because it copies files to Program Files, adds a camera to Windows, and restarts Windows'
-     camera services. It does not change your firewall. (Versions up to 0.7.0 added a rule to it. Newer ones take that away.) [Uninstalling](#remove) undoes all of it.
+     camera services. It does not change your firewall. (Versions up to 0.7.0 [added a rule](#the-old-firewall-rule) to it.) [Uninstalling](#remove) undoes all of it.
 4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.
    Using your webcam's microphone? Keep it selected in your call app. MoleCam only replaces the picture.
 
@@ -78,6 +78,12 @@ place:
     Start-Process "$env:ProgramFiles\MoleCam\MoleCam.exe" --unregister -Wait
     Remove-Item HKCU:\Software\MoleCam, $env:LOCALAPPDATA\MoleCam -Recurse
     Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run MoleCam -ErrorAction SilentlyContinue
+
+### The old firewall rule
+Versions up to 0.7.0 added a rule to Windows' firewall, called **MoleCam: no network**, which kept the app offline. Newer ones never touch the
+firewall, so if you had one of those, the rule stays. It does no harm. To take it away, run this in PowerShell as administrator:
+
+    Remove-NetFirewallRule -DisplayName 'MoleCam: no network'
 
 ## Use
 Click the tray icon, a ring with an orange centre, for its menu. To practise, open the Windows **Camera**
@@ -169,6 +175,7 @@ installed until you say so and Windows has asked for permission, and never while
 | BLUR IS NOT AVAILABLE | A file is missing, and it will not show your room by accident. Install again, or turn blur off |
 | CAMERA IS IN USE | Close the other app that is using your real webcam |
 | CAMERA ACCESS IS BLOCKED | Turn on camera access, and access for desktop apps, in Settings > Privacy & security > Camera |
+| An update that was not installed | If MoleCam says that antivirus may have removed it, please leave it at that and [let us know](https://github.com/molehome/MoleCam/issues). Nothing was changed |
 | The wrong camera | Pick another under **Webcam** in MoleCam's settings |
 | Blur you cannot turn off, or gestures that rarely work | Turn off background blur in your webcam's own settings, such as Logitech's app for a Brio. It blurs your hands before MoleCam sees them |
 | A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. **Show what it sees**, in Settings, gives the live measurements against what is needed. The menu and shortcuts do not need your hands to be seen |
@@ -198,7 +205,7 @@ With **Show what it sees** on, it also holds measurements of your hands.
   hold time and distance. `motion/motion.cpp` draws the effects.
 - Hands are followed on a second thread, so a slow picture there never holds up the video.
 - The camera takes pictures only from the `MoleCam.exe` installed beside it, so another program cannot pose as the app.
-- `installer/molecam.iss` is the setup program and the uninstaller, made with Inno Setup.
+- `installer/molecam.iss` is the setup program and the uninstaller, made with Inno Setup. It asks the app to close, and ends it by force only if that fails.
 - `motion/room.cpp` learns the room and fills in what is behind you. The painting takes seconds, so it has a thread of its own.
 - While others see black, the mole or your own picture, the live picture is not used at all. With an empty room it is, everywhere but where you are. An animation takes one to two seconds, so until it ends people can still see parts of you. If an effect fails, callers see a card, never the plain picture.
 - The models run on the processor with ONNX Runtime **1.26.0, on purpose**: later official builds can send usage figures to
@@ -206,7 +213,7 @@ With **Show what it sees** on, it also holds measurements of your hands.
 - **Choose picture** opens in a second MoleCam process, which never has the camera (`app/picture.cpp`). Windows' file window can show places on a
   network, and a picture file could be made to do harm, so both are kept away from the process that sees you. It gets only plain pixels.
 - **Nothing but the updater can go online,** and the code keeps that promise by itself. `tests/no_network.py` lists the parts of Windows that the
-  shipped programs may use, and fails the build at anything else. `tests/webcam.ps1` has Windows record every connection while the app is put to
+  shipped programs may use, and fails the build at anything else, or if a file they need is missing. `tests/webcam.ps1` has Windows record every connection while the app is put to
   work, and fails if the app made or tried one.
 
 ## Build and test
@@ -221,7 +228,7 @@ On Windows with Visual Studio 2022 or later and its C++ tools. For Intel and AMD
 Every push that changes more than `site/` does this on GitHub for both kinds of processor, makes one setup program for both, and then:
 - `tests/end_to_end.ps1` runs the setup program, looks at the camera through Windows and Microsoft Edge, then uninstalls it and checks
   that nothing is left
-- `tests/update.ps1` tries forged, damaged, swapped and older updates, then installs a real one
+- `tests/update.ps1` tries forged, damaged, swapped, missing and older updates, then installs a real one
 - `tests/webcam.ps1` puts it through a rough day with fake webcams: unplugged, frozen, busy and refusing to start; pause, blur,
   black, freeze and a thumbs up; two apps at once; the camera service restarting; 40 quick openings; and a long watch for leaks
 

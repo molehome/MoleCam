@@ -1,0 +1,9 @@
+{
+  "name": "molecam-tests",
+  "description": "What tests/browser_test.mjs needs. No part of MoleCam.",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "puppeteer-core": "24.43.1"
+  }
+}

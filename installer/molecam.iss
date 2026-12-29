@@ -42,6 +42,12 @@ ConfirmUninstall=Remove MoleCam, its camera, its settings and its log?%n%nClose 
 [InstallDelete]
 ; From the zip that came before this installer, or an older version
 Type: files; Name: "{app}\uninstall.ps1"
+Type: files; Name: "{app}\molecam-probe.exe"
+Type: files; Name: "{app}\concrt140.dll"
+Type: files; Name: "{app}\msvcp140_2.dll"
+Type: files; Name: "{app}\msvcp140_atomic_wait.dll"
+Type: files; Name: "{app}\msvcp140_codecvt_ids.dll"
+Type: files; Name: "{app}\vcruntime140_1.dll"
 Type: filesandordirs; Name: "{app}\models"
 Type: filesandordirs; Name: "{app}\licences"
 Type: filesandordirs; Name: "{app}\pictures"
@@ -71,10 +77,6 @@ Filename: "{app}\MoleCam.exe"; Description: "Start MoleCam"; Flags: postinstall 
 Filename: "{win}\explorer.exe"; Parameters: """{app}\MoleCam.exe"""; Flags: nowait; Check: Relaunch
 
 [Code]
-const
-  Rule = 'MoleCam: no network';
-  Rules = 'SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules';
-
 function Relaunch: Boolean;
 var
   I: Integer;
@@ -100,24 +102,38 @@ begin
   Sleep(1000);
 end;
 
-procedure StopApp;
+{ A program that is running cannot be opened for writing, whoever started it. }
+function Running(const Name: String): Boolean;
+var
+  F: TFileStream;
 begin
-  RunQuietly(ExpandConstant('{sys}\taskkill.exe'), '/f /im MoleCam.exe');
+  Result := False;
+  if not FileExists(Name) then exit;
+  try
+    F := TFileStream.Create(Name, fmOpenReadWrite);
+    F.Free;
+  except
+    Result := True;
+  end;
 end;
 
-{ Versions up to 0.7.0 added a firewall rule. This one does not touch the firewall, except to take that rule away where it is found. }
-procedure RemoveOldRule;
+{ Asks MoleCam to close, as its menu does. Ended by force only if it is still there after that: stuck, or in another person's session. }
+procedure StopApp;
 var
-  Names: TArrayOfString;
-  Value: String;
+  App: String;
+  Window: HWND;
   I: Integer;
-  Found: Boolean;
 begin
-  Found := False;
-  if RegGetValueNames(HKLM, Rules, Names) then
-    for I := 0 to GetArrayLength(Names) - 1 do
-      if RegQueryStringValue(HKLM, Rules, Names[I], Value) and (Pos('|Name=' + Rule + '|', Value) > 0) then Found := True;
-  if Found then RunQuietly(ExpandConstant('{sys}\netsh.exe'), 'advfirewall firewall delete rule name="' + Rule + '"');
+  App := ExpandConstant('{app}\MoleCam.exe');
+  Window := FindWindowByClassName('MoleCamTray');
+  if Window <> 0 then begin
+    PostMessage(Window, 16, 0, 0);  { WM_CLOSE }
+    for I := 1 to 80 do begin
+      Sleep(100);
+      if not Running(App) then break;
+    end;
+  end;
+  if Running(App) then RunQuietly(ExpandConstant('{sys}\taskkill.exe'), '/f /im MoleCam.exe');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -125,11 +141,6 @@ begin
   StopApp;
   if FileExists(ExpandConstant('{app}\MoleCamSource.dll')) then StopCameraServices;
   Result := '';
-end;
-
-procedure CurStepChanged(CurStep: TSetupStep);
-begin
-  if CurStep = ssPostInstall then RemoveOldRule;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
@@ -141,7 +152,6 @@ begin
         { Off the camera list first, so that an open call cannot load the DLL again. }
         RunQuietly(ExpandConstant('{app}\MoleCam.exe'), '--unregister --quiet');
         StopCameraServices;
-        RemoveOldRule;
       end;
     usPostUninstall:
       begin
