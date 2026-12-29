@@ -3,8 +3,10 @@
 #include <commctrl.h>
 #include <mfapi.h>
 #include <shellapi.h>
+#include <shlobj.h>
 
 #include <algorithm>
+#include <filesystem>
 #include <string>
 #include <thread>
 #include <utility>
@@ -37,6 +39,7 @@ UINT taskbar_created;
 Updates updates;
 bool blur_at_start = true;  // what the settings window shows. The menu changes only how it is now
 bool look_daily = false, offered = false;  // offered: the last bubble was about an update
+bool leaving = false;                      // MoleCam is being uninstalled
 Updates::Ask asked = Updates::kQuietly;    // the last thing asked of the updater
 std::wstring looked;                       // what came of it, for the settings window
 
@@ -553,6 +556,10 @@ LRESULT CALLBACK Handle(HWND window, UINT message, WPARAM w, LPARAM l) {
             return 0;
         case kAskInCall:
             return engine.Watched();
+        case kLeave:
+            leaving = true;
+            DestroyWindow(window);
+            return 0;
         case kUpdated:
             UpdaterSaid(window, int(w), Updates::Ask(l));
             return 0;
@@ -590,12 +597,23 @@ bool Has(const wchar_t* option) {
     return found;
 }
 
+// Takes away everything that MoleCam keeps for this person: the camera in their list, their settings, and the log and picture. For uninstalling.
+HRESULT Forget() {
+    const HRESULT hr = RemoveCamera();
+    RegDeleteKeyValueW(HKEY_CURRENT_USER, kRun, L"MoleCam");
+    RegDeleteTreeW(HKEY_CURRENT_USER, kSettings);
+    PWSTR base = nullptr;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &base))) {
+        std::error_code ignored;
+        std::filesystem::remove_all(std::filesystem::path(base) / L"MoleCam", ignored);
+    }
+    CoTaskMemFree(base);
+    return hr;
+}
+
 int Main(HINSTANCE instance) {
     const bool quiet = Has(L"--quiet");
-    if (Has(L"--unregister")) {
-        const HRESULT hr = RemoveCamera();
-        return FAILED(hr) ? Fail(L"The camera could not be removed.", hr, quiet) : 0;
-    }
+    if (Has(L"--forget")) return FAILED(Forget()) ? 1 : 0;  // logs nothing, or there would be a log again
     const HANDLE only = CreateMutexW(nullptr, FALSE, L"MoleCam.Running");
     if (!only || GetLastError() == ERROR_ALREADY_EXISTS) return 0;
 
@@ -630,6 +648,7 @@ int Main(HINSTANCE instance) {
         TranslateMessage(&message);
         DispatchMessageW(&message);
     }
+    if (leaving) Forget();  // first, in case the next part does not end well
     // A webcam driver that has hung must not keep the app from closing.
     std::thread([] { Sleep(5000); Log(L"The webcam did not let go; closing anyway"); TerminateProcess(GetCurrentProcess(), 0); }).detach();
     engine.Stop();

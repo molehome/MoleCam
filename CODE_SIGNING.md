@@ -1,8 +1,8 @@
 # Code signing policy
 
-**Status, 29 December 2026: we have a certificate, and have not released anything signed with it yet.** Version 0.8.1 is to be the first. The
-[steps that use it](docs/RELEASING.md#once-the-windows-certificate) have been rehearsed, but not yet with the real certificate. Versions up to
-0.7.0 are not signed for Windows, so Windows cannot say who made them.
+**Status, 29 December 2026: from version 0.8.1, MoleCam is signed for Windows.** 0.8.1 was a pre-release, and 0.8.2 is to be the first signed version
+that MoleCam offers as an update. [How it is signed](docs/RELEASING.md#once-the-windows-certificate). Versions up to 0.7.0 are not signed for
+Windows, so Windows cannot say who made them.
 
 **The publisher that Windows should show is `Open Source Developer Oliver Bell`.** The certificate is from [Certum](https://www.certum.eu/en/), a
 certificate authority in Poland, which checked who he is. A signature says who made a file, and that nobody has changed it since. It does not say that the file is
