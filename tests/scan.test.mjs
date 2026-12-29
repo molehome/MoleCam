@@ -110,3 +110,26 @@ test('scans that never finish are given up', async () => {
     assert.ok(vt.calls.length < 130, `${vt.calls.length} calls`);
     calm(vt.calls);
 });
+
+test('a flag that is an hour old is looked at again, and a new one is not', async () => {
+    const flagged = { ...clean(), Microsoft: { category: 'malicious', result: 'X!ml' } };
+    for (const [minutes, asks] of [[90, 1], [10, 0]]) {
+        const vt = pretend((url, { method }, calls, time) => method === 'POST' ? json(200, { data: { id: 'x' } })
+            : url.includes('/analyses/') ? json(200, { data: { attributes: { status: 'completed', results: clean() } } })
+            : json(200, { data: { attributes: { last_analysis_results: flagged, last_analysis_date: time / 1000 - minutes * 60, last_submission_date: time / 1000 - 60 } } }));
+        const { good } = table(await scan([file('a')], vt.options));
+        assert.equal(vt.calls.filter(c => c.method === 'POST').length, asks);
+        assert.equal(good, asks === 1);
+        calm(vt.calls);
+    }
+});
+
+test('a flag stays when the new scan does not finish', async () => {
+    const flagged = { ...clean(), Microsoft: { category: 'malicious', result: 'X!ml' } };
+    const vt = pretend((url, { method }) => method === 'POST' ? json(200, { data: { id: 'x' } })
+        : url.includes('/analyses/') ? json(200, { data: { attributes: { status: 'queued' } } })
+        : json(200, { data: { attributes: { last_analysis_results: flagged, last_analysis_date: 1 } } }));
+    const { text, good } = table(await scan([file('a')], vt.options));
+    assert.ok(!good);
+    assert.match(text, /1 of 1 files flagged/);
+});

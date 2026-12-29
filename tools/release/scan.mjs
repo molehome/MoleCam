@@ -15,6 +15,7 @@ export const GAP = 20_000;           // between calls: 3 a minute, of the 4 allo
 export const MOST = 200;             // calls in one run, of the 500 allowed in a day
 const ROUND = 3 * MINUTE;            // between looks at the same scan
 const LONGEST = 45 * MINUTE;         // to wait for the scans altogether
+const OLD = 60 * MINUTE;             // a report with a flag in it is asked for again after this
 const RECENT = 30 * MINUTE;          // a file given to VirusTotal this lately may still be in its queue
 const BIG = 32 * 1024 * 1024;        // above this, VirusTotal wants the file at an address of its own
 export const ENOUGH = 40;            // scanners that must have given a verdict. About 55 to 70 usually do
@@ -96,7 +97,11 @@ export async function scan(files, { key, fetch = globalThis.fetch, wait = sleep,
         const todo = [];
         for (const row of rows) {
             const found = await look(row.file);
-            if (found && settle(row, found.attributes.last_analysis_results)) say(`${row.file.name}: it has a report`);
+            const full = found && settle(row, found.attributes.last_analysis_results);
+            // A flag may have been put right since: scanners do not go back and change old reports
+            const stale = full && row.flagged.length && now() - (found.attributes.last_analysis_date ?? 0) * 1000 > OLD;
+            if (full && !stale) say(`${row.file.name}: it has a report`);
+            else if (stale) todo.push([row, true]);
             else if (found && now() - (found.attributes.last_submission_date ?? 0) * 1000 < RECENT) young.push(row);
             else todo.push([row, !!found]);
         }

@@ -81,7 +81,7 @@ What it is given becomes public, so only ever give it files that are public alre
      ends with a table for all seven signed files. It fails if a scanner objects, or if there is no full answer: at least 40 scanners, and Microsoft among
      them. The website and the release link to the setup program's report. Report a false alarm to the scanner that raised it.
    - To run the scan again, choose **Run workflow** on that page and give the tag. That is always safe: it signs and publishes nothing, and asks VirusTotal only for
-     what is missing. The files inside the setup program are there for 30 days.
+     what is missing, and for a new look at a file that was flagged more than an hour ago. The files inside the setup program are there for 30 days.
    - Each signed program inside the setup program is at the bottom of the run's page as well, for 30 days, under **Artifacts**, to see which one a scanner
      objects to. You have to be signed in to GitHub. Their SHA-256s are on the same page. Send [Microsoft](https://www.microsoft.com/wdsi/filesubmission)
      only what is flagged. Its form takes up to 500 MB.
