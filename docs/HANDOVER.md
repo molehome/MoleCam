@@ -6,24 +6,23 @@ What can wait for a later version is in [BACKLOG.md](BACKLOG.md).
 ## Where things are
 | | |
 |---|---|
-| Newest version | **0.7.0** (27 December), withdrawn to a pre-release the same day: see 0 below, for ARM, Intel and AMD: it adds clapping. Its files, signature and build record were checked. Signed for updates with molehome's key, but not signed for Windows |
-| Website | [molecam.fyi](https://molecam.fyi), live, from `site/`. **Its download has been paused since 28 December**: see 0 below |
-| Tried on a real laptop | 0.5.0 or earlier, in Teams: vanishing (black, mole, empty room) and zoom work well, thumbs up less so before 0.4.1 |
+| Newest version | **0.8.2** (29 December), for ARM, Intel and AMD: the first signed for Windows that is offered to everyone |
+| Website | [molecam.fyi](https://molecam.fyi), live, from `site/`, with the download back since 29 December |
+| Tried on a real laptop | 0.8.2 on the owner's ARM Dell, which "appears to function as designed" (29 December). In Teams, 0.5.0 or earlier |
 | Not known to be tried on a real laptop yet | Clapping, anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
 
 ## Next
 
-### 0.8.2 is the next release, and 0.8.1 is skipped
-Decided by the owner on 29 December: **the same version everywhere,** GitHub, the updater and the Microsoft Store. 0.8.1 stays a pre-release for good: it was
-signed that day without trouble, and VirusTotal found nothing in its setup program, Microsoft included. 0.8.2 was signed on 29 December and is a pre-release. **Next, in this order:**
-1. VirusTotal: see the newest [Virus scan](https://github.com/molehome/MoleCam/actions/workflows/scan.yml), new that day, and "The virus scan" in `docs/RELEASING.md`.
-   **On hold since that evening:** six of the seven files are clean, but Microsoft alone, of 70, calls `MoleCamUpdate.exe` for Intel and AMD `Trojan:Win32/Wacatac.C!ml`,
-   a guess by machine learning. Only its online check does. The owner sent it to Microsoft. When they clear it, run the scan once more. Do not rebuild, or it all starts again.
-2. Defender on the Latitude, without installing it.
-3. Merge `privacy-0.8.1` when he says so, with the day's date: 0.8.2 does things that only the new policy describes.
-4. He makes it the latest, and at once updates the Latitude with **Look now**. Then a real call, and Blur on and off from the menu a dozen times: on 29 December that
-   check failed once in one of several builds of the same code (`blurred from the menu`, ARM), probably because the machine was slow.
-5. He submits it to the Store.
+### 0.8.2 is out, and 0.8.1 was skipped
+Made the latest on 29 December 2026 by the owner, who wants **the same version everywhere:** GitHub, the updater and the Microsoft Store. 0.8.1 stays a pre-release for good.
+The website offers downloads again, and the new privacy policy went up first.
+- **Scanners:** Microsoft alone, of 70, called `MoleCamUpdate.exe` for Intel and AMD `Trojan:Win32/Wacatac.C!ml` that evening. After the owner reported it, Microsoft's online check
+  found nothing, and all seven files were clean on VirusTotal at 22:55. Microsoft's final decision was still pending. **If it comes back,** make 0.8.2 a pre-release again, and see
+  "To take the download offline" in `site/README.md`.
+- It installs and works on the owner's ARM laptop. Installed by hand, so nobody has tried **updating** to 0.8.2 from an older version.
+- [ ] Blur on and off from the menu a dozen times: on 29 December that check failed once in one of several builds of the same code (`blurred from the menu`, ARM), probably
+      because the machine was slow.
+- [ ] He submits it to the Store, as an EXE. **Never run the release job for v0.8.2 again:** the file at its address must not change.
 
 0.8.2 is for the **Microsoft Store**, which checks that uninstalling leaves nothing. In 0.8.1, if one person uses MoleCam and another's administrator password
 removes it, the first keeps a dead camera in their list, and their settings. Found on 29 December with the signed file (branch `store-exe`, a test only).
@@ -36,13 +35,12 @@ removes it, the first keeps a dead camera in their list, and their settings. Fou
 - **The Store takes our setup program as an EXE.** What to enter, and the text, are in the owner's private document "MoleCam: Microsoft Store submission".
   Submit 0.8.2 or later, not 0.8.1. The file at its address must never change after that, so never run that version's release job again.
 
-**The website must not change until the release is known to pass the virus scanners** (the owner, 29 December). What is new in `index.html` is marked `data-from` 0.8.1
-or 0.8.2, and stays hidden until then. `privacy.html` has no such marks, so its new version waits on the branch `privacy-0.8.1`. What the owner has not
-decided: when the website's download comes back (see 0 below).
+**A release's news and policy wait for the scanners** (the owner, 29 December): the website changes only once the release is known to pass them. Mark news with
+`data-from`. `privacy.html` has no such marks, so keep a new version of it on a branch until then.
 
 ### The branch `vanish-styles`: 0.8.0, not on `main` and not to be released
 It was made to be tried unsigned. On 29 December the owner chose not to, and to go straight to a signed version. Do not tag 0.8.0.
-0.6.1 stays the one on offer until then. The branch itself is now part of `leaner-setup`.
+The branch itself is now part of `leaner-setup`.
 
 Two lists in Settings replace the three buttons and the zap box: how you go (Zap, Fizzle, Burrow, Plughole, Timber, Surprise me, none) and what others
 see (black, the mole, an empty room, a picture of your own). It has everything in 0.7.1, whose news is now part of 0.8.2's.
@@ -67,23 +65,6 @@ Made on 29 December from `vanish-styles` with `windows-signing` merged in, so it
 - **Each signed program can be had by itself,** for the virus scan and Microsoft (`tools/release/for_scanning.ps1`), at the bottom of the release's run.
 - **A release now stays a pre-release** until the owner makes it the latest by hand. Before, approving the signing offered it to everyone at once. The
   change is in the `release` job, which only a real release runs, and it worked for 0.8.1.
-- **Not known:** whether this changes what any scanner says. Check the setup program on VirusTotal and on a real PC.
-
-### 0. 0.7.0 is on hold
-On 27 December, Microsoft Defender blocked the 0.7.0 setup program as `Program:Win32/Wacapew.C!ml`: in the browser, and probably in MoleCam's own updater,
-which said "Not genuine, so refused". Its signature and build record are right. So 0.7.0 is a pre-release, which nobody is offered, and **0.6.1 is the
-newest release again**. Defender found nothing in 0.6.1 on the owner's PC that day. On VirusTotal, late on 28 December, nothing flagged 0.7.0 any more, Microsoft included,
-though six scanners timed out. DeepInstinct still flagged 0.6.1. Not yet tried again on a real PC.
-- **The website offers no download, since 28 December.** The owner chose to pause it, say openly that a couple of scanners flag MoleCam, and point people
-  to this repository. Both 0.7.0, still a pre-release, and 0.6.1 can be had there on the same basis. MoleCam's own updater still offers 0.6.1.
-  Keep the wording calm and exact: 0.6.1 is the last one that *Defender* did not flag, not the last that nothing flagged.
-- **To bring the website's download back,** when he says so: set `HELD` to `false` in `site/src/index.js`. Then put back the README's first line, its
-  note under Install, and its steps 1 and 2, which said that molecam.fyi shows the SHA-256 after checking the signature.
-- The owner reports what is flagged to Microsoft at microsoft.com/wdsi/filesubmission. The form takes up to 500 MB.
-- **To bring 0.7.0 back:** check the file on VirusTotal and download it on a real PC, then make it the latest release. The website's note about it goes by
-  itself (`data-until`). Set `RELEASED` in `site/src/index.js`, and take the notes out of the README.
-- **0.7.1 is on `main`, not released.** It has no firewall rule, so its setup program is a new file, which Microsoft has not seen. Check it on VirusTotal
-  and on a real PC before it is offered to anybody.
 
 ### 1. A certificate for Windows
 SignPath did not accept MoleCam. The owner has ordered a certificate instead, and on 27 December was waiting to be verified. It must allow signing from GitHub's machines, so not one

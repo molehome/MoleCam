@@ -1,6 +1,6 @@
 # MoleCam
 
-**[molecam.fyi](https://molecam.fyi)** shows what it does. Downloads from the site are [paused](#install) for now.
+**[molecam.fyi](https://molecam.fyi)** shows what it does, and has the download.
 
 A camera for Windows 11 that sits between your webcam and your video calls. It blurs your room and answers to your hands.
 You pick **MoleCam** as your camera in Teams, Meet or Zoom.
@@ -31,22 +31,14 @@ under the GPL 3.0 or later, and none of its code is used here. If you are on Lin
 You need Windows 11 and administrator rights. From version 0.6.0, the same setup program is for ARM processors, such as Snapdragon, and for
 Intel and AMD. The Intel and AMD version is new, and has not been tried on a real laptop yet, so please say how it goes.
 
-> **Downloads from molecam.fyi are paused for now.** Something MoleCam does is setting off a couple of virus scanners. We are confident it is a false
-> alarm, and are working out the right fix. All the code is here to review, and you are welcome to download either of these:
-> - **[0.7.0](https://github.com/molehome/MoleCam/releases/tag/v0.7.0)** adds applause. We believe it is clean. Microsoft Defender flags it as possibly
->   unwanted software (`Program:Win32/Wacapew.C!ml`), and we have asked Microsoft to take another look.
-> - **[0.6.1](https://github.com/molehome/MoleCam/releases/tag/v0.6.1)** is the last one that Microsoft Defender did not flag.
->
-> If your antivirus stops it, please leave it at that and [let us know](https://github.com/molehome/MoleCam/issues).
-
-1. Download **MoleCam-setup.exe** from the [release](https://github.com/molehome/MoleCam/releases) you want.
-2. **Check it, if you like.** The release's page links to what dozens of virus scanners say about it, and shows the SHA-256 of the real file. To see
-   your copy's, type this in PowerShell, in the folder it is in:
+1. Download **MoleCam-setup.exe** from the [newest release](https://github.com/molehome/MoleCam/releases/latest).
+2. **Check it, if you like.** [molecam.fyi](https://molecam.fyi/#install) links to what dozens of virus scanners say about it, and shows the SHA-256
+   of the real file, after checking molehome's signature on it. To see your copy's, type this in PowerShell, in the folder it is in:
 
        Get-FileHash .\MoleCam-setup.exe
 
    That only reads the file. If the two differ, delete it. Do not rely on the SHA-256 on the release's page alone: whoever could swap the file could
-   change that too. So [check where it was built](#check-where-it-was-built) as well.
+   change that too. You can also [check where it was built](#check-where-it-was-built).
 3. Close your calls, then double-click **MoleCam-setup.exe**.
    - **Windows may warn you.** Versions up to 0.7.0 are not signed for Windows, so Windows cannot say who made them. From 0.8.1, MoleCam is
      [signed](CODE_SIGNING.md), and the publisher should be **Open Source Developer Oliver Bell**. If Windows shows another one for those, or none, do
@@ -65,9 +57,9 @@ MoleCam then [offers newer versions itself](#updates). You can also run a newer 
 This is optional. From version 0.6.1, GitHub keeps a signed public record of the commit and workflow that built each setup program. To check a
 download against it, with the [GitHub command line](https://cli.github.com) installed and signed in:
 
-    gh attestation verify .\MoleCam-setup.exe --repo molehome/MoleCam --signer-workflow molehome/MoleCam/.github/workflows/build.yml --source-ref refs/tags/v0.6.1 --deny-self-hosted-runners
+    gh attestation verify .\MoleCam-setup.exe --repo molehome/MoleCam --signer-workflow molehome/MoleCam/.github/workflows/build.yml --source-ref refs/tags/v0.8.2 --deny-self-hosted-runners
 
-Put the version you downloaded in place of `0.6.1`. It shows that GitHub's own machines built that exact file from that tag of this repository.
+Put the version you downloaded in place of `0.8.2`. It shows that GitHub's own machines built that exact file from that tag of this repository.
 It does not show that the code is safe: for that, read it. Version 0.6.0 and earlier have no such record.
 
 ## The AI engine and Microsoft

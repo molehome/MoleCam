@@ -6,7 +6,7 @@ const FRESH = 5 * 60, KEEP = 7 * 24 * 3600;  // seconds: when to look again, and
 
 async function release(ctx) {
   // Give the key a new number when a release is withdrawn, or each place that remembers it offers it once more.
-  const cache = caches.default, key = new Request('https://molecam.fyi/_release4');
+  const cache = caches.default, key = new Request('https://molecam.fyi/_release5');
   const kept = await cache.match(key).then(r => r?.json()).catch(() => null);
   const look = async () => {
     const found = await newest();
@@ -24,15 +24,16 @@ async function release(ctx) {
 
 const text = value => ({ element: e => { e.setInnerContent(value); } });
 const show = { element: e => { e.removeAttribute('hidden'); } }, remove = { element: e => { e.remove(); } };
-const RELEASED = '0.6.1';  // to go by if GitHub does not answer: at least this has been released
-// While this is true the page offers no download, and says why (the parts marked data-held). Set it to false to go back to normal.
-const HELD = true;
+const RELEASED = '0.8.2';  // to go by if GitHub does not answer: at least this has been released
+// While this is true the page offers no download, and says why (the parts marked data-held). While it is false, those are left out.
+const HELD = false;
 function fill(page, r) {
   const version = r?.version || RELEASED;
   page = new HTMLRewriter().on('[data-from], [data-until]', { element: e => {
     if (!belongs(version, e.getAttribute('data-from'), e.getAttribute('data-until'))) e.remove();
   } }).transform(page);
   if (HELD) return new HTMLRewriter().on('[data-held]', show).on('[data-get]', remove).on('[data-steps]', remove).transform(page);
+  page = new HTMLRewriter().on('[data-held]', remove).transform(page);
   if (!r) return page;  // the page then sends people to GitHub, and asks them to come back before running it
   if (r.state !== 'good') return new HTMLRewriter().on('[data-warning]', show).on('[data-get]', remove).on('[data-check]', remove).transform(page);
   const file = `${RELEASES}/download/v${r.version}/MoleCam-setup.exe`;
