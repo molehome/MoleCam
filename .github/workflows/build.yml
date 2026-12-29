@@ -380,3 +380,15 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { path: 'scan/MoleCamSource-x64.dll', archive: false, retention-days: 30, if-no-files-found: error }
         continue-on-error: true
+
+  # Sets off the virus scan as a run of its own, so that a scan that fails is never a reason to run the release again. See scan.yml.
+  scan:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run scan.yml -R "$GITHUB_REPOSITORY" --ref main -f "tag=$GITHUB_REF_NAME"

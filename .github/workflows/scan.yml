@@ -1,0 +1,51 @@
+name: Virus scan
+run-name: Virus scan of ${{ inputs.tag }}
+# What VirusTotal says about the signed files of a release. A release starts it, and it can be run again by hand, as often as needed: it signs
+# nothing and publishes nothing. See docs/RELEASING.md.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release, for example v1.2.3
+        required: true
+permissions:
+  contents: read
+  actions: read  # for the files that the release's run set out
+concurrency:
+  group: virustotal  # one at a time: the limit belongs to the key, not to the run
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node --test tests/scan.test.mjs
+      - name: Get the signed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'That is not a tag such as v1.2.3'; exit 1; }
+          mkdir files
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p MoleCam-setup.exe -p update.txt -D files
+          # What is offered to people must be what is scanned
+          hash=$(sha256sum files/MoleCam-setup.exe | cut -d' ' -f1)
+          grep -qi "$hash" files/update.txt || { echo 'The setup program is not the one in update.txt'; exit 1; }
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?branch=$TAG&event=push&per_page=1" --jq '.workflow_runs[0].id')
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" > artifacts.json
+          for name in MoleCam-{arm64,x64}.exe MoleCamUpdate-{arm64,x64}.exe MoleCamSource-{arm64,x64}.dll; do
+            found=$(jq -r --arg n "$name" '[.artifacts[] | select(.name == $n and (.expired | not))] | sort_by(.created_at) | last | select(.) | "\(.id) \(.digest)"' artifacts.json)
+            [ -n "$found" ] || { echo "$name is not on the run any more: they are kept for 30 days"; exit 1; }
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/${found% *}/zip" > "files/$name"
+            [ "sha256:$(sha256sum "files/$name" | cut -d' ' -f1)" = "${found#* }" ] || { echo "$name did not arrive whole"; exit 1; }
+          done
+          sha256sum files/*.exe files/*.dll
+      - name: Ask VirusTotal
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: node tools/release/scan.mjs files

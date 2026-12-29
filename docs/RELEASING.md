@@ -55,6 +55,16 @@ that use it compare it first: the two packages, and ssign itself. The fingerprin
 it uses. It is built where there are no secrets. Read what changed before moving to a newer one. Its output is never shown, so a failure
 gives only a short reason.
 
+## The virus scan
+`tools/release/scan.mjs`, tried against a pretend VirusTotal by `tests/scan.test.mjs`. It needs the owner's VirusTotal key, `VT_API_KEY`, under **Settings > Secrets and variables >
+Actions**. The key can only ask VirusTotal things, so it does not wait for approval as the signing secrets do. For a new one, see
+[VirusTotal](https://www.virustotal.com/gui/my-apikey).
+
+**Go easy on VirusTotal.** The free key allows 4 calls a minute and 500 a day. The scan makes at most 3 a minute and 200 in a run, one run at a time. It reads
+the reports that exist before it asks for work, does not queue a file twice, and when told to slow down it waits, then stops. Keep it so, and do not run it on
+ordinary builds. The free key is [not for commercial products](https://docs.virustotal.com/reference/public-vs-premium-api): look at that again if MoleCam ever costs money.
+What it is given becomes public, so only ever give it files that are public already.
+
 ## Each release
 1. Set the version in `CMakeLists.txt`, and write its news at the top of **What's new** in `site/public/index.html`, marked
    `data-from="1.2.3"`. The build fails without it. The website shows it by itself once that version is out, and not before. Mark anything else
@@ -67,9 +77,11 @@ gives only a short reason.
    job again. Then it adds the setup program, `update.txt`, `update.sig`, and the website's copies of those two, `site.txt` and `site.sig`. **It is
    still a pre-release:** no copy of MoleCam is offered it, and molecam.fyi does not mention it. But anyone can see and download it on GitHub.
 5. **Check the signed file while it is a pre-release:**
-   - Give [VirusTotal](https://www.virustotal.com/gui/home/url) its download address, or the file itself. From an address it scans the file too, a few
-     minutes later. The website and the release link to its report, and the link leads nowhere until this is done. Report a false alarm to the
-     scanner that raised it.
+   - **VirusTotal is asked by itself.** The release starts a run of its own, [Virus scan](https://github.com/molehome/MoleCam/actions/workflows/scan.yml), whose page
+     ends with a table for all seven signed files. It fails if a scanner objects, or if there is no full answer: at least 40 scanners, and Microsoft among
+     them. The website and the release link to the setup program's report. Report a false alarm to the scanner that raised it.
+   - To run the scan again, choose **Run workflow** on that page and give the tag. That is always safe: it signs and publishes nothing, and asks VirusTotal only for
+     what is missing. The files inside the setup program are there for 30 days.
    - Each signed program inside the setup program is at the bottom of the run's page as well, for 30 days, under **Artifacts**, to see which one a scanner
      objects to. You have to be signed in to GitHub. Their SHA-256s are on the same page. Send [Microsoft](https://www.microsoft.com/wdsi/filesubmission)
      only what is flagged. Its form takes up to 500 MB.

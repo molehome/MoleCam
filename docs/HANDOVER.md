@@ -14,9 +14,9 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 
 ### 0.8.2 is the next release, and 0.8.1 is skipped
 Decided by the owner on 29 December: **the same version everywhere,** GitHub, the updater and the Microsoft Store. 0.8.1 stays a pre-release for good: it was
-signed that day without trouble, and VirusTotal found nothing in its setup program, Microsoft included. 0.8.2 is on `main`, not released. **Next, in this order:**
-1. He tags `v0.8.2` as a pre-release, and approves the signing.
-2. VirusTotal, and Defender on the Latitude without installing it.
+signed that day without trouble, and VirusTotal found nothing in its setup program, Microsoft included. 0.8.2 was signed on 29 December and is a pre-release. **Next, in this order:**
+1. VirusTotal: see the newest [Virus scan](https://github.com/molehome/MoleCam/actions/workflows/scan.yml), new that day, and "The virus scan" in `docs/RELEASING.md`.
+2. Defender on the Latitude, without installing it.
 3. Merge `privacy-0.8.1` when he says so, with the day's date: 0.8.2 does things that only the new policy describes.
 4. He makes it the latest, and at once updates the Latitude with **Look now**. Then a real call, and Blur on and off from the menu a dozen times: on 29 December that
    check failed once in one of several builds of the same code (`blurred from the menu`, ARM), probably because the machine was slow.
@@ -61,7 +61,7 @@ Made on 29 December from `vanish-styles` with `windows-signing` merged in, so it
 - **The build** notes a fingerprint of each package and of ssign, and what signs them compares it: see `docs/RELEASING.md`.
 - **ONNX Runtime is 1.32.0,** no longer 1.26.0, and what it can report is on the README, the website and in the privacy policy: see 1b.
 - **GitHub's actions and `puppeteer-core`** are at their newest: see "Keeping things up to date" in `docs/RELEASING.md`.
-- **Each signed program can be had by itself,** for VirusTotal and Microsoft (`tools/release/for_scanning.ps1`), at the bottom of the release's run.
+- **Each signed program can be had by itself,** for the virus scan and Microsoft (`tools/release/for_scanning.ps1`), at the bottom of the release's run.
 - **A release now stays a pre-release** until the owner makes it the latest by hand. Before, approving the signing offered it to everyone at once. The
   change is in the `release` job, which only a real release runs, and it worked for 0.8.1.
 - **Not known:** whether this changes what any scanner says. Check the setup program on VirusTotal and on a real PC.
