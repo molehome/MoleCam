@@ -50,6 +50,11 @@ $direct = try { "ran, exit code $(As $setup $switches)" } catch { "$($_.Exceptio
 Note 'Standard user runs Setup, no administrator to ask' $direct
 
 $look = 'C:\Users\Public\probe\molecam-probe.exe'
+# Settings > Privacy > Camera, for that person: Windows Server starts with it off
+foreach ($k in 'webcam', 'webcam\NonPackaged') { [void](As reg.exe 'add', "HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\$k", '/v', 'Value', '/d', 'Allow', '/f') }
+Restart-Service camsvc -Force; Start-Sleep 2
+$home2 = (Get-ItemProperty "HKLM:\Software\Microsoft\Windows NT\CurrentVersion\ProfileList\$sid").ProfileImagePath
+Write-Host "Their folder: $home2"
 $app = As "$to\MoleCam.exe" '--test-pattern', '--quiet' -Leave
 Start-Sleep 8
 Note 'Standard user: app stays running' (-not $app.HasExited)
@@ -65,7 +70,7 @@ Note 'The program is gone' (-not (Test-Path $to))
 $hive = "Registry::HKEY_USERS\$sid"
 $holder = As cmd.exe '/c', 'ping -n 60 127.0.0.1' -Leave; Start-Sleep 3   # keeps that person's settings loaded
 Note 'Left for the standard user: settings' (Test-Path "$hive\Software\MoleCam")
-Note 'Left for the standard user: log folder' (Test-Path C:\Users\standard\AppData\Local\MoleCam)
+Note 'Left for the standard user: log folder' (Test-Path "$home2\AppData\Local\MoleCam")
 $after = AsText "$look `"`" 3"; Write-Host $after
 Note 'Left for the standard user: camera in the list' ($after -match 'Camera: MoleCam')
 Stop-Process $holder -Force -ErrorAction SilentlyContinue
