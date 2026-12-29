@@ -26,6 +26,11 @@ CloseApplications=no
 UsedUserAreasWarning=no
 WizardStyle=modern
 SolidCompression=yes
+; Only tools/release/make_signed.ps1 asks for this. It signs the setup program, and the uninstaller inside it.
+#ifdef Sign
+SignTool=molecam
+SignedUninstaller=yes
+#endif
 
 [Messages]
 ReadyLabel2a=Close your calls first: this restarts Windows' camera services, so any camera in use will stop.
