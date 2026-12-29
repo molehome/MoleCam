@@ -52,7 +52,7 @@ Intel and AMD. The Intel and AMD version is new, and has not been tried on a rea
      **Run anyway**. If Windows or your antivirus names a threat, stop and [tell us](https://github.com/molehome/MoleCam/issues). If you are
      not sure, do not install it. On a work computer, ask your IT team first.
    - **It asks for administrator rights** because it copies files to Program Files, adds a camera to Windows, and restarts Windows'
-     camera services. It does not change your firewall. (Versions up to 0.7.0 [added a rule](#the-old-firewall-rule) to it.) [Uninstalling](#remove) undoes all of it.
+     camera services. It does not change your firewall, but [you can](#block-it-in-your-firewall). [Uninstalling](#remove) undoes all of it.
 4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.
    Using your webcam's microphone? Keep it selected in your call app. MoleCam only replaces the picture.
 
@@ -67,9 +67,26 @@ download against it, with the [GitHub command line](https://cli.github.com) inst
 Put the version you downloaded in place of `0.6.1`. It shows that GitHub's own machines built that exact file from that tag of this repository.
 It does not show that the code is safe: for that, read it. Version 0.6.0 and earlier have no such record.
 
+## Block it in your firewall
+This is optional. MoleCam's camera app has no network code, and [every build is checked for it](#how-it-works). If you would rather not take our word
+for that, have Windows' firewall block it too. Versions up to 0.7.0 did this for you. Newer ones leave your firewall alone, so it is your choice.
+
+To add the rule, run this in PowerShell as administrator, after installing:
+
+    New-NetFirewallRule -DisplayName 'MoleCam: no network' -Direction Outbound -Action Block -Program "$env:ProgramFiles\MoleCam\MoleCam.exe"
+
+- **MoleCam works the same with it,** and still gets [updates](#updates). `MoleCamUpdate.exe` fetches those, and the rule does not cover it. To stop
+  that too, turn off the daily look in Settings.
+- **It covers `MoleCam.exe` only,** the app that sees your webcam. It does not cover Windows' own camera service, which passes the picture to your call.
+- **Updated from 0.7.0 or earlier?** You already have this rule: updating leaves it there. To check, run `Get-NetFirewallRule -DisplayName 'MoleCam: no network'`.
+- **It needs Windows' firewall to be on.** If another firewall has taken over, add the rule there instead.
+- **Uninstalling MoleCam does not remove it.** Left behind, it does no harm. To take it away, as administrator:
+
+      Remove-NetFirewallRule -DisplayName 'MoleCam: no network'
+
 ## Remove
 Close your calls, then **Settings > Apps > Installed apps > MoleCam > Uninstall**. That removes the app, the camera, the Start menu
-entry, your settings and the log. Your real webcam is not affected.
+entry, your settings and the log. Your real webcam is not affected. A [firewall rule](#block-it-in-your-firewall), if you have one, stays.
 
 If you sign in as one person and type another person's administrator password to remove it, first choose **Close MoleCam** in the tray menu and
 run this in PowerShell as yourself. Windows keeps the camera and settings for each person, and the uninstaller would look in the wrong
@@ -78,12 +95,6 @@ place:
     Start-Process "$env:ProgramFiles\MoleCam\MoleCam.exe" --unregister -Wait
     Remove-Item HKCU:\Software\MoleCam, $env:LOCALAPPDATA\MoleCam -Recurse
     Remove-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Run MoleCam -ErrorAction SilentlyContinue
-
-### The old firewall rule
-Versions up to 0.7.0 added a rule to Windows' firewall, called **MoleCam: no network**, which kept the app offline. Newer ones never touch the
-firewall, so if you had one of those, the rule stays. It does no harm. To take it away, run this in PowerShell as administrator:
-
-    Remove-NetFirewallRule -DisplayName 'MoleCam: no network'
 
 ## Use
 Click the tray icon, a ring with an orange centre, for its menu. To practise, open the Windows **Camera**

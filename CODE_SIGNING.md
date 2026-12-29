@@ -46,7 +46,8 @@ except `MoleCamUpdate.exe` could reach the network.
 
 ## What installing changes
 The setup program needs administrator rights. It copies files to Program Files, registers a camera with Windows, adds
-a Start menu entry, and restarts Windows' camera services. [Uninstalling](README.md#remove) removes all of it.
+a Start menu entry, and restarts Windows' camera services. [Uninstalling](README.md#remove) removes all of it. It does not change your firewall,
+though [you can block the app there yourself](README.md#block-it-in-your-firewall).
 
 ## If something is wrong
 Report a bad signature, or a signed file that misbehaves, as [SECURITY.md](SECURITY.md) describes. We will stop offering the file,

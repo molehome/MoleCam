@@ -161,7 +161,7 @@
         <h3>Close your calls and run it</h3>
         <p><strong>Windows will probably warn you.</strong> MoleCam doesn’t have a Windows signing certificate yet, so Windows can’t say who made it. That doesn’t mean it found a virus, and it doesn’t mean the file is safe. If you’re happy with what you’ve read here, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
         <p>If Windows or your antivirus names a threat, stop and <a href="https://github.com/molehome/MoleCam/issues">tell us</a>. If you’re not sure, don’t install it. On a work computer, ask your IT team first.</p>
-        <p><strong>It asks for administrator rights</strong> because it copies files to Program Files, adds a camera to Windows, <span data-until="0.7.1">adds a firewall rule that keeps MoleCam’s camera app offline,</span> and restarts Windows’ camera services. <span data-from="0.7.1">It doesn’t change your firewall.</span> Uninstalling undoes all of it.</p>
+        <p><strong>It asks for administrator rights</strong> because it copies files to Program Files, adds a camera to Windows, <span data-until="0.7.1">adds a firewall rule that keeps MoleCam’s camera app offline,</span> and restarts Windows’ camera services. <span data-from="0.7.1">It doesn’t change your firewall, but <a href="https://github.com/molehome/MoleCam#block-it-in-your-firewall">you can</a>, as a second lock.</span> Uninstalling undoes all of it.</p>
       </li>
       <li data-check>
         <h3>Choose MoleCam in your call</h3>
@@ -184,7 +184,7 @@
             <li>Choose what others see separately: black, the mole, an empty room or a picture of your own. Any of them goes with any way of leaving.</li>
             <li>Turn the blur on or off from the menu by the clock. Settings now holds what MoleCam starts with.</li>
             <li>The shortcut, Ctrl+Alt+Shift+V, now always goes to black. It used to show the mole if you’d chosen it.</li>
-            <li>Setup no longer touches Windows’ firewall. If an earlier version added its rule, <a href="https://github.com/molehome/MoleCam#the-old-firewall-rule">you can take it away</a>.</li>
+            <li>Setup no longer touches Windows’ firewall. If you’d like the camera app blocked there as well, <a href="https://github.com/molehome/MoleCam#block-it-in-your-firewall">you can add the rule yourself</a>. If an earlier version added it, it’s still there.</li>
             <li>Setup asks MoleCam to close before it replaces it, and no longer installs a test program and a few files that nothing used.</li>
             <li>If antivirus takes an update away before it’s installed, MoleCam now says so.</li>
             <li>The camera app still can’t go online. Every build is now checked against a list of what it may use, and Windows records every connection while we test it.</li>

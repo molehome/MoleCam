@@ -32,7 +32,7 @@ see (black, the mole, an empty room, a picture of your own). It has everything i
 ### The branch `leaner-setup`: the next one to go on with
 Made on 29 December from `vanish-styles` with `windows-signing` merged in, so it replaces both. It is still 0.8.0, and still not for `main` until there
 is a certificate. To make the release from it: 0.8.1, as above, and "Once he has it" under 1. The aim of the rest is to give virus scanners less to dislike:
-- **Setup** no longer runs `netsh`. It leaves the old firewall rule alone, and the README says how to take it away. It asks the app to close (`WM_CLOSE`) and waits up to
+- **Setup** no longer runs `netsh`. It leaves the old firewall rule alone. The README says how to add that rule by hand, for anyone who wants it, and how to take it away. It asks the app to close (`WM_CLOSE`) and waits up to
   8 seconds before `taskkill`. `net stop` for the camera services is still there.
 - **Not installed any more:** `molecam-probe.exe`, which only the tests use and now bring themselves, and the parts of the Visual C++ runtime that nothing loads.
 - **The updater** has an answer of its own (6) for a download that was taken away. It used to say "Not genuine".
