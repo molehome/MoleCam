@@ -1,0 +1,22 @@
+name: Store EXE test
+on: { push: { branches: [store-exe] } }
+permissions: { contents: read, actions: read }
+jobs:
+  try:
+    strategy: { fail-fast: false, matrix: { include: [ { cpu: arm64, on: windows-11-arm }, { cpu: x64, on: windows-2025 } ] } }
+    name: ${{ matrix.cpu }}
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: 'tools-${{ matrix.cpu }}', path: tools-built, run-id: 52524945592, github-token: '${{ github.token }}' }
+      - name: Let programs use the camera
+        shell: pwsh
+        run: |
+          foreach ($k in 'webcam', 'webcam\NonPackaged') { $p = "HKLM:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\$k"
+            if (-not (Test-Path $p)) { New-Item $p -Force | Out-Null }; Set-ItemProperty $p Value Allow }
+          Restart-Service camsvc -Force
+      - name: Try it
+        shell: pwsh
+        run: ./store/try_exe.ps1 -Build tools-built
