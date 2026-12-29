@@ -13,16 +13,15 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 ## Next
 
 ### The plan for 0.8.1, decided on 29 December
-**The certificate came on 29 December, and `leaner-setup` is now 0.8.1.** Next: merge it to `main` when the owner says so, wait for the build, and he tags it.
+**The certificate came on 29 December, and 0.8.1 is on `main`, not released.** Next: the owner tags it and approves the signing.
 
-**The website must not change until 0.8.1 is known to pass the virus scanners** (the owner, 29 December). Anything in `site/` goes live as soon as it is on
-`main`, and a tag has to be on `main`, so sort this out with him before merging. What is new in `index.html` is marked `data-from="0.8.1"` and stays hidden until
-then. `privacy.html` has no such marks: keep the version that is on `main`, and merge the new one once the signed files have passed, before 0.8.1 is made the latest.
+**The website must not change until 0.8.1 is known to pass the virus scanners** (the owner, 29 December). What is new in `index.html` is marked
+`data-from="0.8.1"` and stays hidden until then. `privacy.html` has no such marks, so its new version waits on the branch **`privacy-0.8.1`**. **Merge that once the
+signed files have passed, and before 0.8.1 is made the latest:** 0.8.1 does things that only the new version describes. Set its date then.
 
 Nobody tries 0.8.0 on a laptop. The owner waits for the certificate, signs everything, and releases 0.8.1, all from the branch `leaner-setup`:
 1. Done: the certificate.
-2. **0.8.1 is prepared.** If it comes out on another day than 29 December, change the date of its news on the website. Look at what is left under "Still to do before a
-   release". Then merge to `main` and wait for the build.
+2. **0.8.1 is prepared.** If it comes out on another day than 29 December, change the date of its news on the website. Merged to `main` on 29 December.
 3. **He tags it and approves the signing.** It comes out as a pre-release, which nobody is offered.
 4. **Check the signed file:** VirusTotal, its build record, and Defender on the Latitude, without installing it.
 5. **He makes it the latest, and at once updates the Latitude with Look now.** That is the test of the updater, and the first time the new animations
@@ -72,8 +71,7 @@ though six scanners timed out. DeepInstinct still flagged 0.6.1. Not yet tried a
   Keep the wording calm and exact: 0.6.1 is the last one that *Defender* did not flag, not the last that nothing flagged.
 - **To bring the website's download back,** when he says so: set `HELD` to `false` in `site/src/index.js`. Then put back the README's first line, its
   note under Install, and its steps 1 and 2, which said that molecam.fyi shows the SHA-256 after checking the signature.
-- The owner reports it to Microsoft at microsoft.com/wdsi/filesubmission. The form takes 50 MB, and Setup is 64 MB, so send the program files in a ZIP
-  with the password `infected`.
+- The owner reports what is flagged to Microsoft at microsoft.com/wdsi/filesubmission. The form takes up to 500 MB.
 - **To bring 0.7.0 back:** check the file on VirusTotal and download it on a real PC, then make it the latest release. The website's note about it goes by
   itself (`data-until`). Set `RELEASED` in `site/src/index.js`, and take the notes out of the README.
 - **0.7.1 is on `main`, not released.** It has no firewall rule, so its setup program is a new file, which Microsoft has not seen. Check it on VirusTotal
