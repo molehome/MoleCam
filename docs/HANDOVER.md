@@ -13,6 +13,9 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 ## Next
 
 ### The plan for 0.8.1, decided on 29 December
+**Parked since 29 December, until the certificate comes.** The owner does nothing more with it before the signing is in place. Everything so far is on
+`leaner-setup`, and its last full build passed (run 52508431991).
+
 Nobody tries 0.8.0 on a laptop. The owner waits for the certificate, signs everything, and releases 0.8.1, all from the branch `leaner-setup`:
 1. **The certificate comes.** Follow "Once he has it" under 1.
 2. **Prepare 0.8.1** on `leaner-setup`: the version in `CMakeLists.txt`, and on the website the version and date of its news (now marked 0.8.0) and
@@ -123,6 +126,8 @@ What was tried with 1.32.0 on Linux:
 - **Not known:** whether the switch would work on Windows, because the Windows file has nothing to switch. If a later one does, `tests/no_network.py` should stop the build.
 - **Event tracing** has been in every version on Windows, 1.26.0 included. `DisableTelemetryEvents` turns it off, but only after the engine has started, so an event about the
   start may come first. Only a build of our own, with `--no_telemetry`, would be rid of that: a long build, and a DLL that is ours to sign, not Microsoft's.
+- **On GitHub's Windows machines** (run 52508431991) 1.32.0 tried no connection, saved no report, and was as fast as 1.26.0. "Effects took" on ARM was 27.7 ms,
+  then 21.0 ms on a second go, where 21 is usual. On Intel it was 11.7 ms.
 - **If antivirus objects to 0.8.1,** build once with 1.26.0 to see whether the engine is the reason.
 - The privacy policy has no `data-from`: its new part goes live when `leaner-setup` is merged. It is true of the older versions too. Set its date then.
 
