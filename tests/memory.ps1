@@ -4,6 +4,7 @@
 param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Newer, [Parameter(Mandatory)][string]$Build, [Parameter(Mandatory)][string]$Checked)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'setup.ps1')
+Get-Probe $Build
 $to = Join-Path $env:ProgramFiles 'MoleCam'; $log = Join-Path $env:LOCALAPPDATA 'MoleCam\log.txt'
 $lab = 'C:\MoleCamTest'; $key = 'HKLM:\Software\MoleCamTest'
 $reports = 'C:\MoleCamMemory'   # as in memory_options.cpp
@@ -26,7 +27,7 @@ function Set-Fake($name, $value) { if (-not (Test-Path $key)) { New-Item $key | 
 function Fake($what, $name) { & "$lab\fake_webcam.exe" $what $name; if ($LASTEXITCODE) { throw "Could not $what $name" } }
 function Seen { $l = @(Get-Content "$lab\watch.txt" -ErrorAction SilentlyContinue) -match '^ *[\d.]+s '; if ($l) { $l[-1] -replace '^ *[\d.]+s ', '' } else { '' } }
 function Expect($want, $seconds) { $ok = Until $seconds { (Seen) -like "$want*" }; Check "$want$($ok ? '' : ", but it shows '$(Seen)'")" $ok }
-function Watch { Start-Process "$to\molecam-probe.exe" 'watch', '3600' -RedirectStandardOutput "$lab\watch.txt" -PassThru -WindowStyle Hidden }
+function Watch { Start-Process $probe 'watch', '3600' -RedirectStandardOutput "$lab\watch.txt" -PassThru -WindowStyle Hidden }
 function Open-App {
     $p = Start-Process "$to\MoleCam.exe" '--quiet' -PassThru; $null = $p.Handle
     if (-not (Until 60 { $p.HasExited -or (Tray) -ne 0 }) -or $p.HasExited) { throw "The app did not start ($($p.ExitCode))" }
@@ -69,8 +70,9 @@ try {
     $app = Open-App; $watch = Watch; Expect 'live' 30
     Menu 104; Check 'a thumbs up is seen' (Until 30 { Logged 'Confetti, hearts or applause' })
     Menu 103; Start-Sleep 5                                        # blur
-    Menu 118; Check 'the room is learned' (Until 120 { Logged 'Room learned' })
-    foreach ($id in 110, 110, 116, 110, 110, 119, 110) { Menu $id; Start-Sleep 4 }   # gone and back: the room, the mole, and black
+    Menu 152; Menu 141; Check 'the room is learned' (Until 120 { Logged 'Room learned' })
+    foreach ($id in 142, 143, 144, 145) { Menu $id; Menu 110; Start-Sleep 6; Menu 110; Start-Sleep 5 }   # each way out of the room, and back
+    foreach ($id in 110, 110, 151, 110, 110, 150, 110) { Menu $id; Start-Sleep 5 }   # gone and back: the room, the mole, and black
     Expect 'black' 10; Menu 112; Expect 'live' 15
     foreach ($id in 111, 113, 114, 124, 111, 112) { Menu $id; Start-Sleep 2 }             # freeze, confetti, hearts and applause
     Stop-Process $watch; Start-Sleep 2; $watch = Watch; Expect 'live' 20

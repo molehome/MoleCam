@@ -11,15 +11,17 @@ BEGIN
     LTEXT "", IDC_STATUS, 10, 9, 372, 10, SS_NOPREFIX
 
     GROUPBOX "Picture", -1, 8, 24, 184, 52
-    CONTROL "&Blur background", kBlur, "Button", BS_CHECKBOX | WS_TABSTOP, 16, 37, 168, 10
+    CONTROL "&Blur background when MoleCam starts", kBlur, "Button", BS_CHECKBOX | WS_TABSTOP, 16, 37, 168, 10
     LTEXT "&Webcam", -1, 16, 56, 34, 10
     COMBOBOX kFirstCamera, 52, 54, 132, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 
     GROUPBOX "When I vanish", -1, 8, 81, 184, 66
-    CONTROL "Others see b&lack", kBlack, "Button", BS_AUTORADIOBUTTON | WS_GROUP, 16, 94, 168, 10
-    CONTROL "Others see the &mole", kCard, "Button", BS_AUTORADIOBUTTON, 16, 107, 168, 10
-    CONTROL "Others see an empty &room (part of it is made up)", kRoom, "Button", BS_AUTORADIOBUTTON, 16, 120, 172, 10
-    CONTROL "&Zap out of existence first", kZap, "Button", BS_CHECKBOX | WS_TABSTOP | WS_GROUP, 16, 133, 168, 10
+    LTEXT "&How I go", -1, 16, 96, 42, 10
+    COMBOBOX IDC_EXIT, 60, 94, 124, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "Others s&ee", -1, 16, 113, 42, 10
+    COMBOBOX IDC_AFTER, 60, 111, 124, 120, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT "", IDC_AFTER_NOTE, 16, 131, 92, 10
+    PUSHBUTTON L"Choose &picture\x2026", kChoosePicture, 112, 128, 72, 14
 
     GROUPBOX "Gestures", -1, 200, 24, 184, 106, WS_GROUP
     CONTROL "Turn &gestures on", kGestures, "Button", BS_CHECKBOX | WS_TABSTOP, 208, 37, 168, 10

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(MoleCam VERSION 0.7.1 LANGUAGES CXX)
+project(MoleCam VERSION 0.8.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -47,10 +47,10 @@ add_executable(image_test tests/image_test.cpp)
 target_link_libraries(image_test common)
 add_test(NAME image COMMAND image_test ${CMAKE_SOURCE_DIR}/pictures)
 
-# ONNX Runtime runs the models. 1.26.0 on purpose: later official builds can send usage figures to Microsoft over the network,
-# and this one has no networking in it. Check that again before changing the version (tests/no_network.py).
-set(ORT_VERSION 1.26.0)
-set(ORT_HASH 50cc3772668f04b8373ad65a36793f94699bc4e818f6e691fc68f1578c38ce42)
+# ONNX Runtime runs the models. It can report to Microsoft, and motion/vision.cpp turns that off. We keep it up to date: docs/RELEASING.md,
+# "Keeping things up to date", says what to look at each time.
+set(ORT_VERSION 1.32.0)
+set(ORT_HASH a9150bc2992cbbb6722070da9910e1ffa989a8bfc67bdd5bb8e745ca755641db)
 set(ORT ${CMAKE_BINARY_DIR}/onnxruntime)
 if(NOT EXISTS ${ORT}/build/native/include/onnxruntime_cxx_api.h)
   file(DOWNLOAD https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/${ORT_VERSION}/microsoft.ml.onnxruntime.${ORT_VERSION}.nupkg
@@ -81,6 +81,7 @@ if(MSVC)
 endif()
 add_test(NAME gestures COMMAND gesture_test)
 add_test(NAME motion COMMAND motion_test ${CMAKE_SOURCE_DIR}/models ${CMAKE_SOURCE_DIR}/tests/pictures)
+set_tests_properties(motion PROPERTIES TIMEOUT 2400)  # it is slow when checking memory
 
 if(WIN32)
   set(MF mfplat mfuuid mf mfreadwrite mfsensorgroup propsys ole32 advapi32 user32 gdi32 shell32 winmm runtimeobject)
@@ -105,12 +106,13 @@ if(WIN32)
   target_include_directories(applink PUBLIC app)
   target_link_libraries(applink PUBLIC common ${MF})
 
-  add_executable(MoleCam WIN32 app/main.cpp app/engine.cpp app/webcam.cpp app/registration.cpp app/label.cpp app/updates.cpp app/app.rc app/settings.rc)
+  add_executable(MoleCam WIN32 app/main.cpp app/engine.cpp app/webcam.cpp app/registration.cpp app/label.cpp app/picture.cpp app/updates.cpp app/app.rc app/settings.rc)
   target_include_directories(MoleCam PRIVATE update)
   set(VERSIONS MOLECAM_VERSION="${PROJECT_VERSION}" MOLECAM_VERSION_WIDE=L"${PROJECT_VERSION}")
   target_compile_definitions(MoleCam PRIVATE ${VERSIONS})
-  target_link_options(MoleCam PRIVATE /MANIFEST:NO /DELAYLOAD:onnxruntime.dll)  # app.rc carries the manifest
-  target_link_libraries(MoleCam PRIVATE applink motion delayimp comctl32)
+  target_link_options(MoleCam PRIVATE /MANIFEST:NO /DELAYLOAD:onnxruntime.dll
+    /DELAYLOAD:comdlg32.dll /DELAYLOAD:windowscodecs.dll)  # app.rc carries the manifest
+  target_link_libraries(MoleCam PRIVATE applink motion delayimp comctl32 comdlg32 windowscodecs)
   if(MOLECAM_CHECK_MEMORY)
     target_sources(MoleCam PRIVATE tests/memory_options.cpp)
   endif()
@@ -130,6 +132,7 @@ if(WIN32)
   endforeach()
   target_compile_definitions(MoleCamUpdateTest PRIVATE MOLECAM_UPDATE_TEST)
 
+  # For the tests. It is not installed.
   add_executable(molecam-probe tools/probe.cpp)
   target_link_libraries(molecam-probe PRIVATE common ${MF})
 
@@ -162,9 +165,15 @@ if(WIN32)
   set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
   set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE)
   include(InstallRequiredSystemLibraries)
+  # Only the ones that something here loads. tests/no_network.py fails if one is missing.
+  set(CRT "msvcp140|msvcp140_1|vcruntime140")
+  if(CPU STREQUAL "x64")
+    string(APPEND CRT "|vcruntime140_1")
+  endif()
+  list(FILTER CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS INCLUDE REGEX "[/\\\\](${CRT})[.]dll$")
 
   set(P MoleCam-${CPU})
-  install(TARGETS MoleCam MoleCamUpdate molecam-probe RUNTIME DESTINATION ${P})
+  install(TARGETS MoleCam MoleCamUpdate RUNTIME DESTINATION ${P})
   install(TARGETS MoleCamSource RUNTIME DESTINATION ${P} ARCHIVE DESTINATION unused)
   install(FILES ${ORT_BIN}/onnxruntime.dll ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS} DESTINATION ${P})
   install(DIRECTORY models pictures DESTINATION ${P})

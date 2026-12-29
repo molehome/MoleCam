@@ -2,6 +2,7 @@
 #pragma once
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <random>
 #include <string>
 #include <thread>
@@ -13,12 +14,16 @@
 
 namespace molecam {
 
+// How the person goes, and comes back. Any of them can end in any of the below.
+enum class Exit { None, Zap, Fizzle, Burrow, Plughole, Timber, Surprise };  // Surprise: a different one each time
+// What others see while they are gone. All are black if they cannot be had.
+enum class After { Black, Mole, Room, Picture };  // Room: without the person in it, once it has been learned. Picture: see UsePicture
+
 struct Settings {
     bool blur = true;
     bool gestures = false;
-    bool zap = true;        // dissolve before vanishing, rather than going at once
-    bool card = false;      // while vanished, show a mole at its molehill instead of black
-    bool room = false;      // while vanished, leave the room without the person in it. Black until it has been learned
+    Exit exit = Exit::Zap;
+    After after = After::Black;
     bool explain = false;   // say what is made of the hands, in Report::seen
     Allowed allowed;
 };
@@ -27,6 +32,8 @@ struct Settings {
 struct Report {
     bool vanished = false, frozen = false;
     bool empty = false;      // vanished, and others see an empty room
+    Exit exit = Exit::Zap;   // how they went, the last time: never Surprise
+    After sees = After::Black;  // while vanished: what others see, as it turned out
     float zoom = 1;
     int parties = 0;         // bursts of confetti, hearts or clapping hands so far
     std::string note;        // the latest message
@@ -45,7 +52,8 @@ public:
 
     // From any thread.
     void Use(const Settings& settings);
-    void ToggleVanish(bool at_once = false);  // at_once: no zap, and no gesture can undo it
+    void UsePicture(Frame picture);  // the person's own, for After::Picture. An empty one takes it away
+    void ToggleVanish(bool at_once = false);  // at_once: no animation, always to black, and no gesture can undo it
     void ToggleFreeze();
     void Reset();  // back to an ordinary live picture
     void Celebrate(Gesture kind);     // confetti, hearts or clapping hands, without the gesture
@@ -64,12 +72,20 @@ private:
     void Act(const Read& read, double now);
     void FindOutline(double now);
     void Blur(Frame& frame, const Plane& alpha, bool keep = true);  // keep: the person stays, sharp
-    void Zap(Frame& frame, float gone, double now, bool blur);
+    // Part of the way out: 0 is all there, 1 is gone.
+    void Part(Frame& frame, float gone, double now, const Settings& settings);
+    // Each draws what is left of the person, from live_ and body_, over what is behind them, which is already in the frame.
+    void Zap(Frame& frame, float gone, double now);
+    void Fizzle(Frame& frame, float gone, double now);
+    void Burrow(Frame& frame, float gone, double now);
+    void Plughole(Frame& frame, float gone);
+    void Timber(Frame& frame, float gone);
+    struct Extent { float mid, left, right, top, low; };
+    Extent Where(const Plane& body, uint32_t W, uint32_t H) const;  // in points of the picture
     const Plane& Person();   // wherever they might be, at a quarter of the picture's size
     bool Clear(Frame& frame, bool blur);  // takes them out of the picture. False if that cannot be trusted
-    void Fizzle(Frame& frame, float gone, double now, bool blur);
-    void Hide(Frame& frame, double now, bool card);
-    bool FitCard(uint32_t w, uint32_t h);
+    void Hide(Frame& frame, double now, After after);
+    const Frame* Card(After after, uint32_t w, uint32_t h);  // null for black
     void Zoom(Frame& frame);
     void Burst(Gesture kind, Point where, double now, bool more = false);
     void DrawPieces(Frame& frame, double now);
@@ -88,15 +104,22 @@ private:
     uint32_t width_ = 0, height_ = 0;
     bool vanished_ = false;
     bool firmly_ = false;  // with the shortcut, so a gesture, which can happen by accident, does not bring the person back
-    bool leaving_ = false, arriving_ = false;  // part way through a zap
-    double zap_at_ = 0, hidden_at_ = -10;
-    bool empty_ = false, fizz_ = false;  // gone, but for the room; and a zap that ends that way
+    bool dark_ = false;    // coming back from that, so from black
+    bool leaving_ = false, arriving_ = false;  // part way through an animation
+    double moving_at_ = 0, hidden_at_ = -10;
+    bool empty_ = false, lit_ = false;  // gone, but for the room; and an animation that ends that way
+    Exit exit_ = Exit::Zap;             // the one in use, or used last: never Surprise
+    std::vector<uint8_t> live_;         // the picture before they were taken out
+    Plane body_;                        // where they are in it
+    Frame cut_;                         // Timber's cut-out, and its shape. Dropped as soon as it has fallen
+    Plane cut_body_;
     bool room_said_ = false;
     double learned_at_ = -10;
     Room room_;
     Plane person_;
-    Frame plate_, card_, card_full_;  // card_ is card_full_ at the size of the picture
-    bool card_read_ = false;
+    Frame plate_, card_, mole_, own_;  // card_ is one of the other two at the size of the picture
+    After card_is_ = After::Black;
+    bool mole_read_ = false;
 
     bool frozen_ = false;
     double freeze_at_ = -10;
@@ -119,6 +142,7 @@ private:
     // Shared with other threads.
     mutable std::mutex lock_;
     Settings settings_;
+    std::optional<Frame> new_picture_;
     Report report_;
     bool want_vanish_ = false, want_black_ = false, want_freeze_ = false, want_reset_ = false;
 

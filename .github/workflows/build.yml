@@ -18,8 +18,11 @@ jobs:
     name: build ${{ matrix.cpu }}
     runs-on: ${{ matrix.on }}
     timeout-minutes: 30
+    outputs:  # what each package must still be when it is made into a setup program, and signed. See tools/release/fingerprint.ps1
+      arm64: ${{ steps.mark.outputs.arm64 }}
+      x64: ${{ steps.mark.outputs.x64 }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: The website has the news of this version
         run: node --test site/test/release.test.mjs
       - name: Build
@@ -37,8 +40,7 @@ jobs:
           Get-ChildItem $package -Recurse -File | Format-Table Length, Name
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
           $machine = @{ arm64 = 0xAA64; x64 = 0x8664 }['${{ matrix.cpu }}']
-          # Microsoft's vcruntime140_1.dll for ARM really is for Intel: only programs being emulated load it.
-          foreach ($f in Get-ChildItem $package -Recurse -File -Include *.exe, *.dll -Exclude vcruntime140_1.dll) {
+          foreach ($f in Get-ChildItem $package -Recurse -File -Include *.exe, *.dll) {
               $b = [IO.File]::ReadAllBytes($f.FullName); $is = [BitConverter]::ToUInt16($b, [BitConverter]::ToInt32($b, 60) + 4)
               if ($is -ne $machine) { throw "$($f.Name) is for another processor" }
           }
@@ -46,12 +48,18 @@ jobs:
               $i = $f.VersionInfo; Write-Host "$($f.Name): $($i.ProductName) $($i.ProductVersion), $($i.FileDescription)"
               if ($i.ProductName -ne 'MoleCam' -or $i.ProductVersion -ne $version) { throw "$($f.Name) does not say what it is" }
           }
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+      - name: Note what was made
+        id: mark
+        shell: pwsh
+        run: |
+          $mark = ./tools/release/fingerprint.ps1 dist/MoleCam-${{ matrix.cpu }}
+          "${{ matrix.cpu }}=$mark" | Tee-Object -Append $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: package-${{ matrix.cpu }}
           path: dist/MoleCam-${{ matrix.cpu }}
           retention-days: 5
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6: what the tests below need
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2: what the tests below need
         with:
           name: tools-${{ matrix.cpu }}
           path: |
@@ -64,11 +72,19 @@ jobs:
     runs-on: windows-11-arm
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
           pattern: package-*
           path: dist
+      - name: Check that they are what the build made
+        shell: pwsh
+        env:
+          ARM64: ${{ needs.build.outputs.arm64 }}
+          X64: ${{ needs.build.outputs.x64 }}
+        run: |
+          ./tools/release/fingerprint.ps1 dist/package-arm64 $env:ARM64
+          ./tools/release/fingerprint.ps1 dist/package-x64 $env:X64
       - name: Make the installer
         run: |
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
@@ -79,11 +95,11 @@ jobs:
           Get-Item dist/MoleCam-setup.exe | Format-Table Length, Name
           $hash = (Get-FileHash dist/MoleCam-setup.exe).Hash
           "SHA-256 of ``MoleCam-setup.exe`` ${version}: ``$hash``" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: MoleCam-setup
           path: dist/MoleCam-setup.exe
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: newer
           path: newer/MoleCam-setup.exe
@@ -101,12 +117,12 @@ jobs:
     runs-on: ${{ matrix.on }}
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: MoleCam-setup, path: dist }
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: newer, path: newer }
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: 'tools-${{ matrix.cpu }}', path: build/Release }
       - name: Let programs use the camera, as Settings > Privacy would  # Windows Server starts with that off
         if: matrix.cpu == 'x64'
@@ -121,8 +137,9 @@ jobs:
       - name: Install it and look at it through Windows
         shell: pwsh
         run: |
-          npm install --prefix tests --no-save --no-package-lock puppeteer-core@24
-          ./tests/end_to_end.ps1 dist/MoleCam-setup.exe
+          npm ci --prefix tests --ignore-scripts  # exactly what tests/package-lock.json lists
+          if ($LASTEXITCODE) { exit 1 }
+          ./tests/end_to_end.ps1 dist/MoleCam-setup.exe build/Release
       - name: Update it, with forgeries first
         if: ${{ !cancelled() }}
         shell: pwsh
@@ -131,7 +148,7 @@ jobs:
         if: ${{ !cancelled() }}
         shell: pwsh
         run: ./tests/webcam.ps1 dist/MoleCam-setup.exe build/Release -SoakMinutes ${{ github.ref_name == 'main' && 3 || 1 }}
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f  # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: pictures-${{ matrix.cpu }}
@@ -146,12 +163,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Build and test with the checker on
         run: |
           cmake -S . -B build -DCMAKE_BUILD_TYPE=RelWithDebInfo -DMOLECAM_CHECK_MEMORY=ON
           cmake --build build --parallel
-          ctest --test-dir build --output-on-failure
+          # The tests, and at the same time whether ONNX Runtime stays quiet through them
+          tests/engine_quiet.sh build ctest --test-dir build --output-on-failure
 
   memory-windows:
     needs: setup
@@ -159,12 +177,12 @@ jobs:
     runs-on: windows-2025  # Microsoft's checker is not for ARM
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: MoleCam-setup, path: dist }
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: newer, path: newer }
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: tools-x64, path: build/Release }
       - name: Build with the checker on
         run: |
@@ -188,31 +206,124 @@ jobs:
         shell: pwsh
         run: ./tests/memory.ps1 dist/MoleCam-setup.exe newer/MoleCam-setup.exe build/Release checked/Release
 
+  # The tool that signs for Windows, built from code that was read, where there are no secrets. See tools/release/get_ssign.ps1.
+  signer:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    outputs:
+      ssign: ${{ steps.mark.outputs.ssign }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Build ssign
+        shell: pwsh
+        run: ./tools/release/get_ssign.ps1 -To signer
+      - name: Note what was made
+        id: mark
+        shell: pwsh
+        run: |
+          $mark = ./tools/release/fingerprint.ps1 signer/ssign.exe
+          "ssign=$mark" | Tee-Object -Append $env:GITHUB_OUTPUT
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: signer
+          path: signer/ssign.exe
+          retention-days: 5
+
+  # The signing of a release, with a throwaway certificate that only this machine believes, so that mistakes show before a release does.
+  rehearse:
+    needs: [build, setup, signer]
+    name: rehearse signing
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          pattern: package-*
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: signer, path: signer }
+      - name: Check that they are what the build made
+        shell: pwsh
+        env:
+          ARM64: ${{ needs.build.outputs.arm64 }}
+          X64: ${{ needs.build.outputs.x64 }}
+          SIGNER: ${{ needs.signer.outputs.ssign }}
+        run: |
+          ./tools/release/fingerprint.ps1 dist/package-arm64 $env:ARM64
+          ./tools/release/fingerprint.ps1 dist/package-x64 $env:X64
+          ./tools/release/fingerprint.ps1 signer/ssign.exe $env:SIGNER
+      - name: Refuse what must be refused
+        shell: pwsh
+        run: |
+          ./tests/fingerprint.ps1
+          ./tests/signing.ps1 signer/ssign.exe dist/package-x64/MoleCam.exe
+      - name: Sign with a throwaway certificate, install, and remove
+        shell: pwsh
+        run: |
+          ./tools/release/make_signed.ps1 -Arm dist/package-arm64 -Intel dist/package-x64 -To rehearsal -Rehearse
+          ./tests/signed.ps1 rehearsal/MoleCam-setup.exe
+          Remove-Item Env:GITHUB_STEP_SUMMARY  # these fingerprints are of files that nobody will see
+          ./tools/release/for_scanning.ps1 -Arm dist/package-arm64 -Intel dist/package-x64 -Setup rehearsal/MoleCam-setup.exe -To scan
+      # Only to see that a file can be uploaded by itself, as the release does with the signed ones
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/fingerprints.md', archive: false, retention-days: 1, if-no-files-found: error }
+
   # Only for a tag such as v1.2.3, and only once molehome has approved it by hand. See docs/RELEASING.md.
   release:
-    needs: try
+    needs: [build, signer, try, rehearse]
     if: startsWith(github.ref, 'refs/tags/v')
-    runs-on: windows-latest
+    runs-on: windows-2025
+    timeout-minutes: 30
     environment: release
     permissions:
       contents: write
       id-token: write      # these two are for the build record
       attestations: write
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131  # v7
+          persist-credentials: false  # nothing below pushes, and the signing tool should not find a way to
+      - name: Check the tag
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "The tag is $env:GITHUB_REF_NAME, but this is version $version" }
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE) { throw 'The tag is not on main' }
+      # The same files that the tests above used. Signing them is the only thing that happens to them here.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
-          name: MoleCam-setup
-          path: release
+          pattern: package-*
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: signer, path: signer }
+      - name: Check that they are what the build made
+        shell: pwsh
+        env:
+          ARM64: ${{ needs.build.outputs.arm64 }}
+          X64: ${{ needs.build.outputs.x64 }}
+          SIGNER: ${{ needs.signer.outputs.ssign }}
+        run: |
+          ./tools/release/fingerprint.ps1 dist/package-arm64 $env:ARM64
+          ./tools/release/fingerprint.ps1 dist/package-x64 $env:X64
+          ./tools/release/fingerprint.ps1 signer/ssign.exe $env:SIGNER
+      - name: Sign for Windows, make the setup program, install it, and remove it
+        shell: pwsh
+        env:
+          CERTUM_EMAIL: ${{ secrets.CERTUM_EMAIL }}
+          CERTUM_OTP: ${{ secrets.CERTUM_OTP }}
+        run: |
+          ./tools/release/make_signed.ps1 -Arm dist/package-arm64 -Intel dist/package-x64 -To release -Ssign signer/ssign.exe
+          ./tests/signed.ps1 release/MoleCam-setup.exe
       # A public record, signed by GitHub, that this exact file was built here from this commit. Anyone can check it: see the README.
-      # It must come after anything that changes the file, such as signing it for Windows.
+      # It must come after anything that changes the file, such as signing it for Windows, above.
       - name: Record where it was built
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: release/MoleCam-setup.exe
-      - name: Sign and publish
+      - name: Sign the update and publish
         shell: pwsh
         env:
           UPDATE_KEY: ${{ secrets.UPDATE_KEY }}
@@ -220,25 +331,48 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $version = [regex]::Match((Get-Content CMakeLists.txt -Raw), 'VERSION (\d+\.\d+\.\d+)').Groups[1].Value
-          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "The tag is $env:GITHUB_REF_NAME, but this is version $version" }
-          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
-          if ($LASTEXITCODE) { throw 'The tag is not on main' }
           ./tools/release/sign.ps1 release/MoleCam-setup.exe $version
           $env:UPDATE_KEY = $null
           $hash = (Get-FileHash release/MoleCam-setup.exe).Hash
+          $publisher = (Import-PowerShellDataFile tools/release/certificate.psd1).Publisher
           $repo = 'https://github.com/molehome/MoleCam/blob/main'
-          "**[How to install it](https://molecam.fyi/#install)**, what Windows' warning means, and how to check the file. If you have MoleCam already, it offers this update itself.`n`nMoleCam is [not signed for Windows yet]($repo/CODE_SIGNING.md), so Windows will probably warn you. GitHub built this file from the public code, and [you can check that]($repo/README.md#check-where-it-was-built).`n`nSHA-256: ``$hash```n`n[What virus scanners say](https://www.virustotal.com/gui/file/$($hash.ToLower())) | [What changed](https://github.com/molehome/MoleCam/commits/v$version) | [Privacy](https://molecam.fyi/privacy)" | Set-Content notes.md
+          "**[How to install it](https://molecam.fyi/#install)**, what Windows' warning means, and how to check the file. If you have MoleCam already, it offers this update itself.`n`nMoleCam is [signed for Windows]($repo/CODE_SIGNING.md): the publisher should be **$publisher**. Windows may still warn you while the certificate is new. GitHub built this file from the public code, and [you can check that]($repo/README.md#check-where-it-was-built).`n`nSHA-256: ``$hash```n`n[What virus scanners say](https://www.virustotal.com/gui/file/$($hash.ToLower())) | [What changed](https://github.com/molehome/MoleCam/commits/v$version) | [Privacy](https://molecam.fyi/privacy)" | Set-Content notes.md
           # The same signed text again for molecam.fyi, so that the count of update.txt stays a count of MoleCam looking for updates.
           Copy-Item release/update.txt release/site.txt
           Copy-Item release/update.sig release/site.sig
           $files = 'release/MoleCam-setup.exe', 'release/update.txt', 'release/update.sig', 'release/site.txt', 'release/site.sig'
-          # Making the tag on GitHub's website makes an empty pre-release with it, which this fills in and then makes public as the newest.
+          # It stays a pre-release, which MoleCam and molecam.fyi do not offer to anyone, until molehome has checked the signed file and made it
+          # the latest by hand: see docs/RELEASING.md. Making the tag on GitHub's website makes an empty one with it, which this fills in.
           gh release view "v$version" --json tagName 2>$null | Out-Null
           if ($LASTEXITCODE) {
-              gh release create "v$version" $files --verify-tag --latest --title "MoleCam $version" --notes-file notes.md
+              gh release create "v$version" $files --verify-tag --prerelease --latest=false --title "MoleCam $version" --notes-file notes.md
           } else {
               gh release upload "v$version" $files --clobber
               if ($LASTEXITCODE) { exit 1 }
-              gh release edit "v$version" --draft=false --prerelease=false --latest --title "MoleCam $version" --notes-file notes.md
+              gh release edit "v$version" --draft=false --prerelease --latest=false --title "MoleCam $version" --notes-file notes.md
           }
           if ($LASTEXITCODE) { exit 1 }
+      # Each signed program by itself, for VirusTotal and Microsoft. The setup program is on the pre-release. The release is out by now, so if one of
+      # these fails, that is not a reason to run the job again.
+      - name: Set out the signed files for scanning
+        continue-on-error: true
+        shell: pwsh
+        run: ./tools/release/for_scanning.ps1 -Arm dist/package-arm64 -Intel dist/package-x64 -Setup release/MoleCam-setup.exe -To scan
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCam-arm64.exe', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCamUpdate-arm64.exe', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCamSource-arm64.dll', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCam-x64.exe', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCamUpdate-x64.exe', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCamSource-x64.dll', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true

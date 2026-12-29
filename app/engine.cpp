@@ -60,6 +60,17 @@ Settings Engine::Chosen() const {
     return settings_;
 }
 
+void Engine::UsePicture(Frame picture) {
+    std::lock_guard hold(lock_);
+    picture_ = std::move(picture);
+    if (effects_ready_) motion_->UsePicture(picture_);
+}
+
+bool Engine::HasPicture() const {
+    std::lock_guard hold(lock_);
+    return !picture_.nv12.empty();
+}
+
 void Engine::ToggleBlack() {
     std::lock_guard hold(lock_);
     if (effects_ready_) motion_->ToggleVanish(true);
@@ -83,6 +94,7 @@ void Engine::LoadEffects() {
         motion_ = std::make_unique<Motion>(folder + L"\\models", cores > 4 ? 3 : cores > 2 ? 2 : 1);
         std::lock_guard hold(lock_);
         motion_->Use(settings_);
+        motion_->UsePicture(picture_);
         if (black_.exchange(false)) motion_->ToggleVanish(true);  // asked for while they were loading
         effects_ready_ = true;
         Log(L"Effects ready in %llu ms", GetTickCount64() - began);

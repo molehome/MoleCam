@@ -3,6 +3,7 @@ param([Parameter(Mandatory)][string]$Setup, [Parameter(Mandatory)][string]$Newer
       [string]$Checked)   # a build with the memory checker, to try the updater from instead. See memory.ps1
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'setup.ps1')
+Get-Probe $Build
 $to = Join-Path $env:ProgramFiles 'MoleCam'; $mine = Join-Path $env:LOCALAPPDATA 'MoleCam\update'
 $www = Join-Path $env:TEMP 'molecam-www'; $tag = "$www\v$NewerVersion"; $port = 8765
 $failed = [Collections.Generic.List[string]]::new()
@@ -62,6 +63,8 @@ try {
     Check 'a genuine setup program with a forged signature: refused' ((Ask apply "`"$evil`"" x) -eq 2)
     Publish $ours '0.0.1'; Copy-Item "$www\update.txt", "$www\update.sig" $evil -Force
     Check 'going back to an older version: refused' ((Ask apply "`"$evil`"" x) -eq 2)
+    Publish $ours; Copy-Item "$www\update.txt", "$www\update.sig" $evil -Force; Remove-Item "$evil\MoleCam-setup.exe"
+    Check 'taken away, as antivirus would: it says so, and does not call it a forgery' ((Ask apply "`"$evil`"" x) -eq 6)
     Check 'nothing was installed' ((Installed) -eq $before)
     Copy-Item $Newer "$tag\MoleCam-setup.exe" -Force; Publish $ours
 
@@ -70,7 +73,7 @@ try {
     Set-ItemProperty 'HKCU:\Software\MoleCam' LookForUpdates 0 -Type DWord; Set-ItemProperty 'HKCU:\Software\MoleCam' Blur 0 -Type DWord
     Start-Process "$to\MoleCam.exe" '--test-pattern', '--quiet'; Start-Sleep 5
     $old = (Get-Process MoleCam).Id
-    $call = Start-Process "$to\molecam-probe.exe" 'watch', '600' -PassThru -WindowStyle Hidden; Start-Sleep 5
+    $call = Start-Process $probe 'watch', '600' -PassThru -WindowStyle Hidden; Start-Sleep 5
     Check 'it waits' ((Ask install) -eq 3 -and (Installed) -eq $before -and (Get-Process -Id $old))
     Stop-Process $call; Start-Sleep 6
 
@@ -81,7 +84,7 @@ try {
     Check 'the updater was replaced too' (Until 30 { (Get-FileHash "$to\MoleCamUpdate.exe").Hash -eq (Get-FileHash "$Build\MoleCamUpdate.exe").Hash })
     Check 'the download was deleted' (-not (Test-Path $mine))
     Check 'settings are kept' ((Get-ItemProperty 'HKCU:\Software\MoleCam').LookForUpdates -eq 0)
-    & "$to\molecam-probe.exe" '' 3 | Out-Host
+    & $probe '' 3 | Out-Host
 } finally {
     Stop-Process $server -Force -ErrorAction SilentlyContinue
     Get-Process molecam-probe, MoleCam -ErrorAction SilentlyContinue | Stop-Process -Force

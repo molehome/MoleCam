@@ -9,11 +9,14 @@ import struct
 import sys
 
 # The parts of Windows that may be used. None of them is for the network.
-LIBRARIES = set("""advapi32 comctl32 dbghelp dxgi gdi32 kernel32 mf mfplat mfreadwrite mfsensorgroup ole32 setupapi shell32 user32 winmm
-    onnxruntime concrt140 msvcp140 msvcp140_1 msvcp140_2 msvcp140_atomic_wait msvcp140_codecvt_ids vcruntime140 vcruntime140_1""".split())
+LIBRARIES = set("""advapi32 comctl32 comdlg32 dbghelp dxgi gdi32 kernel32 mf mfplat mfreadwrite mfsensorgroup ole32 setupapi shell32 user32 windowscodecs winmm
+    onnxruntime msvcp140 msvcp140_1 vcruntime140 vcruntime140_1""".split())
 FAMILIES = re.compile(r"api-ms-win-(core|crt|eventing|security)-")
 # Some of those can also open a web address, or a program that does. So in our own programs, only these of their functions are allowed.
 FUNCTIONS = {
+    # Windows' file window can reach places on a network, so MoleCam shows it only in a second process that has no camera: see app/picture.h.
+    "comdlg32": {"GetOpenFileNameW"},
+    "windowscodecs": {"WICCreateImagingFactory_Proxy"},  # reads pictures, and makes nothing else
     "mf": {"MFEnumDeviceSources"},
     "mfreadwrite": {"MFCreateSourceReaderFromMediaSource"},
     "mfplat": {"MFStartup", "MFShutdown", "MFCreateMediaType", "MFCreateAttributes", "MFCreateVideoSampleAllocatorEx", "MFCreateEventQueue",
@@ -21,10 +24,12 @@ FUNCTIONS = {
     "shell32": {"Shell_NotifyIconW", "CommandLineToArgvW", "SHGetKnownFolderPath"},
     "ole32": {"CoTaskMemFree", "CoTaskMemAlloc", "CoInitializeEx", "CoUninitialize"},
 }
-# Names that a program could use to load the network, or something that has it, while it runs.
+# Names that a program could use to load the network, or something that has it, while it runs. The last three are how ONNX Runtime's own reports to
+# Microsoft show: where they go, and what it calls its number for the computer. Its files for Linux have them, and those for Windows did not when this was written.
 NAMES = """winhttp wininet ws2_32 wsock32 mswsock urlmon dnsapi iphlpapi webservices websocket msxml xmlhttp rasapi32 \\device\\afd
-    curl.exe powershell cmd.exe bitsadmin certutil mshta rundll32 events.data.microsoft.com""".split()
-OURS = {"molecam.exe", "molecamsource.dll", "molecam-probe.exe"}
+    curl.exe powershell cmd.exe bitsadmin certutil mshta rundll32 events.data.microsoft.com onecollector""".split() + ["telemetry device id"]
+OURS = {"molecam.exe", "molecamsource.dll"}
+OUTSIDE = ("msvcp", "vcruntime", "concrt", "onnxruntime")  # the start of their names
 UPDATER = "molecamupdate.exe"  # it looks for new versions, and never sees a picture
 HOME = "https://github.com/molehome/MoleCam/releases/"
 
@@ -91,9 +96,12 @@ def main(folder):
     bad = len(missing)
     for name in missing:
         print(f"{name}: MISSING, so it was not checked")
+    here = {f.name.lower() for f in files}
     for file in files:
         try:
             wrong = problems(file)
+            # Those that do not come with Windows must come with MoleCam
+            wrong += [f"needs {n}.dll, which is not here" for n in sorted(imports(file.read_bytes())) if n.startswith(OUTSIDE) and f"{n}.dll" not in here]
         except (ValueError, struct.error) as e:
             wrong = [f"could not be checked: {e}"]
         good = "goes to our releases on GitHub, and nowhere else" if file.name.lower() == UPDATER else "no way to the network"

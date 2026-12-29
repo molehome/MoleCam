@@ -4,14 +4,17 @@
 #include <mfapi.h>
 #include <shellapi.h>
 
+#include <algorithm>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "engine.h"
 #include "ids.h"
 #include "label.h"
 #include "log.h"
+#include "picture.h"
 #include "registration.h"
 #include "resource.h"
 #include "update.h"
@@ -32,6 +35,7 @@ HWND settings_window = nullptr;
 std::vector<CameraInfo> listed;  // the webcams the settings window shows
 UINT taskbar_created;
 Updates updates;
+bool blur_at_start = true;  // what the settings window shows. The menu changes only how it is now
 bool look_daily = false, offered = false;  // offered: the last bubble was about an update
 Updates::Ask asked = Updates::kQuietly;    // the last thing asked of the updater
 std::wstring looked;                       // what came of it, for the settings window
@@ -61,21 +65,33 @@ DWORD ReadNumber(const wchar_t* name, DWORD otherwise) {
 
 struct Choice { UINT command; const wchar_t* name; bool& (*of)(Settings&); };
 const Choice kChoices[] = {
-    {kBlur, L"Blur", [](Settings& s) -> bool& { return s.blur; }},
     {kGestures, L"Gestures", [](Settings& s) -> bool& { return s.gestures; }},
     {kAllowVanish, L"Vanish", [](Settings& s) -> bool& { return s.allowed.vanish; }},
     {kAllowZoom, L"Zoom", [](Settings& s) -> bool& { return s.allowed.zoom; }},
     {kAllowConfetti, L"Confetti", [](Settings& s) -> bool& { return s.allowed.confetti; }},
     {kAllowHearts, L"Hearts", [](Settings& s) -> bool& { return s.allowed.hearts; }},
     {kAllowApplause, L"Applause", [](Settings& s) -> bool& { return s.allowed.applause; }},
-    {kZap, L"Zap", [](Settings& s) -> bool& { return s.zap; }},
-    {kRoom, L"Room", [](Settings& s) -> bool& { return s.room; }},
-    {kCard, L"Mole", [](Settings& s) -> bool& { return s.card; }},
     {kExplain, L"Explain", [](Settings& s) -> bool& { return s.explain; }},
+};
+
+// The two lists under "When I vanish", as they are shown
+const std::pair<Exit, const wchar_t*> kExits[] = {
+    {Exit::Zap, L"Zap"}, {Exit::Fizzle, L"Fizzle"}, {Exit::Burrow, L"Burrow"}, {Exit::Plughole, L"Plughole"}, {Exit::Timber, L"Timber"},
+    {Exit::Surprise, L"Surprise me"}, {Exit::None, L"No animation"},
+};
+const std::pair<After, const wchar_t*> kAfters[] = {
+    {After::Black, L"Black"}, {After::Mole, L"The mole"}, {After::Room, L"An empty room"}, {After::Picture, L"My picture"},
 };
 
 Settings LoadSettings() {
     Settings s;
+    s.blur = blur_at_start = ReadNumber(L"Blur", 1) != 0;
+    // Up to 0.7, the empty room always came with the fizzle, and the rest with the zap.
+    const bool zap = ReadNumber(L"Zap", 1) != 0, room = ReadNumber(L"Room", 0) != 0, mole = ReadNumber(L"Mole", 0) != 0;
+    const DWORD exit = ReadNumber(L"Exit", DWORD(!zap ? Exit::None : room ? Exit::Fizzle : Exit::Zap));
+    const DWORD after = ReadNumber(L"After", DWORD(room ? After::Room : mole ? After::Mole : After::Black));
+    if (exit <= DWORD(Exit::Surprise)) s.exit = Exit(exit);
+    if (after <= DWORD(After::Picture)) s.after = After(after);
     for (const Choice& c : kChoices) { bool& on = c.of(s); on = ReadNumber(c.name, on) != 0; }
     return s;
 }
@@ -86,7 +102,7 @@ std::wstring StartupCommand() {
     return L"\"" + std::wstring(path) + L"\"";
 }
 
-bool OthersSeeMole() { const Settings s = engine.Chosen(); return s.card && !s.room; }
+void WriteNumber(const wchar_t* name, DWORD value) { RegSetKeyValueW(HKEY_CURRENT_USER, kSettings, name, REG_DWORD, &value, sizeof value); }
 
 const wchar_t* Describe() {
     if (engine.EffectsFailed() && engine.Chosen().blur) return L"Blur could not start, so video is off. Reinstall, or turn blur off";
@@ -97,8 +113,8 @@ const wchar_t* Describe() {
             if (engine.Black()) return L"Invisible. Others see black";
             if (Motion* m = engine.Effects()) {
                 const Report r = m->Now();
-                if (r.empty) return L"Invisible. Others see an empty room";
-                if (r.vanished) return OthersSeeMole() ? L"Invisible. Others see the mole" : L"Invisible. Others see black";
+                if (r.vanished) return r.sees == After::Room ? L"Invisible. Others see an empty room" : r.sees == After::Mole ? L"Invisible. Others see the mole" :
+                                       r.sees == After::Picture ? L"Invisible. Others see your picture" : L"Invisible. Others see black";
                 if (r.frozen) return L"Frozen";
             }
             return L"Live";
@@ -140,9 +156,8 @@ void UpdateLabel() {
         Log(L"%ls", text.c_str());
     }
     if (!engine.Watched() || engine.Paused()) SetLabel(L"", false);
-    else if (r.empty) SetLabel(L"INVISIBLE  \x00B7  others see an empty room  \x00B7  your mic is not affected", true);
-    else if (r.vanished) SetLabel(OthersSeeMole() ? L"INVISIBLE  \x00B7  others see the mole  \x00B7  your mic is not affected"
-                                                       : L"INVISIBLE  \x00B7  others see black  \x00B7  your mic is not affected", true);
+    else if (r.vanished) SetLabel(std::wstring(L"INVISIBLE  \x00B7  others see ") + (r.sees == After::Room ? L"an empty room" : r.sees == After::Mole ? L"the mole" :
+                                  r.sees == After::Picture ? L"your picture" : L"black") + L"  \x00B7  your mic is not affected", true);
     else if (r.frozen) SetLabel(L"FROZEN  \x00B7  others see a still picture  \x00B7  your mic is not affected", true);
     else if (warn) SetLabel(kWarning, true);
     else if (!r.seen.empty() && engine.Chosen().explain) {
@@ -233,12 +248,14 @@ void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
         if (result == kUpToDate) return;  // Setup is on its way, and will close this program
         Log(L"The update was not installed: %d", result);
         looked = result == kNoAnswer ? L"The download stopped." : result == kNotGenuine ? L"Not genuine, so refused." :
-                 result == kInCall ? L"Try again after your call." : result == kNotAllowed ? L"Permission was refused." : L"That did not work.";
+                 result == kInCall ? L"Try again after your call." : result == kNotAllowed ? L"Permission was refused." :
+                 result == kRemoved ? L"Antivirus may have removed it." : L"That did not work.";
         Tell(window, L"MoleCam was not updated",
              result == kNoAnswer ? L"GitHub could not be reached, or the download stopped. Nothing was changed." :
              result == kNotGenuine ? L"The download was not genuine, so it was deleted. Nothing was changed." :
              result == kInCall ? L"An app is using the camera. Try again after your call." :
-             result == kNotAllowed ? L"Windows was not given permission. Nothing was changed." : L"Something went wrong. Nothing was changed.");
+             result == kNotAllowed ? L"Windows was not given permission. Nothing was changed." :
+             result == kRemoved ? L"The download disappeared before it could be installed. Your antivirus may have removed it. Nothing was changed." : L"Something went wrong. Nothing was changed.");
         return;
     }
     if (!answered) Log(L"Looking for updates failed: %d", result);
@@ -272,6 +289,7 @@ void ShowMenu(HWND window, POINT at) {
     AppendMenuW(menu, MF_STRING | needs_effects, kApplause, L"&Applause");
     AppendMenuW(menu, MF_STRING | needs_effects, kReset, (L"Back to &normal" + keys(kReset)).c_str());
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING | (engine.Chosen().blur ? MF_CHECKED : 0), kBlurNow, L"Blur bac&kground");
     AppendMenuW(menu, MF_STRING | (engine.Paused() ? MF_CHECKED : 0), kPause, L"&Pause video");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, kOpenSettings, L"&Settings");
@@ -317,14 +335,20 @@ void RefreshSettings() {
     Settings s = engine.Chosen();
     const bool effects = engine.Effects() != nullptr;
     say(IDC_STATUS, Describe());
-    for (const Choice& c : kChoices)
-        if (c.command != kCard && c.command != kRoom) tick(int(c.command), c.of(s));
-    tick(kRoom, s.room);
-    tick(kCard, s.card && !s.room);
-    tick(kBlack, !s.card && !s.room);
+    for (const Choice& c : kChoices) tick(int(c.command), c.of(s));
+    tick(kBlur, blur_at_start);
+    const auto pick = [&](int id, const auto& all, auto now) {  // but not while the list is open
+        const HWND list = GetDlgItem(dialog, id);
+        const auto found = std::find_if(std::begin(all), std::end(all), [&](const auto& one) { return one.first == now; });
+        const LRESULT want = found - std::begin(all);
+        if (!SendMessageW(list, CB_GETDROPPEDSTATE, 0, 0) && SendMessageW(list, CB_GETCURSEL, 0, 0) != want) SendMessageW(list, CB_SETCURSEL, want, 0);
+    };
+    pick(IDC_EXIT, kExits, s.exit);
+    pick(IDC_AFTER, kAfters, s.after);
+    say(IDC_AFTER_NOTE, s.after == After::Room ? L"Part of it is made up" : L"");
     tick(kStartup, !ReadSetting(kRun, L"MoleCam").empty());
     tick(kLookDaily, look_daily);
-    for (int id : {kGestures, kBlack, kCard, kRoom, kZap}) allow(id, effects);
+    for (int id : {kGestures, IDC_EXIT, IDC_AFTER, kChoosePicture}) allow(id, effects);
     for (int id : {kAllowVanish, kAllowZoom, kAllowConfetti, kAllowHearts, kAllowApplause, kExplain}) allow(id, effects && s.gestures);
 
     const std::wstring version = Updates::Found();
@@ -352,6 +376,8 @@ INT_PTR CALLBACK HandleSettings(HWND dialog, UINT message, WPARAM w, LPARAM) {
                 SendMessageW(dialog, WM_SETICON, WPARAM(which), LPARAM(LoadImageW(instance, MAKEINTRESOURCEW(IDI_APP), IMAGE_ICON,
                              GetSystemMetrics(size), GetSystemMetrics(size), LR_SHARED)));
             ListWebcams(dialog);
+            for (const auto& [exit, name] : kExits) SendDlgItemMessageW(dialog, IDC_EXIT, CB_ADDSTRING, 0, LPARAM(name));
+            for (const auto& [after, name] : kAfters) SendDlgItemMessageW(dialog, IDC_AFTER, CB_ADDSTRING, 0, LPARAM(name));
             RefreshSettings();
             return TRUE;
         }
@@ -364,11 +390,13 @@ INT_PTR CALLBACK HandleSettings(HWND dialog, UINT message, WPARAM w, LPARAM) {
                 if (what != CBN_SELCHANGE) return TRUE;
                 const LRESULT picked = SendDlgItemMessageW(dialog, kFirstCamera, CB_GETCURSEL, 0, 0);
                 if (picked >= 0) SendMessageW(tray, WM_COMMAND, WPARAM(kFirstCamera + picked), 0);
-            } else if (id >= kPause && id <= kLookNow && what == BN_CLICKED) {
-                // Moving the keyboard to one of these three counts as a click, and asking for the same one again would mean black.
-                const Settings s = engine.Chosen();
-                const UINT now = s.room ? kRoom : s.card ? kCard : kBlack;
-                if (id != now) SendMessageW(tray, WM_COMMAND, id, 0);
+            } else if (id == IDC_EXIT || id == IDC_AFTER) {
+                if (what != CBN_SELCHANGE) return TRUE;
+                const LRESULT picked = SendDlgItemMessageW(dialog, int(id), CB_GETCURSEL, 0, 0);
+                if (id == IDC_EXIT && picked >= 0 && picked < LRESULT(std::size(kExits))) SendMessageW(tray, WM_COMMAND, kFirstExit + UINT(kExits[picked].first), 0);
+                if (id == IDC_AFTER && picked >= 0 && picked < LRESULT(std::size(kAfters))) SendMessageW(tray, WM_COMMAND, kFirstAfter + UINT(kAfters[picked].first), 0);
+            } else if (((id >= kPause && id <= kLookNow) || id == kChoosePicture) && what == BN_CLICKED) {
+                SendMessageW(tray, WM_COMMAND, id, 0);
             }
             RefreshSettings();
             return TRUE;
@@ -404,16 +432,36 @@ void OpenSettings() {
     SetForegroundWindow(dialog);
 }
 
+// The second process has closed with a new picture.
+void UseChosenPicture(HWND window) {
+    Frame picture = LoadOwnPicture();
+    if (picture.nv12.empty()) return;
+    engine.UsePicture(std::move(picture));
+    Settings s = engine.Chosen();
+    WriteNumber(L"After", DWORD(s.after = After::Picture));
+    engine.Use(s);
+    Log(L"A picture was chosen");
+    ShowIcon(window, NIM_MODIFY);
+}
+
 void Choose(HWND window, UINT command) {
-    if (command == kBlack || command == kCard || command == kRoom) {  // one of the three. Choosing the same one again means black
+    if (command == kChoosePicture || (command == kFirstAfter + UINT(After::Picture) && !engine.HasPicture())) {
+        if (PictureChosen()) UseChosenPicture(window);  // the last one may have closed a moment ago
+        StartChoosingPicture();  // which changes nothing until there is one: see UseChosenPicture
+        return;
+    }
+    if (command >= kFirstExit && command <= kFirstAfter + UINT(After::Picture)) {
         Settings s = engine.Chosen();
-        s.card = command == kCard && !s.card;
-        s.room = command == kRoom && !s.room;
-        for (const Choice& c : kChoices) {
-            if (c.command != kCard && c.command != kRoom) continue;
-            const DWORD value = c.of(s);
-            RegSetKeyValueW(HKEY_CURRENT_USER, kSettings, c.name, REG_DWORD, &value, sizeof value);
-        }
+        if (command >= kFirstAfter) WriteNumber(L"After", DWORD(s.after = After(command - kFirstAfter)));
+        else if (command <= kFirstExit + UINT(Exit::Surprise)) WriteNumber(L"Exit", DWORD(s.exit = Exit(command - kFirstExit)));
+        engine.Use(s);
+        ShowIcon(window, NIM_MODIFY);
+        return;
+    }
+    if (command == kBlur || command == kBlurNow) {
+        Settings s = engine.Chosen();
+        if (command == kBlurNow) s.blur = !s.blur;
+        else WriteNumber(L"Blur", s.blur = blur_at_start = !blur_at_start);  // and from now on too
         engine.Use(s);
         ShowIcon(window, NIM_MODIFY);
         return;
@@ -477,11 +525,12 @@ LRESULT CALLBACK Handle(HWND window, UINT message, WPARAM w, LPARAM l) {
             TakeShortcuts(window);
             return 0;
         case WM_HOTKEY:
-            // The shortcut is for when it matters, so it never waits for the zap.
+            // The shortcut is for when it matters, so it never waits for an animation.
             if (w == kVanish) { engine.ToggleBlack(); ShowIcon(window, NIM_MODIFY); }
             else Choose(window, UINT(w));
             return 0;
         case WM_TIMER: {
+            if (PictureChosen()) UseChosenPicture(window);
             UpdateLabel();
             static ULONGLONG keys_at = 0;
             if (const ULONGLONG t = GetTickCount64(); t - keys_at > 5000) { keys_at = t; TakeShortcuts(window); }
@@ -512,6 +561,7 @@ LRESULT CALLBACK Handle(HWND window, UINT message, WPARAM w, LPARAM l) {
             return 0;
         case WM_DESTROY: {
             if (settings_window) DestroyWindow(settings_window);
+            StopChoosingPicture();
             NOTIFYICONDATAW n = Icon(window);
             Shell_NotifyIconW(NIM_DELETE, &n);
             PostQuitMessage(0);
@@ -550,6 +600,7 @@ int Main(HINSTANCE instance) {
     if (!only || GetLastError() == ERROR_ALREADY_EXISTS) return 0;
 
     engine.UseCamera(ReadSetting(kSettings, L"Camera"));
+    engine.UsePicture(LoadOwnPicture());
     engine.Use(LoadSettings());
     look_daily = ReadNumber(L"LookForUpdates", 1) != 0;
     HRESULT hr = engine.Start(Has(L"--test-pattern"));
@@ -589,6 +640,7 @@ int Main(HINSTANCE instance) {
 }  // namespace
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
+    if (Has(kChoosePictureOption)) return ChoosePicture();  // before anything to do with the camera
     CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     MFStartup(MF_VERSION);
     const int result = Main(instance);

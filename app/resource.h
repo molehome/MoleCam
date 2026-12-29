@@ -18,16 +18,16 @@
 #define kReset 112
 #define kConfetti 113
 #define kHearts 114
-#define kZap 115
-#define kCard 116
 #define kExplain 117
-#define kRoom 118
-#define kBlack 119
 #define kLookDaily 120
 #define kInstallUpdate 121
 #define kLookNow 122
 #define kOpenSettings 123
 #define kApplause 124
+#define kChoosePicture 125
+#define kBlurNow 126       // until MoleCam closes. kBlur is what it starts with
+#define kFirstExit 140    // and the ways of going after it, in the order of Exit
+#define kFirstAfter 150   // and what others see after it, in the order of After
 #define kFirstCamera 1000  // the list of webcams. 1000 itself is Automatic
 
 #define IDC_STATUS 200
@@ -35,3 +35,6 @@
 #define IDC_KEY_VANISH 202
 #define IDC_KEY_FREEZE 203
 #define IDC_KEY_RESET 204
+#define IDC_EXIT 205
+#define IDC_AFTER 206
+#define IDC_AFTER_NOTE 207

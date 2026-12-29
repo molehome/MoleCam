@@ -228,6 +228,11 @@ bool InCall() {
     return app && SendMessageTimeoutW(app, kAskInCall, 0, 0, SMTO_ABORTIFHUNG, 3000, &yes) && yes == 1;
 }
 
+// What to say when a file of the download that was there a moment ago cannot be opened or started.
+int Lost(DWORD error) {
+    return error == ERROR_VIRUS_INFECTED || error == ERROR_VIRUS_DELETED || error == ERROR_FILE_NOT_FOUND ? kRemoved : kFailed;
+}
+
 int Check() {
     Release r;
     Bytes text, signature;
@@ -270,6 +275,10 @@ int Install() {
             return answer == 200 ? kNotGenuine : kNoAnswer;
         }
     }
+    {   // Antivirus may have looked at it by now. If it is gone, do not ask for permission to go on.
+        const Handle still(CreateFileW(setup.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr));
+        if (!still) { const int why = Lost(GetLastError()); if (why == kRemoved) { tidy(); return why; } }
+    }
     if (!Save(folder + L"\\" + kManifest, text) || !Save(folder + L"\\" + kSignature, signature)) { tidy(); return kFailed; }
     if (InCall()) { tidy(); return kInCall; }
 
@@ -307,8 +316,9 @@ int Apply(const std::wstring& from, const std::wstring& who) {
     DeleteFileW(setup.c_str());
     {
         const Handle in(CreateFileW((from + L"\\" + kSetup).c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr));
+        if (!in) return Lost(GetLastError());
         LARGE_INTEGER size{};
-        if (!in || !GetFileSizeEx(in.h, &size) || static_cast<unsigned long long>(size.QuadPart) != r.size) return kNotGenuine;
+        if (!GetFileSizeEx(in.h, &size) || static_cast<unsigned long long>(size.QuadPart) != r.size) return kNotGenuine;
         // Nobody else can open the copy until it has proved itself. If it does not, it is gone as soon as it is closed.
         const Handle out(CreateFileW(setup.c_str(), GENERIC_WRITE | DELETE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr));
         if (!out) return kFailed;
@@ -335,7 +345,7 @@ int Apply(const std::wstring& from, const std::wstring& who) {
     STARTUPINFOW start{};
     start.cb = sizeof start;
     PROCESS_INFORMATION process{};
-    if (!CreateProcessW(setup.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &start, &process)) { DeleteFileW(setup.c_str()); return kFailed; }
+    if (!CreateProcessW(setup.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &start, &process)) { const int why = Lost(GetLastError()); DeleteFileW(setup.c_str()); return why; }
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
     MoveFileExW(setup.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);  // it cannot be deleted while it runs
