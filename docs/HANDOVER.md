@@ -13,13 +13,16 @@ Where MoleCam stands and what comes next. **Start with "Next".** Delete a line o
 ## Next
 
 ### The plan for 0.8.1, decided on 29 December
-**Parked since 29 December, until the certificate comes.** The owner does nothing more with it before the signing is in place. Everything so far is on
-`leaner-setup`, and its last full build passed (run 52508431991).
+**The certificate came on 29 December, and `leaner-setup` is now 0.8.1.** Next: merge it to `main` when the owner says so, wait for the build, and he tags it.
+
+**The website must not change until 0.8.1 is known to pass the virus scanners** (the owner, 29 December). Anything in `site/` goes live as soon as it is on
+`main`, and a tag has to be on `main`, so sort this out with him before merging. What is new in `index.html` is marked `data-from="0.8.1"` and stays hidden until
+then. `privacy.html` has no such marks: keep the version that is on `main`, and merge the new one once the signed files have passed, before 0.8.1 is made the latest.
 
 Nobody tries 0.8.0 on a laptop. The owner waits for the certificate, signs everything, and releases 0.8.1, all from the branch `leaner-setup`:
-1. **The certificate comes.** Follow "Once he has it" under 1.
-2. **Prepare 0.8.1** on `leaner-setup`: the version in `CMakeLists.txt`, and on the website the version and date of its news (now marked 0.8.0) and
-   what it says about signing. Do what is left under "Still to do before a release". Then merge to `main` and wait for the build.
+1. Done: the certificate.
+2. **0.8.1 is prepared.** If it comes out on another day than 29 December, change the date of its news on the website. Look at what is left under "Still to do before a
+   release". Then merge to `main` and wait for the build.
 3. **He tags it and approves the signing.** It comes out as a pre-release, which nobody is offered.
 4. **Check the signed file:** VirusTotal, its build record, and Defender on the Latitude, without installing it.
 5. **He makes it the latest, and at once updates the Latitude with Look now.** That is the test of the updater, and the first time the new animations
@@ -33,7 +36,7 @@ It was made to be tried unsigned. On 29 December the owner chose not to, and to 
 0.6.1 stays the one on offer until then. The branch itself is now part of `leaner-setup`.
 
 Two lists in Settings replace the three buttons and the zap box: how you go (Zap, Fizzle, Burrow, Plughole, Timber, Surprise me, none) and what others
-see (black, the mole, an empty room, a picture of your own). It has everything in 0.7.1, whose news is now part of 0.8.0's.
+see (black, the mole, an empty room, a picture of your own). It has everything in 0.7.1, whose news is now part of 0.8.1's.
 - **Not tried:** any of the three new animations on a real webcam or a real person, or on the ARM laptop. Compare "Effects took" in the log there. On two
   Linux cores at 1080p they take a little less time than the zap. Plughole stretches the face, which may be too much on a real one.
 - **Choosing a picture** happens in a second process without the camera, because Windows' file window can reach a network: see `app/picture.h`. That added
@@ -41,12 +44,11 @@ see (black, the mole, an empty room, a picture of your own). It has everything i
 - **Blur is in the menu too,** until MoleCam closes. The setting is what it starts with.
 - **The shortcut now always means black.** Up to 0.7 it showed the mole if that was chosen, which was not what the README said.
 - Old settings (`Zap`, `Mole`, `Room`) are read once and left alone, so going back to an older version works.
-- **Still to do before a release:** the television on the website shows only the zap and the fizzle; signing (1);
-  the project register.
+- **Still to do before a release:** the television on the website shows only the zap and the fizzle; the project register.
 
 ### The branch `leaner-setup`: the next one to go on with
-Made on 29 December from `vanish-styles` with `windows-signing` merged in, so it replaces both. It is still 0.8.0, and still not for `main` until there
-is a certificate. The release is made from it: see the plan above. The aim of the rest is to give virus scanners less to dislike:
+Made on 29 December from `vanish-styles` with `windows-signing` merged in, so it replaces both. It is 0.8.1 since the certificate came.
+The release is made from it: see the plan above. The aim of the rest is to give virus scanners less to dislike:
 - **Setup** no longer runs `netsh`. It leaves the old firewall rule alone. The README says how to add that rule by hand, for anyone who wants it, and how to take it away. It asks the app to close (`WM_CLOSE`) and waits up to
   8 seconds before `taskkill`. `net stop` for the camera services is still there.
 - **Not installed any more:** `molecam-probe.exe`, which only the tests use and now bring themselves, and the parts of the Visual C++ runtime that nothing loads.
@@ -54,6 +56,7 @@ is a certificate. The release is made from it: see the plan above. The aim of th
 - **The build** notes a fingerprint of each package and of ssign, and what signs them compares it: see `docs/RELEASING.md`.
 - **ONNX Runtime is 1.32.0,** no longer 1.26.0, and what it can report is on the README, the website and in the privacy policy: see 1b.
 - **GitHub's actions and `puppeteer-core`** are at their newest: see "Keeping things up to date" in `docs/RELEASING.md`.
+- **Each signed program can be had by itself,** for VirusTotal and Microsoft (`tools/release/for_scanning.ps1`), at the bottom of the release's run.
 - **A release now stays a pre-release** until the owner makes it the latest by hand. Before, approving the signing offered it to everyone at once. The
   change is in the `release` job, which only a real release runs, so 0.8.1 is the first to try it. When it has run, look that the release still says
   **Pre-release**, and that `releases/latest` still leads to the version before.

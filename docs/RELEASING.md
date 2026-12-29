@@ -70,6 +70,8 @@ gives only a short reason.
    - Give [VirusTotal](https://www.virustotal.com/gui/home/url) its download address, or the file itself. From an address it scans the file too, a few
      minutes later. The website and the release link to its report, and the link leads nowhere until this is done. Report a false alarm to the
      scanner that raised it.
+   - The setup program is over Microsoft's limit of 50 MB for [a report](https://www.microsoft.com/wdsi/filesubmission), so each signed program inside it
+     is at the bottom of the run's page as well, for 30 days, under **Artifacts**. You have to be signed in to GitHub. Their SHA-256s are on the same page.
    - Check its build record, as the [README](../README.md#check-where-it-was-built) describes.
    - Download it on a real PC and see whether Microsoft Defender objects. In its **Properties > Digital Signatures**, look for the publisher. Do not
      install it, or there is nothing left to try the update with.

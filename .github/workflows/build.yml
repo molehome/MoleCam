@@ -263,6 +263,11 @@ jobs:
         run: |
           ./tools/release/make_signed.ps1 -Arm dist/package-arm64 -Intel dist/package-x64 -To rehearsal -Rehearse
           ./tests/signed.ps1 rehearsal/MoleCam-setup.exe
+          Remove-Item Env:GITHUB_STEP_SUMMARY  # these fingerprints are of files that nobody will see
+          ./tools/release/for_scanning.ps1 -Arm dist/package-arm64 -Intel dist/package-x64 -Setup rehearsal/MoleCam-setup.exe -To scan
+      # Only to see that a file can be uploaded by itself, as the release does with the signed ones
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/fingerprints.md', archive: false, retention-days: 1, if-no-files-found: error }
 
   # Only for a tag such as v1.2.3, and only once molehome has approved it by hand. See docs/RELEASING.md.
   release:
@@ -347,3 +352,27 @@ jobs:
               gh release edit "v$version" --draft=false --prerelease --latest=false --title "MoleCam $version" --notes-file notes.md
           }
           if ($LASTEXITCODE) { exit 1 }
+      # Each signed program by itself, for VirusTotal and Microsoft. The setup program is on the pre-release. The release is out by now, so if one of
+      # these fails, that is not a reason to run the job again.
+      - name: Set out the signed files for scanning
+        continue-on-error: true
+        shell: pwsh
+        run: ./tools/release/for_scanning.ps1 -Arm dist/package-arm64 -Intel dist/package-x64 -Setup release/MoleCam-setup.exe -To scan
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCam-arm64.exe', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCamUpdate-arm64.exe', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCamSource-arm64.dll', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCam-x64.exe', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCamUpdate-x64.exe', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: 'scan/MoleCamSource-x64.dll', archive: false, retention-days: 30, if-no-files-found: error }
+        continue-on-error: true

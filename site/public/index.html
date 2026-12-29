@@ -93,7 +93,7 @@
       <p class="lead">MoleCam finds your hands and your outline with models that run on your own processor. Nothing is recorded or sent.</p>
       <dl>
         <div><dt>The camera part can’t go online</dt><dd data-until="0.7.1">It has no network code, and the installer adds a firewall rule that blocks it.</dd><dd data-from="0.7.1">It has no network code. Every build is searched for any, and watched for connections while it runs. If it tries one, it isn’t released.</dd></div>
-        <div data-from="0.8.0"><dt>Microsoft’s AI engine can report back. We turn that off</dt><dd>MoleCam uses ONNX Runtime, which can report to Microsoft about itself and your computer. We switch that off as it starts, though Windows may still note that it started. <a href="https://github.com/molehome/MoleCam#the-ai-engine-and-microsoft">What we found</a></dd></div>
+        <div data-from="0.8.1"><dt>Microsoft’s AI engine can report back. We turn that off</dt><dd>MoleCam uses ONNX Runtime, which can report to Microsoft about itself and your computer. We switch that off as it starts, though Windows may still note that it started. <a href="https://github.com/molehome/MoleCam#the-ai-engine-and-microsoft">What we found</a></dd></div>
         <div><dt>A separate program looks for updates</dt><dd>Once a day it asks GitHub for a newer version. You can turn that off. An update installs only when you say so, and only if it carries our signature.</dd></div>
         <div><dt>Your webcam rests when you do</dt><dd>It’s only on while an app is watching.</dd></div>
         <div><dt>If the blur or an effect fails, callers see a card</dt><dd>It won’t show your room by accident.</dd></div>
@@ -177,15 +177,16 @@
     <div class="gazette">
       <div class="masthead"><h2 id="new-title">What’s new</h2><p>News from under the lawn, with every release</p></div>
       <div class="editions">
-        <article data-from="0.8.0">
+        <article data-from="0.8.1">
           <h3>Five ways to leave a meeting</h3>
-          <p class="edition">Version 0.8.0, 28 December 2026</p>
+          <p class="edition">Version 0.8.1, 29 December 2026</p>
           <ul>
             <li>Choose how you vanish. Zap and Fizzle are joined by <strong>Burrow</strong>, <strong>Plughole</strong> and <strong>Timber</strong>, or let MoleCam surprise you.</li>
             <li>Choose what others see separately: black, the mole, an empty room or a picture of your own. Any of them goes with any way of leaving.</li>
             <li>Turn the blur on or off from the menu by the clock. Settings now holds what MoleCam starts with.</li>
             <li>The shortcut, Ctrl+Alt+Shift+V, now always goes to black. It used to show the mole if you’d chosen it.</li>
             <li>Setup no longer touches Windows’ firewall. If you’d like the camera app blocked there as well, <a href="https://github.com/molehome/MoleCam#block-it-in-your-firewall">you can add the rule yourself</a>. If an earlier version added it, it’s still there.</li>
+            <li>MoleCam is now signed for Windows. The publisher should be <strong>Open Source Developer Oliver Bell</strong>. The certificate is new, so Windows may still warn you.</li>
             <li>Setup asks MoleCam to close before it replaces it, and no longer installs a test program and a few files that nothing used.</li>
             <li>If antivirus takes an update away before it’s installed, MoleCam now says so.</li>
             <li>MoleCam has a newer AI engine, Microsoft’s ONNX Runtime 1.32.0. It can report to Microsoft, so we turn that off, test that it stays off, and <a href="https://github.com/molehome/MoleCam#the-ai-engine-and-microsoft">say what we found</a>.</li>
