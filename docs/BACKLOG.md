@@ -44,12 +44,31 @@ Microsoft's lists: [the Store's declaration](https://learn.microsoft.com/windows
 Settings later", and a click asks before installing. **Each version is mentioned once, ever.** Whoever misses it, or has notifications off, only finds out by opening Settings.
 
 To do:
-- [ ] A notification with buttons: **Install**, **Later** and **What's new**. Buttons need a newer kind of notification than the one MoleCam uses. Look at what that adds to
-      the program first: `tests/no_network.py` must still hold, and virus scanners judge every new thing. If it is too much, a small window of our own by the clock.
-- [ ] **Later** reminds after some days, not every day. Ignoring it counts as Later. Offer to skip a version too.
-- [ ] While an update waits, **Install MoleCam 1.2.3** at the top of the tray menu, and a mark on the icon. This works with notifications off.
-- [ ] Never during a call, as now. One found just as a call starts must be shown after it: today it is marked as mentioned without being shown.
-- [ ] It must work with a keyboard and a screen reader: see 1.
+**What it should do** (the owner, 30 December 2026):
+
+| | An ordinary update | One that resolves a security issue |
+|---|---|---|
+| Notices | The first, and two reminders, about 3 and 10 days later | At most one a day, until it is installed |
+| Then | It waits in Settings and the tray menu, and says no more | It goes on being offered |
+| With "look for updates" turned off | Nothing is said | It is offered all the same: security first |
+
+Nothing installs by itself, and nothing is said during a call. He does not want to annoy people who do not want an update, nor to alarm anyone. For security: "MoleCam 1.0.1 is
+available. This update resolves a security issue, so we recommend installing it when you have a minute."
+
+- [ ] **It must be in 1.0.0.** 0.8.2 cannot learn any of this: it goes on mentioning each version once.
+- [ ] **Say which updates are for security in a small signed file of its own,** beside `update.txt`. Never add a line to `update.txt`: 0.8.2 and earlier take exactly five lines, and
+      would refuse every update after that. Unsigned, anyone could fake a security notice. `tools/release/sign.ps1` writes it, and [RELEASING.md](RELEASING.md) must say when to change it.
+- [ ] **It gives the first version without the issue,** not "this release is for security". Then someone on 1.0.0 is still told when 1.0.1 fixed it and 1.0.2 is the newest.
+- [ ] **With "look for updates" off,** fetch only that file, once a day, and say nothing unless it applies to this version.
+- [ ] **That changes a promise, so say it plainly and before it happens:** today, off means that nothing is fetched. Change the wording of the setting, the README, the website, the privacy
+      policy and its date, and 1.0.0's news. People who turned it off in an earlier version must be told once. Keep a way to have no checks at all, for those who need it, such as a
+      firewall rule for `MoleCamUpdate.exe`, and describe it.
+- [ ] While an update waits, **Install MoleCam 1.2.3** in the tray menu. No mark on the icon, so that it does not nag. This works with notifications off.
+- [ ] Count a notice only when it is shown. One found just as a call starts must come after it: today it is marked as mentioned.
+- [ ] A notification with buttons, **Install**, **Later** and **What's new**, if it can be done without much added. Look at what it adds to the program first:
+      `tests/no_network.py` must still hold, and virus scanners judge every new thing. No "skip this version": the reminders end by themselves.
+- [ ] Tests, in `tests/update.ps1`: both kinds of update, each reminder, the setting off, a forged or missing security file, and a security fix that is not in the newest version.
+- [ ] It must work with a keyboard and a screen reader: see 1. The notices are in all five languages: see 4.
 - [ ] Copies from the Microsoft Store use this same updater. Microsoft says that [the Store does not update EXE apps](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msi/publish-update-to-your-app-on-store)
       that people already have, so nobody is offered an update twice. The owner would like updates to come from the Store. That needs an MSIX package, which cannot carry the
       camera today: see "The Microsoft Store" in [HANDOVER.md](HANDOVER.md). Look again before 1.0.0 whether either has changed.
