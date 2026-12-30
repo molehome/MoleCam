@@ -17,13 +17,25 @@
   const layer = document.createElement('canvas'); layer.width = W; layer.height = H;
   const p = layer.getContext('2d');
 
+  // The arm that vanishes him and the thumbs up: where the elbow ends up, and how far the forearm turns about it to get there. art/draw.mjs has the same elbows.
+  const SHOULDER = [415, 620], ARMS = { temple: { elbow: [206, 640], turn: 2.6 }, thumb: { elbow: [296, 660], turn: 1.95 } };
   function person(t) {
+    const one = act && ARMS[act.name], since = act ? t - act.at : 0, rise = one ? .55 : .35;
+    const up = !act ? 0 : calm.matches ? 1 : smooth(0, rise, since) * (1 - smooth(act.lasts - rise, act.lasts, since));
     p.setTransform(1, 0, 0, 1, 0, 0); p.globalCompositeOperation = 'source-over'; p.clearRect(0, 0, W, H);
+    let elbow;
+    if (one) {  // from hanging at his side, the upper arm swings out from the shoulder, behind him
+      const [x, y] = SHOULDER, dx = one.elbow[0] - x, dy = one.elbow[1] - y, long = Math.hypot(dx, dy), a = Math.PI / 2 + (Math.atan2(dy, dx) - Math.PI / 2) * up;
+      elbow = [x + Math.cos(a) * long, y + Math.sin(a) * long + 60 * (1 - up)];
+      p.strokeStyle = '#ce6048'; p.lineWidth = 118; p.lineCap = 'round'; p.beginPath(); p.moveTo(x, y); p.lineTo(...elbow); p.stroke();
+    }
     p.drawImage(t > blinkAt && t < blinkAt + .13 ? pic.blink : pic.person, 0, 0);
     if (t > blinkAt + .13) blinkAt = t + 2.5 + 3 * Math.random();
     if (!act) return;
-    const a = t - act.at, up = smooth(0, .35, a) * (1 - smooth(act.lasts - .35, act.lasts, a)), y = calm.matches ? 0 : (1 - up) * 480;
-    if (act.name === 'pinch') {
+    const a = since, y = (1 - up) * 480;
+    if (one) {  // and the forearm folds up about the elbow, in front
+      p.save(); p.translate(...elbow); p.rotate(one.turn * (1 - up)); p.translate(-one.elbow[0], -one.elbow[1]); p.drawImage(pic['hand-' + act.name], 0, 0); p.restore();
+    } else if (act.name === 'pinch') {
       const s = smooth(.45, 1.35, a), x = zoomTo > 1 ? 70 - 170 * s : -100 + 170 * s;
       p.drawImage(pic['hand-pinch'], x, y - 50);
       p.save(); p.translate(W, 0); p.scale(-1, 1); p.drawImage(pic['hand-pinch'], x, y - 50); p.restore();
