@@ -136,14 +136,14 @@ Claude reviewed the code, the release steps and the website on 26 December. What
 owner's private report, not here**: ask him for it before planning a release.
 
 ### 4. Then
-- Tell people about it, for example on Reddit, with credit to Slipring and a short clip.
+- Tell people about it, for example on Reddit, with a short clip.
 - The repository's **About** text still mentions freeze as a gesture, and has no link to the website. Only the owner can change it.
 
 ## Decisions already made
 - **A signed release is a pre-release first** (29 December). The owner checks the signed file, and then makes it the latest by hand.
 - **No firewall rule** (27 December, from 0.7.1). Setup should not change people's firewalls. The code has to keep the promise by itself, so
   `tests/no_network.py` is a list of what is allowed, not of what is forbidden. Add to that list only after looking at why.
-- Apache 2.0. No code from Slipring, and it is credited in the README and on the website.
+- Apache 2.0. No code from Slipring, and it is credited in the README and NOTICE, and since 30 December 2026 no longer on the website.
 - **No open-palm freeze gesture.** It went off when he touched his face. Freeze stays in the menu and on its shortcut.
 - The shortcut Ctrl+Alt+Shift+V always means black, at once, whatever is chosen.
 - Vanishing goes to black whenever MoleCam is unsure of the room. Part of an empty room is made up by a model (LaMa), and we say so.

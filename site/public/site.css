@@ -84,7 +84,7 @@ figcaption { margin-top: .75rem; }
 .know strong { display: block; font-size: 1.1rem; color: #ffe0a6; line-height: 1.35; margin-bottom: .3rem; }
 
 /* Next morning */
-.morning { background: linear-gradient(#f3d9c0, var(--dawn) 22rem); }
+.morning { background: linear-gradient(#f3d9c0, var(--dawn) 22rem); padding-bottom: 5rem; }
 .install { padding-block: 5rem 3rem; }
 .install > p { max-width: 46rem; margin-top: 1rem; }
 .why { margin-top: 2.25rem; }
@@ -127,15 +127,12 @@ ol li p { margin-top: .5rem; }
 .policy-top { padding-bottom: 7rem; }
 .policy-title { padding-top: 2rem; }
 .policy-title .lead { max-width: 38rem; } .policy-title p:last-child { margin-top: .75rem; }
-.policy-top + .morning { padding-bottom: 5rem; }
 .sheet { position: relative; margin-top: -4rem; background: #fffaf0; padding: clamp(1.5rem, 5vw, 4.5rem); border-radius: 4px; box-shadow: 0 2rem 2.5rem -1.6rem #1d254a88; }
 .sheet section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0 clamp(2rem, 5vw, 4.5rem); }
 .sheet h2 { font-size: clamp(1.6rem, 1.2rem + 1.3vw, 2.2rem); } .sheet section > div > :first-child { margin-top: .3rem; }
 .sheet section + section { margin-top: 2.75rem; padding-top: 2.5rem; border-top: 2px solid #17204a22; }
 .sheet h3 { margin-top: 1.5rem; } .sheet p { margin-top: .6rem; }
 .sheet ul { margin-top: .9rem; padding-left: 1.2rem; } .sheet li + li { margin-top: .5rem; }
-.credit { padding-block: 5rem; }
-.credit p { max-width: 46rem; margin-top: .9rem; }
 .foot { background: var(--night); color: var(--moon); padding-block: 2.5rem 3rem; font-size: 1rem; }
 .foot .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem clamp(1.5rem, 5vw, 5rem); }
 
