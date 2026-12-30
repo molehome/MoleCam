@@ -3,7 +3,7 @@
 Things worth doing in a later version, that nobody has started. What is under way, and what comes next, is in [HANDOVER.md](HANDOVER.md). Security problems never go
 here, because this file is public: see [SECURITY.md](../SECURITY.md).
 
-**The next big release is 1.0.0,** perhaps a few weeks after 29 December 2026 (the owner). No date is set. Items 1 to 4 are for it.
+**The next big release is 1.0.0,** perhaps a few weeks after 29 December 2026 (the owner). No date is set. Items 1 to 6 are for it (the owner, 30 December 2026). Nothing is released before the Microsoft Store has approved 0.8.2, and he then decides how to go on.
 
 When work starts on one, move it to the handover. When it is out, delete it: the website's **What's new** is the record.
 
@@ -13,8 +13,8 @@ When work starts on one, move it to the handover. When it is out, delete it: the
 | 2 | [Updates that are harder to miss](#2-updates-that-are-harder-to-miss) | 29 December 2026 | **1.0.0** |
 | 3 | [A link to the website in Settings](#3-a-link-to-the-website-in-settings) | 29 December 2026 | **1.0.0** |
 | 4 | [Five languages](#4-five-languages) | 30 December 2026 | **1.0.0** |
-| 5 | [Inno Setup 7](#5-inno-setup-7) | 29 December 2026 | After 0.8.2. Not decided whether it is in 1.0.0 |
-| 6 | [Clapping that is noticed more often](#6-clapping-that-is-noticed-more-often) | 30 December 2026 | Not decided |
+| 5 | [Inno Setup 7](#5-inno-setup-7) | 29 December 2026 | **1.0.0** |
+| 6 | [Clapping that is noticed more often](#6-clapping-that-is-noticed-more-often) | 30 December 2026 | **1.0.0** |
 | 7 | [Store downloads counted apart](#7-store-downloads-counted-apart) | 30 December 2026 | **As soon as MoleCam is in the Microsoft Store** |
 | 8 | [Updates counted apart](#8-updates-counted-apart) | 30 December 2026 | Not decided |
 
