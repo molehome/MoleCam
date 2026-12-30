@@ -12,6 +12,8 @@ The owner does not write code: Claude makes the changes in chat. Starting fresh?
 - **Never publish a claim that has not been checked.** Say what the tests do not cover: a real webcam, Teams and Zoom.
 - **Every release updates the website, every time.** Its news goes in **What's new** with the version number, and the page is checked after
   the release. See `docs/RELEASING.md`.
+- **Every release goes to the Microsoft Store too** (the owner, 30 December 2026): add its addresses to `site/src/store.mjs`, check them, and give him both to
+  submit. Step 9 of "Each release" in `docs/RELEASING.md`. Never change or remove an address that has been submitted.
 - **Pushing to `main` deploys the website** if `site/` changed, and builds the app if anything else did (about 35 minutes, on ARM and Intel).
 - One chat at a time should change this repository. Fetch before starting: another may have been here.
 - When what MoleCam does changes, its entry in the private project register changes too (`molehome/ruxleyhq-ops`, `projects.js`).

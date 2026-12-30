@@ -50,7 +50,7 @@ To do:
 - [ ] Copies from the Microsoft Store use this same updater. Microsoft says that [the Store does not update EXE apps](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msi/publish-update-to-your-app-on-store)
       that people already have, so nobody is offered an update twice. The owner would like updates to come from the Store. That needs an MSIX package, which cannot carry the
       camera today: see "The Microsoft Store" in [HANDOVER.md](HANDOVER.md). Look again before 1.0.0 whether either has changed.
-- [ ] Send each new version to the Store too, or new people there get an old one first. Microsoft has a tool that a release could use.
+- [ ] Each new version is sent to the Store by hand (step 9 of [RELEASING.md](RELEASING.md#each-release)). Microsoft has a tool that a release could use instead.
 
 ## 3. A link to the website in Settings
 **molecam.fyi**, near the version number, with **What's new** beside it. There is none in the app today.

@@ -3,7 +3,8 @@
 export const FILES = {
   '0.8.2': { size: 65942744, sha256: '2c91ac3a30e14ad12200281e33c98a4626542da7a645e064231deaf4eda93bf3' },
 };
-const PATH = /^\/download\/(\d+\.\d+\.\d+)\/MoleCam-setup\.exe$/;
+// One file is for both kinds of processor, but the Store wants a different address for each: the plain one is x64's.
+const PATH = /^\/download\/(\d+\.\d+\.\d+)\/(?:arm64\/)?MoleCam-setup\.exe$/;
 
 export async function setup(request, get = fetch) {
   const version = new URL(request.url).pathname.match(PATH)?.[1], file = Object.hasOwn(FILES, version) ? FILES[version] : null;

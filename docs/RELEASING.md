@@ -97,9 +97,24 @@ What it is given becomes public, so only ever give it files that are public alre
    genuine" can also mean that antivirus took the download away.
 8. **Look at [molecam.fyi](https://molecam.fyi/#new)** and see that it has the new version and its news. A release is not finished until it does. The first
    visitor after five minutes still gets the old page, so load it twice. Then set `RELEASED` in `site/src/index.js` to the new version: it is what the
-   page goes by when GitHub does not answer.
+   page goes by when GitHub does not answer. In the same commit, do the first part of step 9, or the website's tests fail.
+9. **Send it to the Microsoft Store, every time.** The Store does not notice a new release by itself, and until this is done new people there get the old one.
+   - **Give it addresses.** Add the version to `FILES` in `site/src/store.mjs`, with the size and SHA-256 that this prints, and push to `main`:
 
-**Do not run the release job again after step 6.** It would make the release a pre-release once more, with a newly signed file.
+         gh api repos/molehome/MoleCam/releases/latest --jq '.tag_name, (.assets[] | select(.name == "MoleCam-setup.exe") | .size, .digest)'
+
+   - **Check both addresses** once they are live. Each must give the file straight away, with no redirect and that SHA-256:
+     `https://molecam.fyi/download/1.2.3/MoleCam-setup.exe` for x64, and `https://molecam.fyi/download/1.2.3/arm64/MoleCam-setup.exe` for arm64.
+     It is one file, but Partner Center refuses the same address twice, and any address that redirects, as GitHub's do.
+   - **Only the owner submits.** In [Partner Center](https://aka.ms/submitwindowsapp), open the app and choose to update the submission. On **Packages**, give each
+     of the two packages its new address. The rest stays as it was: EXE, English (en-gb), and
+     `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /RESTARTEXITCODE=3010`. In **Store listings**, fill in **What's new**, and change the text or pictures if they are
+     out of date. Then submit.
+   - **From then on the file at those addresses must never change,** and the addresses must stay, old versions too.
+   - Copies that came from the Store are updated by MoleCam itself, like all the others: the Store does not update EXE apps.
+
+**Do not run the release job again after step 6.** It would make the release a pre-release once more, with a newly signed file. The Store would then have a
+file that is not the one it approved.
 
 To stop a bad release, make it a pre-release, or delete it, or publish a newer one. Then change the number in `_release4` in `site/src/index.js`, so that
 the website forgets it at once. That stops new offers. MoleCam never goes back to an older version, so whoever has it already needs a newer one.

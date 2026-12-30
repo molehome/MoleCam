@@ -35,8 +35,11 @@ The website: a page that shows what MoleCam does and where to download it, a sup
   nonce in the page's security policy is for.
 - **No request logs.** Workers Logs is off in `wrangler.jsonc`, because it keeps each visitor's internet address, browser and rough location.
   To look into a fault, use `npx wrangler tail`, which shows requests live and keeps nothing.
-- **The Store's address** is `https://molecam.fyi/download/<version>/MoleCam-setup.exe`, since the Store refuses GitHub's, which redirects. The Worker passes on the file from the
-  GitHub release, so GitHub counts these downloads too. Add each version sent to the Store to `src/store.mjs`, and never take away or change one that has been submitted.
+- **The Store's addresses** are `https://molecam.fyi/download/<version>/MoleCam-setup.exe` for x64 and `/download/<version>/arm64/MoleCam-setup.exe` for arm64. Partner Center
+  refuses GitHub's address, which redirects, and refuses one address for two packages, so there are two for the same file. The Worker passes the file on from the GitHub release.
+  Every release is added to `src/store.mjs`: step 9 of [RELEASING.md](../docs/RELEASING.md#each-release). A test fails if `RELEASED` is not there. Never take away or change one.
+- **Counting.** These downloads are fetched from the GitHub release, so they are part of GitHub's count of `MoleCam-setup.exe`, which the owner's dashboards read. They cannot be told
+  apart there. Partner Center reports installs from the Store.
 - **The support form** becomes one email, through Cloudflare Email Service. Nothing is kept or logged. The Worker's secrets `MAIL_TO` and `MAIL_FROM` say where it goes and who
   it is from, and are set in Cloudflare, never here. `MAIL_FROM` must be on a domain that Cloudflare already sends for. Each internet address gets three messages a minute.
 - The domain itself sends and receives no mail.
