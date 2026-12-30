@@ -25,6 +25,7 @@ The website offers downloads again, and the new privacy policy went up first.
 - [x] He submitted 0.8.2 to the Store on 30 December, as an EXE, and it is in review. Microsoft allows itself three business days. Its files are at
       `https://molecam.fyi/download/0.8.2/MoleCam-setup.exe` (x64) and `/download/0.8.2/arm64/MoleCam-setup.exe`: never change or remove them. Every later
       release goes to the Store too: step 9 of [RELEASING.md](RELEASING.md#each-release).
+      **Never run the release job for v0.8.2 again:** the file at its addresses must not change.
 - [ ] Once it is in the Store: put its link on the website and in the README, and update the project register.
 
 0.8.2 is for the **Microsoft Store**, which checks that uninstalling leaves nothing. In 0.8.1, if one person uses MoleCam and another's administrator password
