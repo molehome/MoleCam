@@ -16,7 +16,6 @@ When work starts on one, move it to the handover. When it is out, delete it: the
 | 5 | [Inno Setup 7](#5-inno-setup-7) | 29 December 2026 | **1.0.0** |
 | 6 | [Clapping that is noticed more often](#6-clapping-that-is-noticed-more-often) | 30 December 2026 | **1.0.0** |
 | 7 | [Store downloads counted apart](#7-store-downloads-counted-apart) | 30 December 2026 | **As soon as MoleCam is in the Microsoft Store** |
-| 8 | [Updates counted apart](#8-updates-counted-apart) | 30 December 2026 | Not decided |
 
 ## 1. Accessibility
 **Why:** a blind person may not be told whether others can see them. That matters more in MoleCam than anything else on this list. It would also let us tick the Microsoft
@@ -123,6 +122,5 @@ To do, in this order:
 - [ ] `site/README.md`, and step 9 of [RELEASING.md](RELEASING.md#each-release) if it changes.
 - [ ] The dashboards: `docs/OPERATIONS.md` in the private `molehome/ruxleyhq-ops`, "When MoleCam is in the Microsoft Store".
 
-## 8. Updates counted apart
-MoleCam's updater fetches the same file on GitHub as people do, so a copy that updates itself counts as a new download. A second name for the setup program in each release, used only by the
-updater, would tell them apart. Older copies would go on using the old name. Look at what it does to the signed `update.txt` first, which names the file.
+## Decided against
+- **Counting updates apart from downloads** (the owner, 30 December 2026): a copy that updates itself counts as a download, as it does today. Nothing to change.
