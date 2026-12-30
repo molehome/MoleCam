@@ -9,7 +9,7 @@ The website: a page that shows what MoleCam does and where to download it, a sup
 | `public/support.html` | How to get help. The Microsoft Store listing links to it, so keep its address. Its answers repeat the main README's "If something goes wrong" |
 | `public/site.js` | The television: a drawing of a call that acts out each signal. It never uses the visitor's camera |
 | `public/moon.mjs` | Gives the moon at the top tonight's shape, from the visitor's own clock. Nothing is sent |
-| `public/img/` | Every picture. `art/draw.mjs` draws them all; change that, not the files. Each arm must start at his shoulder or in front of his body, never at the edge of the picture. For the thumbs up and Vanish, `site.js` swings the arm from the shoulder and elbow, so keep the elbows there and in `draw.mjs` the same |
+| `public/img/` | Every picture. `art/draw.mjs` draws them all; change that, not the files. Each arm must start at his shoulder or in front of his body, never at the edge of the picture. `site.js` swings every arm from the shoulder and elbow, so keep the elbows there and in `draw.mjs` the same. Before drawing a pose, look at photographs or video of people doing it |
 | `public/fonts/` | Caprasimo and Hanken Grotesk, under the SIL Open Font License |
 | `src/contact.mjs`, `public/sent.html` | The support form, and the page after it |
 | `src/store.mjs` | The setup program at an address that does not redirect, for the Microsoft Store |

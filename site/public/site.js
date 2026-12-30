@@ -17,33 +17,31 @@
   const layer = document.createElement('canvas'); layer.width = W; layer.height = H;
   const p = layer.getContext('2d');
 
-  // The arm that vanishes him and the thumbs up: where the elbow ends up, and how far the forearm turns about it to get there. art/draw.mjs has the same elbows.
-  const SHOULDER = [415, 620], ARMS = { temple: { elbow: [206, 640], turn: 2.6 }, thumb: { elbow: [296, 660], turn: 1.95 } };
+  // Where each elbow ends up, and how far the forearm turns about it to get there. art/draw.mjs has the same elbows. With both, the other arm is its mirror image.
+  const SHOULDER = [415, 620], ARMS = {
+    temple: { elbow: [206, 640], turn: 2.6 }, thumb: { elbow: [296, 660], turn: 1.95 },
+    pinch: { elbow: [290, 760], turn: 1.9, both: true }, heart: { elbow: [290, 730], turn: 1.5, both: true }, clap: { elbow: [376, 776], turn: 1.5, both: true },
+  };
+  // What the forearm does once it is up: the pinch opens or closes, and clapping hands part, his right one further.
+  function sway(name, a, other) {
+    if (name === 'pinch') { const s = smooth(.45, 1.35, a); return zoomTo > 1 ? .2 - .55 * s : -.35 + .55 * s; }
+    if (name === 'clap' && !calm.matches) return (other ? -.17 : -.36) * Math.abs(Math.cos(Math.max(0, a - .4) * 9.5));  // three claps a second
+    return 0;
+  }
   function person(t) {
-    const one = act && ARMS[act.name], since = act ? t - act.at : 0, rise = one ? .55 : .35;
-    const up = !act ? 0 : calm.matches ? 1 : smooth(0, rise, since) * (1 - smooth(act.lasts - rise, act.lasts, since));
+    const arm = act && ARMS[act.name], a = act ? t - act.at : 0, up = !act ? 0 : calm.matches ? 1 : smooth(0, .55, a) * (1 - smooth(act.lasts - .55, act.lasts, a));
+    const each = draw => { if (arm?.both) { p.save(); p.translate(W, 0); p.scale(-1, 1); draw(true); p.restore(); } if (arm) draw(false); };
     p.setTransform(1, 0, 0, 1, 0, 0); p.globalCompositeOperation = 'source-over'; p.clearRect(0, 0, W, H);
     let elbow;
-    if (one) {  // from hanging at his side, the upper arm swings out from the shoulder, behind him
-      const [x, y] = SHOULDER, dx = one.elbow[0] - x, dy = one.elbow[1] - y, long = Math.hypot(dx, dy), a = Math.PI / 2 + (Math.atan2(dy, dx) - Math.PI / 2) * up;
-      elbow = [x + Math.cos(a) * long, y + Math.sin(a) * long + 60 * (1 - up)];
-      p.strokeStyle = '#ce6048'; p.lineWidth = 118; p.lineCap = 'round'; p.beginPath(); p.moveTo(x, y); p.lineTo(...elbow); p.stroke();
+    if (arm) {  // from hanging at his side, the upper arm swings out from the shoulder, behind him
+      const [x, y] = SHOULDER, dx = arm.elbow[0] - x, dy = arm.elbow[1] - y, long = Math.hypot(dx, dy), b = Math.PI / 2 + (Math.atan2(dy, dx) - Math.PI / 2) * up;
+      elbow = [x + Math.cos(b) * long, y + Math.sin(b) * long + 60 * (1 - up)];
+      each(other => { p.strokeStyle = other ? '#d9694f' : '#ce6048'; p.lineWidth = 118; p.lineCap = 'round'; p.beginPath(); p.moveTo(x, y); p.lineTo(...elbow); p.stroke(); });
     }
     p.drawImage(t > blinkAt && t < blinkAt + .13 ? pic.blink : pic.person, 0, 0);
     if (t > blinkAt + .13) blinkAt = t + 2.5 + 3 * Math.random();
-    if (!act) return;
-    const a = since, y = (1 - up) * 480;
-    if (one) {  // and the forearm folds up about the elbow, in front
-      p.save(); p.translate(...elbow); p.rotate(one.turn * (1 - up)); p.translate(-one.elbow[0], -one.elbow[1]); p.drawImage(pic['hand-' + act.name], 0, 0); p.restore();
-    } else if (act.name === 'pinch') {
-      const s = smooth(.45, 1.35, a), x = zoomTo > 1 ? 70 - 170 * s : -100 + 170 * s;
-      p.drawImage(pic['hand-pinch'], x, y - 50);
-      p.save(); p.translate(W, 0); p.scale(-1, 1); p.drawImage(pic['hand-pinch'], x, y - 50); p.restore();
-    } else if (act.name === 'clap') {
-      const x = 62 - 150 * Math.abs(Math.cos(Math.max(0, a - .35) * 9.5));  // three claps a second
-      p.drawImage(pic['hand-clap'], x, y);
-      p.save(); p.translate(W, 0); p.scale(-1, 1); p.drawImage(pic['hand-clap'], x, y); p.restore();
-    } else p.drawImage(pic['hand-' + act.name], 0, y);
+    // and the forearm folds up about the elbow, in front
+    each(other => { p.save(); p.translate(...elbow); p.rotate(arm.turn * (1 - up) + sway(act.name, a, other) * up); p.translate(-arm.elbow[0], -arm.elbow[1]); p.drawImage(pic['hand-' + act.name], 0, 0); p.restore(); });
   }
   function tint(colour, much) { if (much <= 0) return; p.globalCompositeOperation = 'source-atop'; p.globalAlpha = much; p.fillStyle = colour; p.fillRect(0, 0, W, H); p.globalAlpha = 1; p.globalCompositeOperation = 'source-over'; }
 
