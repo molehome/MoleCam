@@ -3,7 +3,7 @@
 Things worth doing in a later version, that nobody has started. What is under way, and what comes next, is in [HANDOVER.md](HANDOVER.md). Security problems never go
 here, because this file is public: see [SECURITY.md](../SECURITY.md).
 
-**The next big release is 1.0.0,** perhaps a few weeks after 29 December 2026 (the owner). No date is set. Items 1 to 3 are for it.
+**The next big release is 1.0.0,** perhaps a few weeks after 29 December 2026 (the owner). No date is set. Items 1 to 4 are for it.
 
 When work starts on one, move it to the handover. When it is out, delete it: the website's **What's new** is the record.
 
@@ -12,7 +12,8 @@ When work starts on one, move it to the handover. When it is out, delete it: the
 | 1 | [Accessibility](#1-accessibility) | 29 December 2026 | **1.0.0** |
 | 2 | [Updates that are harder to miss](#2-updates-that-are-harder-to-miss) | 29 December 2026 | **1.0.0** |
 | 3 | [A link to the website in Settings](#3-a-link-to-the-website-in-settings) | 29 December 2026 | **1.0.0** |
-| 4 | [Inno Setup 7](#4-inno-setup-7) | 29 December 2026 | After 0.8.2. Not decided whether it is in 1.0.0 |
+| 4 | [Five languages](#4-five-languages) | 30 December 2026 | **1.0.0** |
+| 5 | [Inno Setup 7](#5-inno-setup-7) | 29 December 2026 | After 0.8.2. Not decided whether it is in 1.0.0 |
 
 ## 1. Accessibility
 **Why:** a blind person may not be told whether others can see them. That matters more in MoleCam than anything else on this list. It would also let us tick the Microsoft
@@ -59,6 +60,27 @@ To do:
       let it open only addresses that are written into it. Do not loosen the test for `MoleCam.exe`.
 - [ ] It opens the person's own browser, and only when they click. Check that the README and the privacy policy still say what is true.
 
-## 4. Inno Setup 7
+## 4. Five languages
+**1.0.0 comes out in English, French, Spanish, German and Brazilian Portuguese** (the owner, 30 December 2026): the app, setup, and the Store listing. **Why:** the Store
+listing is in English, French and Spanish from 0.8.2, but the app is only in English, and the listings say so.
+
+What was found on 30 December 2026 by reading the code of 0.8.2:
+- The words are in several places: `app/settings.rc`, the menu, messages and notifications in `app/`, the updater in `update/`, and `installer/molecam.iss`.
+- The words that others in the call may see, such as CAMERA IS IN USE, are drawn into the picture by `common/image.cpp`, with small letters of its own. They need accents too.
+
+To do:
+- [ ] Put every text in one place for each language. Follow Windows' language, with English for any other, and a choice in Settings.
+- [ ] Decide the language of the words in the picture, since others in the call see them too.
+- [ ] Translate the app, the updater and setup. Inno Setup has its own texts in all five.
+- [ ] Make room in Settings: German is often longer. Take a picture of the settings window and the menu in each language in the build, and look at them.
+- [ ] A test that fails if a language lacks a text, or if a text does not fit.
+- [ ] Keep the access keys different within each window and menu, and check that screen readers use the right language: see 1.
+- [ ] The names of the ways to go (Zap, Burrow and so on): translate them or keep them? The Store listings keep them in English today.
+- [ ] Have a native speaker read each translation, the French and Spanish Store listings included. Claude wrote those two, and nobody has checked them.
+- [ ] Store listings in German and Brazilian Portuguese. In all of them, take out "MoleCam is in English", and take new screenshots. In Partner Center, add the languages to both packages.
+- [ ] Decide whether the website, the support page and the privacy policy are translated too, and in which languages questions are answered.
+- [ ] From then on every release needs its **What's new** in five languages for the Store: add that to [RELEASING.md](RELEASING.md#each-release).
+
+## 5. Inno Setup 7
 Setup is made with version 6, which is on GitHub's Windows machines. Version 7 is out. It was left alone on 29 December: a new installer engine gives virus
 scanners something new to judge just as 0.8.2 is to calm them down. Fetch it at a fixed version, with its SHA-256.
