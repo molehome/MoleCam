@@ -12,6 +12,7 @@ The website: a page that shows what MoleCam does and where to download it, a sup
 | `public/img/` | Every picture. `art/draw.mjs` draws them all; change that, not the files |
 | `public/fonts/` | Caprasimo and Hanken Grotesk, under the SIL Open Font License |
 | `src/contact.mjs`, `public/sent.html` | The support form, and the page after it |
+| `src/store.mjs` | The setup program at an address that does not redirect, for the Microsoft Store |
 | `src/index.js` | The Worker: security headers, `www` to the bare name, `security.txt`, and the newest release |
 
 - **For every release, write its news** at the top of **What's new**, marked `data-from` with its version. The Worker leaves out whatever is marked
@@ -34,6 +35,8 @@ The website: a page that shows what MoleCam does and where to download it, a sup
   nonce in the page's security policy is for.
 - **No request logs.** Workers Logs is off in `wrangler.jsonc`, because it keeps each visitor's internet address, browser and rough location.
   To look into a fault, use `npx wrangler tail`, which shows requests live and keeps nothing.
+- **The Store's address** is `https://molecam.fyi/download/<version>/MoleCam-setup.exe`, since the Store refuses GitHub's, which redirects. The Worker passes on the file from the
+  GitHub release, so GitHub counts these downloads too. Add each version sent to the Store to `src/store.mjs`, and never take away or change one that has been submitted.
 - **The support form** becomes one email, through Cloudflare Email Service. Nothing is kept or logged. The Worker's secrets `MAIL_TO` and `MAIL_FROM` say where it goes and who
   it is from, and are set in Cloudflare, never here. `MAIL_FROM` must be on a domain that Cloudflare already sends for. Each internet address gets three messages a minute.
 - The domain itself sends and receives no mail.

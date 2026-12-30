@@ -1,6 +1,7 @@
 // molecam.fyi: serves public/, and puts the newest release's version and SHA-256 on the page once its signature has been checked.
 import { post } from './contact.mjs';
 import { belongs, newest } from './release.mjs';
+import { setup } from './store.mjs';
 
 const RELEASES = 'https://github.com/molehome/MoleCam/releases';
 const FRESH = 5 * 60, KEEP = 7 * 24 * 3600;  // seconds: when to look again, and how long to rely on an old answer
@@ -85,6 +86,8 @@ export default {
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return secure(new Response('Not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } }));
     if (url.hostname === 'www.molecam.fyi') return secure(new Response(null, { status: 301, headers: { Location: `https://molecam.fyi${url.pathname}${url.search}` } }));
+    const program = await setup(request);
+    if (program) return secure(program);
     if (url.pathname === '/.well-known/security.txt') {
       const until = new Date(Date.now() + 180 * 864e5).toISOString().slice(0, 10);
       return secure(new Response(`Contact: https://github.com/molehome/MoleCam/security/advisories/new\nExpires: ${until}T00:00:00Z\nPreferred-Languages: en\nCanonical: https://molecam.fyi/.well-known/security.txt\nPolicy: https://github.com/molehome/MoleCam/blob/main/SECURITY.md\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
