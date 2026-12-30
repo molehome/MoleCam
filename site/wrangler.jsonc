@@ -13,5 +13,7 @@
   // The support form. Who its email is from and to are the secrets MAIL_FROM and MAIL_TO, set in Cloudflare: this repository is public.
   "send_email": [{ "name": "EMAIL" }],
   "ratelimits": [{ "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 3, "period": 60 } }],
+  // Clicks on the download button: a number for each day, version and source, and nothing about who clicked. See src/count.mjs.
+  "d1_databases": [{ "binding": "COUNTS", "database_name": "molecam-counts", "database_id": "1c5ff03a-5761-444f-aefe-ce3ef8026144" }],
   "observability": { "enabled": false }  // its logs would hold each visitor's address and rough location. The privacy policy promises totals only
 }

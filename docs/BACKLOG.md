@@ -15,6 +15,8 @@ When work starts on one, move it to the handover. When it is out, delete it: the
 | 4 | [Five languages](#4-five-languages) | 30 December 2026 | **1.0.0** |
 | 5 | [Inno Setup 7](#5-inno-setup-7) | 29 December 2026 | After 0.8.2. Not decided whether it is in 1.0.0 |
 | 6 | [Clapping that is noticed more often](#6-clapping-that-is-noticed-more-often) | 30 December 2026 | Not decided |
+| 7 | [Store downloads counted apart](#7-store-downloads-counted-apart) | 30 December 2026 | **As soon as MoleCam is in the Microsoft Store** |
+| 8 | [Updates counted apart](#8-updates-counted-apart) | 30 December 2026 | Not decided |
 
 ## 1. Accessibility
 **Why:** a blind person may not be told whether others can see them. That matters more in MoleCam than anything else on this list. It would also let us tick the Microsoft
@@ -99,3 +101,28 @@ To do:
 - [ ] If it is missed there too, look at how `HandFinder` (`motion/vision.cpp`) loses the second hand as they meet, before changing `ClapCounter`.
 - [ ] Count a clap from one hand that swings to and from where the two last met. Waving must still not count.
 - [ ] Keep the clips out of the repository: they are not ours to share.
+
+## 7. Store downloads counted apart
+**Start when the owner says that MoleCam is in the Microsoft Store.** He agreed to this on 30 December 2026. It changes only the website and his dashboards, not the app.
+
+**Why:** the Store's two addresses pass the file on from GitHub, so GitHub counts those downloads with all the others. Microsoft's checker fetched both about every ten minutes all day
+on 30 December, and each round added one: about 50 of that day's 71. The website's own button has been counted apart since that evening (`site/src/count.mjs`).
+Until this is done, the dashboards take the checker away by an estimate from Cloudflare's request counts.
+
+To do, in this order:
+- [ ] Check that the listing is live and that 0.8.2's submission has finished. If another version is being checked at the time, wait for it.
+- [ ] Look at who fetches the two addresses by then, from Cloudflare's request counts by browser name. On 30 December the checker called itself `Firefox/19.0`. People's
+      downloads should be `Microsoft-Delivery-Optimization`, but that is a guess until some are seen. See whether the checker still comes.
+- [ ] Make a private R2 bucket, `molecam-releases`, bound to `molecam-site`. The first request for a listed version copies the file from GitHub, and R2 checks it against the
+      SHA-256 in `FILES` as it is stored. Every later request is answered from R2, so GitHub counts nothing.
+- [ ] If R2 fails or the file is not there yet, pass it on from GitHub as today. A download must never fail because of this.
+- [ ] **Nothing the Store sees may change:** the same two addresses, the same bytes and SHA-256, no redirect, and the same answers to HEAD and to pieces. Keep every test in `store.test.mjs`.
+- [ ] Count in `molecam-counts`, only for the start of a file, as `store` or `checker` by the browser's name. Keep only the number, never the name or the address.
+- [ ] Check both addresses live: whole file, pieces, HEAD, SHA-256. Check that GitHub's count does not move.
+- [ ] The privacy policy, "Downloads and links": the file no longer comes from GitHub, and Store downloads are counted by day and version. Change its date.
+- [ ] `site/README.md`, and step 9 of [RELEASING.md](RELEASING.md#each-release) if it changes.
+- [ ] The dashboards: `docs/OPERATIONS.md` in the private `molehome/ruxleyhq-ops`, "When MoleCam is in the Microsoft Store".
+
+## 8. Updates counted apart
+MoleCam's updater fetches the same file on GitHub as people do, so a copy that updates itself counts as a new download. A second name for the setup program in each release, used only by the
+updater, would tell them apart. Older copies would go on using the old name. Look at what it does to the signed `update.txt` first, which names the file.

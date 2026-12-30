@@ -27,6 +27,8 @@ The website offers downloads again, and the new privacy policy went up first.
       release goes to the Store too: step 9 of [RELEASING.md](RELEASING.md#each-release).
       **Never run the release job for v0.8.2 again:** the file at its addresses must not change.
 - [ ] Once it is in the Store: put its link on the website and in the README, and update the project register.
+- [ ] **Once it is in the Store, also do item 7 of [BACKLOG.md](BACKLOG.md#7-store-downloads-counted-apart),** which counts Store downloads apart. The owner agreed to it on 30 December
+      2026, to start when he says that MoleCam is in the Store. Not before: how the file is served must not change while Microsoft is checking it.
 
 0.8.2 is for the **Microsoft Store**, which checks that uninstalling leaves nothing. In 0.8.1, if one person uses MoleCam and another's administrator password
 removes it, the first keeps a dead camera in their list, and their settings. Found on 29 December with the signed file (branch `store-exe`, a test only).

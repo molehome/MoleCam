@@ -1,5 +1,6 @@
 // molecam.fyi: serves public/, and puts the newest release's version and SHA-256 on the page once its signature has been checked.
 import { post } from './contact.mjs';
+import { clicked, count, link, wanted } from './count.mjs';
 import { belongs, newest } from './release.mjs';
 import { setup } from './store.mjs';
 
@@ -38,9 +39,8 @@ function fill(page, r) {
   page = new HTMLRewriter().on('[data-held]', remove).transform(page);
   if (!r) return page;  // the page then sends people to GitHub, and asks them to come back before running it
   if (r.state !== 'good') return new HTMLRewriter().on('[data-warning]', show).on('[data-get]', remove).on('[data-check]', remove).transform(page);
-  const file = `${RELEASES}/download/v${r.version}/MoleCam-setup.exe`;
   return new HTMLRewriter()
-    .on('[data-download]', { element: e => { e.setAttribute('href', file); } })
+    .on('[data-download]', { element: e => { e.setAttribute('href', link(r.version)); } })
     .on('[data-version]', text(`Version ${r.version}, for`))
     .on('[data-file]', text(`Version ${r.version}, about ${Math.round(r.size / 1e6)} MB, from GitHub.`))
     .on('[data-wait]', remove)
@@ -88,6 +88,13 @@ export default {
     if (url.hostname === 'www.molecam.fyi') return secure(new Response(null, { status: 301, headers: { Location: `https://molecam.fyi${url.pathname}${url.search}` } }));
     const program = await setup(request);
     if (program) return secure(program);
+    const version = wanted(url.pathname);
+    if (version) {
+      // The button on the page. Only the release that the page offers now: anything else goes back to the page.
+      const r = HELD ? null : await release(ctx), good = r?.state === 'good' && r.version === version;
+      if (good && clicked(request)) ctx.waitUntil(count(env.COUNTS, version, 'website'));
+      return secure(new Response(null, { status: 302, headers: { Location: good ? `${RELEASES}/download/v${version}/MoleCam-setup.exe` : '/', 'Cache-Control': 'no-store' } }));
+    }
     if (url.pathname === '/.well-known/security.txt') {
       const until = new Date(Date.now() + 180 * 864e5).toISOString().slice(0, 10);
       return secure(new Response(`Contact: https://github.com/molehome/MoleCam/security/advisories/new\nExpires: ${until}T00:00:00Z\nPreferred-Languages: en\nCanonical: https://molecam.fyi/.well-known/security.txt\nPolicy: https://github.com/molehome/MoleCam/blob/main/SECURITY.md\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
