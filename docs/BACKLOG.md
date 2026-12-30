@@ -48,7 +48,7 @@ Settings later", and a click asks before installing. **Each version is mentioned
 | | An ordinary update | One that resolves a security issue |
 |---|---|---|
 | Notices | The first, and two reminders, about 3 and 10 days later | At most one a day, until it is installed |
-| Then | It waits in Settings and the tray menu, and says no more | It goes on being offered |
+| Then | It waits in Settings and the tray menu, with a mark on the icon, and says no more | It goes on being offered |
 | With "look for updates" turned off | Nothing is said | It is offered all the same: security first |
 
 Nothing installs by itself, and nothing is said during a call. He does not want to annoy people who do not want an update, nor to alarm anyone. For security: "MoleCam 1.0.1 is
@@ -63,7 +63,8 @@ To do:
 - [ ] **That changes a promise, so say it plainly and before it happens:** today, off means that nothing is fetched. Change the wording of the setting, the README, the website, the privacy
       policy and its date, and 1.0.0's news. People who turned it off in an earlier version must be told once. Keep a way to have no checks at all, for those who need it, such as a
       firewall rule for `MoleCamUpdate.exe`, and describe it.
-- [ ] While an update waits, **Install MoleCam 1.2.3** in the tray menu. No mark on the icon, so that it does not nag. This works with notifications off.
+- [ ] While an update waits, **Install MoleCam 1.2.3** in the tray menu, and a small, still mark on the icon (the owner wants to keep it), for both kinds of update.
+      It stays after the reminders end, and goes once the update is installed. It must not hide what the icon says about being seen or vanished. This works with notifications off.
 - [ ] Count a notice only when it is shown. One found just as a call starts must come after it: today it is marked as mentioned.
 - [ ] A notification with buttons, **Install**, **Later** and **What's new**, if it can be done without much added. Look at what it adds to the program first:
       `tests/no_network.py` must still hold, and virus scanners judge every new thing. No "skip this version": the reminders end by themselves.
