@@ -282,7 +282,7 @@ try {
     Menu 110; Expect 'pattern' 3
     Send 0x312 110 0; Expect 'black' 0.5                        # the shortcut does not wait for the zap
     Menu 151; Start-Sleep 1; Check 'and means black, whatever is chosen' ((Seen) -eq 'black')
-    Send 0x312 110 0; Expect 'pattern' 3
+    Send 0x312 110 0; Expect 'pattern' 3; [void](Until 3 { (Get-Content $log)[-1] -match '  Back$' })   # the log is a moment behind: the old 'Vanished' must not pass for the next one
     Menu 110; Check 'gone' (Until 4 { (Get-Content $log)[-1] -match '  Vanished$' }); Expect 'live' 1; Menu 110; Expect 'pattern' 4; Menu 150; Start-Sleep 1   # the mole, when not in a hurry. Nothing freezes until the way back is over
     Menu 111; Start-Sleep 1; Check 'freezes' ((Get-Content $log)[-1] -match '  Frozen$'); $a = "$(& $probe pattern 3 share)"
     Write-Host "         $a"
