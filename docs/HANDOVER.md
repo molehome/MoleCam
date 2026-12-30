@@ -17,7 +17,7 @@ What can wait for a later version is in [BACKLOG.md](BACKLOG.md).
 Made the latest on 29 December 2026 by the owner, who wants **the same version everywhere:** GitHub, the updater and the Microsoft Store. 0.8.1 stays a pre-release for good.
 The website offers downloads again, and the new privacy policy went up first.
 - **Scanners:** Microsoft alone, of 70, called `MoleCamUpdate.exe` for Intel and AMD `Trojan:Win32/Wacatac.C!ml` that evening. After the owner reported it, Microsoft's online check
-  found nothing, and all seven files were clean on VirusTotal at 22:55. Microsoft's final decision was still pending. **If it comes back,** make 0.8.2 a pre-release again, and see
+  found nothing, and all seven files were clean on VirusTotal at 22:55. By the morning of 30 December Microsoft's analyst had decided: not malware or unwanted, and the detection removed. **If a flag comes back,** make 0.8.2 a pre-release again, and see
   "To take the download offline" in `site/README.md`.
 - It installs and works on the owner's ARM laptop. Installed by hand, so nobody has tried **updating** to 0.8.2 from an older version.
 - [ ] Blur on and off from the menu a dozen times: on 29 December that check failed once in one of several builds of the same code (`blurred from the menu`, ARM), probably
