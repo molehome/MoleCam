@@ -70,7 +70,7 @@ export default {
       return secure(new Response(`Contact: https://github.com/molehome/MoleCam/security/advisories/new\nExpires: ${until}T00:00:00Z\nPreferred-Languages: en\nCanonical: https://molecam.fyi/.well-known/security.txt\nPolicy: https://github.com/molehome/MoleCam/blob/main/SECURITY.md\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
     }
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
-    if (url.pathname === '/privacy') {
+    if (url.pathname === '/privacy' || url.pathname === '/support') {
       const page = secure(await env.ASSETS.fetch(new Request(url, { method: request.method })), nonce);
       page.headers.set('Cache-Control', 'no-cache');
       page.headers.delete('ETag');

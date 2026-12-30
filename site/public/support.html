@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support: MoleCam</title>
+<meta name="description" content="Help with MoleCam: how to get in touch, and what to do when something goes wrong.">
+<link rel="canonical" href="https://molecam.fyi/support">
+<meta name="theme-color" content="#17204a">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/icon-180.png">
+<link rel="preload" href="/fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script type="module" src="/moon.mjs"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3ba7a2555cda4abd8fa726d308bc04a6"}'></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="night policy-top">
+  <svg class="moon" viewBox="0 0 100 100" aria-hidden="true">
+    <defs><radialGradient id="glow"><stop offset=".12" stop-color="#fff2c4" stop-opacity=".22"/><stop offset="1" stop-color="#fff2c4" stop-opacity="0"/></radialGradient></defs>
+    <circle class="glow" cx="50" cy="50" r="330" fill="url(#glow)"/>
+    <g class="face"><circle cx="50" cy="50" r="50" fill="#2c3560"/><path class="lit" d="M50 0A50 50 0 0 1 50 100A50 50 0 0 1 50 0Z" fill="#fff8e0"/></g>
+  </svg>
+  <header class="top wrap">
+    <a class="mark" href="/"><img src="/icon.svg" alt="" width="36" height="36">MoleCam</a>
+    <nav aria-label="Main"><a href="/#install">Install</a><a href="/#new">What’s new</a><a href="https://github.com/molehome/MoleCam">Source code</a></nav>
+  </header>
+  <div class="wrap policy-title">
+    <h1>Support</h1>
+    <p class="lead">Stuck, or found a fault? Here’s how to reach us, and quick answers to the usual problems.</p>
+  </div>
+</div>
+<div class="morning">
+  <main class="wrap" id="main">
+    <div class="sheet">
+      <section>
+        <h2>Get in touch</h2>
+        <div>
+        <h3>By email</h3>
+        <p>Write to <!--email_off--><a href="mailto:alert@toutdit.com?subject=MoleCam%20support">alert@toutdit.com</a><!--/email_off-->. You don’t need an account.</p>
+        <h3>On GitHub</h3>
+        <p><a href="https://github.com/molehome/MoleCam/issues">Open an issue</a> to report a fault or suggest something. Issues are public, so please don’t put anything private in one.</p>
+        <h3>Security problems</h3>
+        <p>Please <a href="https://github.com/molehome/MoleCam/security/advisories/new">report those privately</a>, not in an issue.</p>
+        <h3>What to tell us</h3>
+        <ul>
+          <li>What you did, and what happened</li>
+          <li>Your version of MoleCam, which is in its Settings</li>
+          <li>The app you were calling with, and your webcam</li>
+          <li>The log, if you’re happy to share it. Paste <code>%LOCALAPPDATA%\MoleCam</code> into File Explorer’s address bar to find <code>log.txt</code>. It holds events, timings and your webcam’s name, never pictures. If “Show what it sees” is on, it also holds measurements of your hands. Look through it before you send it</li>
+        </ul>
+        <p>MoleCam is made in spare time, so a reply may take a few days.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Getting started</h2>
+        <div>
+        <h3>I can’t find MoleCam after installing it</h3>
+        <p>Open it from the Start menu. It has no main window: look near the clock for a ring with an orange centre, which may be under the arrow for hidden icons.</p>
+        <h3>It isn’t in my call app’s list of cameras</h3>
+        <p>Close the call app completely and open it again, then choose the camera called MoleCam.</p>
+        <h3>Nothing happens when I make a gesture</h3>
+        <p>Gestures are off until you turn them on in MoleCam’s Settings. Then keep your whole hand in the picture, hold it still, and add light. The menu and shortcuts work without gestures.</p>
+        <h3>Can people still hear me when I vanish?</h3>
+        <p><strong>Yes.</strong> MoleCam never touches your microphone, so mute yourself as well.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>If something goes wrong</h2>
+        <div>
+        <h3>“MoleCam is not running”</h3>
+        <p>Start MoleCam from the Start menu.</p>
+        <h3>“Camera is in use”</h3>
+        <p>Close the other app that’s using your real webcam.</p>
+        <h3>“Camera access is blocked”</h3>
+        <p>In Windows, go to Settings &gt; Privacy &amp; security &gt; Camera. Turn on camera access, and access for desktop apps.</p>
+        <h3>“Blur is not available”</h3>
+        <p>A file is missing. Install MoleCam again, or turn blur off.</p>
+        <h3>It’s using the wrong webcam</h3>
+        <p>Choose another under Webcam in MoleCam’s Settings.</p>
+        <h3>I can’t turn blur off, or gestures rarely work</h3>
+        <p>Turn off background blur in your webcam’s own settings and in your call app. A webcam’s blur can hide your hands from MoleCam.</p>
+        <h3>A shortcut does nothing</h3>
+        <p>Another app has taken those keys. Settings shows which shortcut is affected. Close that app, or use the menu.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Removing MoleCam</h2>
+        <div>
+        <p>In Windows, go to Settings &gt; Apps &gt; Installed apps, find MoleCam and choose Uninstall.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+<footer class="foot">
+  <div class="wrap">
+    <p><a href="/">MoleCam home page</a></p>
+    <p><a href="/privacy">Privacy policy</a></p>
+  </div>
+</footer>
+</body>
+</html>

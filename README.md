@@ -268,7 +268,7 @@ camera, the app (`tests/memory.ps1`) and the updater, on Windows for Intel and A
 been tried only on moving pictures made from a photograph of a hand, not on a film of someone clapping.
 
 ## Reporting a problem
-Open an issue, with the log if you can. For anything to do with security or privacy, see [SECURITY.md](SECURITY.md) instead.
+Open an issue, with the log if you can, or see [molecam.fyi/support](https://molecam.fyi/support) for other ways to get help. For anything to do with security or privacy, see [SECURITY.md](SECURITY.md) instead.
 
 ## Code signing policy
 MoleCam is signed for Windows from version 0.8.1. [CODE_SIGNING.md](CODE_SIGNING.md) says what is signed, who approves it, and what the app does with your data.
