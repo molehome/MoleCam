@@ -63,8 +63,12 @@ To do:
 - [ ] **That changes a promise, so say it plainly and before it happens:** today, off means that nothing is fetched. Change the wording of the setting, the README, the website, the privacy
       policy and its date, and 1.0.0's news. People who turned it off in an earlier version must be told once. Keep a way to have no checks at all, for those who need it, such as a
       firewall rule for `MoleCamUpdate.exe`, and describe it.
-- [ ] While an update waits, **Install MoleCam 1.2.3** in the tray menu, and a small, still mark on the icon (the owner wants to keep it), for both kinds of update.
-      It stays after the reminders end, and goes once the update is installed. It must not hide what the icon says about being seen or vanished. This works with notifications off.
+- [ ] While an update waits, **Install MoleCam 1.2.3** in the tray menu, and a **blue dot at the bottom right of the icon** (chosen by the owner from four), the same for both kinds of
+      update. Nothing red or yellow, and nothing that moves. It stays after the reminders end, and goes once the update is installed. This works with notifications off.
+      On the icon's 256 by 256 drawing: a circle of `#4cc2ff`, 44 in radius, centred on 196, 196, with a gap of the icon's own navy around it, 14 wide. Draw each size of
+      `app/app.ico` for itself, and look at 16 pixels on a dark and a light taskbar.
+- [ ] **The words by the icon** (its tooltip) start with what they say today, because that is the only place by the clock that tells whether you can be seen: the icon looks the same in
+      every state. The update comes after it: "MoleCam 1.0.1 is ready to install", and for security, "It resolves a security issue". Windows allows 127 characters.
 - [ ] Count a notice only when it is shown. One found just as a call starts must come after it: today it is marked as mentioned.
 - [ ] A notification with buttons, **Install**, **Later** and **What's new**, if it can be done without much added. Look at what it adds to the program first:
       `tests/no_network.py` must still hold, and virus scanners judge every new thing. No "skip this version": the reminders end by themselves.
