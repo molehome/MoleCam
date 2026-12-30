@@ -14,6 +14,7 @@ When work starts on one, move it to the handover. When it is out, delete it: the
 | 3 | [A link to the website in Settings](#3-a-link-to-the-website-in-settings) | 29 December 2026 | **1.0.0** |
 | 4 | [Five languages](#4-five-languages) | 30 December 2026 | **1.0.0** |
 | 5 | [Inno Setup 7](#5-inno-setup-7) | 29 December 2026 | After 0.8.2. Not decided whether it is in 1.0.0 |
+| 6 | [Clapping that is noticed more often](#6-clapping-that-is-noticed-more-often) | 30 December 2026 | Not decided |
 
 ## 1. Accessibility
 **Why:** a blind person may not be told whether others can see them. That matters more in MoleCam than anything else on this list. It would also let us tick the Microsoft
@@ -84,3 +85,17 @@ To do:
 ## 5. Inno Setup 7
 Setup is made with version 6, which is on GitHub's Windows machines. Version 7 is out. It was left alone on 29 December: a new installer engine gives virus
 scanners something new to judge just as 0.8.2 is to calm them down. Fetch it at a fixed version, with its SHA-256.
+
+## 6. Clapping that is noticed more often
+**Why:** tried on film of real people for the first time on 30 December 2026, applause was mostly missed. The clips were 240p, from the HMDB51 research set, made larger
+to 720p. In 19 of them one person claps three times or more, roughly facing the camera: it was noticed in 2. It never went off in 216 clips of people talking, waving,
+eating, drinking and so on. The clips are old and blurred, so a webcam should do better, but how much better is not known.
+
+What was found: the counting is not the main trouble. Both hands were seen in a third of the pictures at best, and in three clips no hand at all, because one hand hides
+the other and quick hands blur. Kinder counting rules, chosen on these same clips, reached 5 of 19 with no false alarms.
+
+To do:
+- [ ] Try it on a real webcam first, at 720p or better: Settings, **Show what it sees**, near and far, quick and slow.
+- [ ] If it is missed there too, look at how `HandFinder` (`motion/vision.cpp`) loses the second hand as they meet, before changing `ClapCounter`.
+- [ ] Count a clap from one hand that swings to and from where the two last met. Waving must still not count.
+- [ ] Keep the clips out of the repository: they are not ours to share.

@@ -173,4 +173,5 @@ owner's private report, not here**: ask him for it before planning a release.
   for security, its report is in GitHub's public log: delete that run's logs, and treat it as private.
 - **Clapping was tuned** on moving pictures made from one photograph (`Clap` in `tests/picture.h`). At 30 pictures a second it was noticed in 15 of 16
   ways of clapping. At 15 and below, wide or quick claps are mostly missed, because the hand model loses the hands.
+  On old, blurred film of real people it was noticed in only 2 of 19 clips, with no false alarms in 216: see item 6 of [BACKLOG.md](BACKLOG.md).
 - `motion/` builds and tests on Linux in a minute or two, so try changes there before the Windows run, which takes about 35 minutes.

@@ -9,8 +9,8 @@ const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (
 const pick = a => a[Math.floor(rnd(0, a.length))];
 
 const SKIN = '#c98d6b', FOLD = '#a66c4e', KNIT = '#d9694f', KNIT2 = '#b9503b', HAIR = '#2a1d24';
-// These three hands are Microsoft's Fluent emoji, under the MIT licence (see NOTICE.md), in his colours and all altered: two fingers
-// held together, a finger and thumb that meet, and a thumbs up seen from the back. The clapping and heart hands further down are our own.
+// These hands, and the one that makes half a heart further down, are Microsoft's Fluent emoji, under the MIT licence (see NOTICE.md), in his colours and all altered: two fingers
+// held together, a finger and thumb that meet, and a thumbs up seen from the back. The clapping hands are our own.
 // Each is 32 across. Seen from the front, a hand held up on the left is his right one.
 const BACK = '#b67a58';
 const hands = {
@@ -46,7 +46,7 @@ const face = open => `
 // Every arm must be seen to start at his own shoulder or in front of his body, and bend at an elbow. One that comes in from the edge of the picture looks like somebody else's.
 // Every pose was checked against photographs or video of people doing it. The page draws the sleeve above the elbow, behind him, and swings the forearm about the elbow.
 // The elbows, the shoulder and the colours are in site.js too: keep them the same. Where both hands are used, this is his right, and the page mirrors it.
-const ELBOW = { temple: [206, 640], thumb: [296, 660], pinch: [290, 760], heart: [290, 730], clap: [376, 776] };
+const ELBOW = { temple: [206, 640], thumb: [296, 660], pinch: [290, 760], heart: [380, 790], clap: [376, 776] };
 const upper = ([x, y], colour = '#ce6048') => `<path d="M415,620 L${x},${y}" stroke="${colour}" stroke-width="118" stroke-linecap="round"/>`;
 const uppers = at => upper(at) + mirror(upper(at, KNIT));
 const turned = (s, [x, y], by) => `<g transform="rotate(${by} ${x} ${y})">${s}</g>`;
@@ -56,12 +56,13 @@ const temple = arm(...ELBOW.temple, 380, 362, 88, 60, true) + hand('temple', 460
 const thumb = arm(...ELBOW.thumb, 446, 612, 80, 40, true) + hand('thumb', 530, 562, 6.6, 4);
 // Finger and thumb pinched together. The page turns the two forearms apart.
 const pinch = arm(...ELBOW.pinch, 376, 590, 88, 60, true) + hand('pinch', 400, 482, 7.2, 6);
-// Half a heart: the fingers curl over to meet the other hand's, and the thumb points down to meet the other thumb.
-const heart = arm(...ELBOW.heart, 458, 662, 80, 50, true) + `<g fill="none" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,26)">
-  <path d="M492,560 C490,486 548,436 622,476" stroke="${BACK}" stroke-width="46"/>
-  <path d="M512,540 C522,484 570,462 618,496" stroke="${FOLD}" stroke-width="50"/><path d="M510,552 C518,494 568,466 617,500" stroke="${SKIN}" stroke-width="44"/>
-  <path d="M474,630 C484,600 492,586 502,566" stroke="${SKIN}" stroke-width="82"/>
-  <path d="M510,606 C552,602 590,620 619,646" stroke="${SKIN}" stroke-width="42"/><path d="M543,582 C532,584 522,580 516,572" stroke="${FOLD}" stroke-width="6"/></g>`;
+// Half a heart: the first finger curls over to meet the other hand's at its tip, with the other fingers behind it, and the thumb points down to meet the other thumb.
+// It is one hand of the Fluent emoji for this, with its tips rounded, so that the two can come together.
+const heart = `<g transform="translate(640,548) scale(-9.6,9.6) translate(-16,-16)">
+  <path d="M16.7 11.7C17.2 9.6 20.4 7.6 24.3 9.9C27.1 11.6 28.3 14.6 28.5 17.4L24 18Z" fill="${FOLD}"/>
+  <path d="M16.3 12.6C16.6 10.7 20 8.9 23.7 11.1C26.3 12.7 27.3 15.3 27.6 17.8L22 18Z" fill="${BACK}"/>
+  <path d="M16 14.3C16 13 16.7 12.2 17.6 11.8C18.3 11.5 19.1 11.4 20 11.5C22.24 11.82 23.72 13.49 25.13 15.08C25.75 15.78 26.35 16.46 27 17C30 19.5 30 21 30 23V29.4H24C22.94 29 22.24 28.73 21.63 28.49C20.8 28.18 20.15 27.92 19 28.5C18.4 28.8 18 29.1 17.7 29.3C16.8 29.7 16 29 16 27.4C16 25.9 16.3 24.8 17 24C17.35 23.65 17.7 23.43 18.05 23.21C18.68 22.82 19.46 22.33 20.5 21.5C23.32 19.25 21.5 15.5 19.5 15.5C18.43 15.5 17.93 15.79 17.47 16.05C16.6 16.5 16 15.7 16 14.3Z" fill="${SKIN}"/>
+  <path d="M20.5 21.5C21.6 20.6 22 19.5 21.9 18.4M21.2 20.9C22.2 21.7 23.4 22.1 24.6 21.9M22.3 13.1C22.1 13.7 21.7 14.2 21.2 14.5" fill="none" stroke="${FOLD}" stroke-width=".55" stroke-linecap="round"/></g>` + arm(...ELBOW.heart, 531, 668, 74, 0, true);
 // One of two clapping hands, seen from the side with the palm to the right: the edge of the first finger, the others just behind it, and the thumb in front. The heel of the hand goes into the cuff.
 const clap = `<g transform="translate(604,652) rotate(5)">
   <path d="M-30,-60 C-48,-100 -58,-138 -52,-160 C-47,-176 -28,-176 -22,-162 L0,-70 Z" fill="${FOLD}"/>

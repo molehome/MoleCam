@@ -20,12 +20,13 @@
   // Where each elbow ends up, and how far the forearm turns about it to get there. art/draw.mjs has the same elbows. With both, the other arm is its mirror image.
   const SHOULDER = [415, 620], ARMS = {
     temple: { elbow: [206, 640], turn: 2.6 }, thumb: { elbow: [296, 660], turn: 1.95 },
-    pinch: { elbow: [290, 760], turn: 1.9, both: true }, heart: { elbow: [290, 730], turn: 1.5, both: true }, clap: { elbow: [376, 776], turn: 1.5, both: true },
+    pinch: { elbow: [290, 760], turn: 1.9, both: true }, heart: { elbow: [380, 790], turn: 1.5, both: true }, clap: { elbow: [376, 776], turn: 1.5, both: true },
   };
   // What the forearm does once it is up: the pinch opens or closes, and clapping hands part, his right one further.
-  function sway(name, a, other) {
+  function sway(name, a, other, up) {
     if (name === 'pinch') { const s = smooth(.45, 1.35, a); return zoomTo > 1 ? .2 - .55 * s : -.35 + .55 * s; }
     if (name === 'clap' && !calm.matches) return (other ? -.17 : -.36) * Math.abs(Math.cos(Math.max(0, a - .4) * 9.5));  // three claps a second
+    if (name === 'heart') return -2.2 * (1 - up);  // kept apart until they are up
     return 0;
   }
   function person(t) {
@@ -41,7 +42,7 @@
     p.drawImage(t > blinkAt && t < blinkAt + .13 ? pic.blink : pic.person, 0, 0);
     if (t > blinkAt + .13) blinkAt = t + 2.5 + 3 * Math.random();
     // and the forearm folds up about the elbow, in front
-    each(other => { p.save(); p.translate(...elbow); p.rotate(arm.turn * (1 - up) + sway(act.name, a, other) * up); p.translate(-arm.elbow[0], -arm.elbow[1]); p.drawImage(pic['hand-' + act.name], 0, 0); p.restore(); });
+    each(other => { p.save(); p.translate(...elbow); p.rotate(arm.turn * (1 - up) + sway(act.name, a, other, up) * up); p.translate(-arm.elbow[0], -arm.elbow[1]); p.drawImage(pic['hand-' + act.name], 0, 0); p.restore(); });
   }
   function tint(colour, much) { if (much <= 0) return; p.globalCompositeOperation = 'source-atop'; p.globalAlpha = much; p.fillStyle = colour; p.fillRect(0, 0, W, H); p.globalAlpha = 1; p.globalCompositeOperation = 'source-over'; }
 
