@@ -10,5 +10,8 @@
     { "pattern": "www.molecam.fyi", "custom_domain": true }
   ],
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true, "not_found_handling": "404-page" },
+  // The support form. Who its email is from and to are the secrets MAIL_FROM and MAIL_TO, set in Cloudflare: this repository is public.
+  "send_email": [{ "name": "EMAIL" }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 3, "period": 60 } }],
   "observability": { "enabled": false }  // its logs would hold each visitor's address and rough location. The privacy policy promises totals only
 }

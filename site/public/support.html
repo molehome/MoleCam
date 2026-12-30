@@ -28,29 +28,41 @@
   </header>
   <div class="wrap policy-title">
     <h1>Support</h1>
-    <p class="lead">Stuck, or found a fault? Here’s how to reach us, and quick answers to the usual problems.</p>
+    <p class="lead">Stuck, or found a fault? Drop us a line, or try the quick answers below.</p>
   </div>
 </div>
 <div class="morning">
   <main class="wrap" id="main">
+    <form class="postcard" id="write" method="post" action="/support" novalidate>
+      <p class="stop" role="alert" data-failed hidden></p>
+      <div class="words">
+        <label for="message">Your message</label>
+        <p class="wrong" id="message-error" hidden></p>
+        <textarea id="message" name="message" rows="9" maxlength="5000" required></textarea>
+      </div>
+      <div class="address">
+        <div class="franked" aria-hidden="true"><svg viewBox="0 0 200 90"><g fill="none" stroke="currentColor" stroke-width="3"><circle cx="45" cy="45" r="40"/><circle cx="45" cy="45" r="27"/><path d="M92 22q13-9 26 0t26 0 26 0 26 0M92 38q13-9 26 0t26 0 26 0 26 0M92 54q13-9 26 0t26 0 26 0 26 0M92 70q13-9 26 0t26 0 26 0 26 0"/></g><circle cx="45" cy="45" r="9" fill="currentColor"/></svg><img src="/img/mole.webp" alt="" width="1280" height="720"></div>
+        <label for="name">Your name <span>(optional)</span></label>
+        <p class="wrong" id="name-error" hidden></p>
+        <input id="name" name="name" autocomplete="name" maxlength="100">
+        <label for="email">Your email address</label>
+        <p class="wrong" id="email-error" hidden></p>
+        <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+        <p class="unseen" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></p>
+        <button class="button">Post it</button>
+        <p class="small">We’ll only use this to deal with your message. <a href="/privacy">Privacy policy</a></p>
+      </div>
+    </form>
     <div class="sheet">
       <section>
-        <h2>Get in touch</h2>
+        <h2>What to tell us</h2>
         <div>
-        <h3>By email</h3>
-        <p>Write to <!--email_off--><a href="mailto:alert@toutdit.com?subject=MoleCam%20support">alert@toutdit.com</a><!--/email_off-->. You don’t need an account.</p>
-        <h3>On GitHub</h3>
-        <p><a href="https://github.com/molehome/MoleCam/issues">Open an issue</a> to report a fault or suggest something. Issues are public, so please don’t put anything private in one.</p>
-        <h3>Security problems</h3>
-        <p>Please <a href="https://github.com/molehome/MoleCam/security/advisories/new">report those privately</a>, not in an issue.</p>
-        <h3>What to tell us</h3>
         <ul>
           <li>What you did, and what happened</li>
           <li>Your version of MoleCam, which is in its Settings</li>
           <li>The app you were calling with, and your webcam</li>
-          <li>The log, if you’re happy to share it. Paste <code>%LOCALAPPDATA%\MoleCam</code> into File Explorer’s address bar to find <code>log.txt</code>. It holds events, timings and your webcam’s name, never pictures. If “Show what it sees” is on, it also holds measurements of your hands. Look through it before you send it</li>
+          <li>The log, if you’re happy to share it. The form can’t take files, so email it or attach it on GitHub. Paste <code>%LOCALAPPDATA%\MoleCam</code> into File Explorer’s address bar to find <code>log.txt</code>. It holds events, timings and your webcam’s name, never pictures. If “Show what it sees” is on, it also holds measurements of your hands. Look through it before you send it</li>
         </ul>
-        <p>MoleCam is made in spare time, so a reply may take a few days.</p>
         </div>
       </section>
 
@@ -85,6 +97,19 @@
         <p>Turn off background blur in your webcam’s own settings and in your call app. A webcam’s blur can hide your hands from MoleCam.</p>
         <h3>A shortcut does nothing</h3>
         <p>Another app has taken those keys. Settings shows which shortcut is affected. Close that app, or use the menu.</p>
+        </div>
+      </section>
+
+      <section>
+        <h2>Other ways to reach us</h2>
+        <div>
+        <h3>If you’d rather email</h3>
+        <p>Write to <!--email_off--><a href="mailto:alert@toutdit.com?subject=MoleCam%20support">alert@toutdit.com</a><!--/email_off-->.</p>
+        <h3>On GitHub</h3>
+        <p><a href="https://github.com/molehome/MoleCam/issues">Open an issue</a> to report a fault or suggest something. Issues are public, so please don’t put anything private in one.</p>
+        <h3>Security problems</h3>
+        <p>Please <a href="https://github.com/molehome/MoleCam/security/advisories/new">report those privately</a>, not in an issue.</p>
+        <p>MoleCam is made in spare time, so a reply may take a few days.</p>
         </div>
       </section>
 

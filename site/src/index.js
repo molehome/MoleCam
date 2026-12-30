@@ -1,4 +1,5 @@
 // molecam.fyi: serves public/, and puts the newest release's version and SHA-256 on the page once its signature has been checked.
+import { post } from './contact.mjs';
 import { belongs, newest } from './release.mjs';
 
 const RELEASES = 'https://github.com/molehome/MoleCam/releases';
@@ -48,10 +49,20 @@ function fill(page, r) {
     .transform(page);
 }
 
-function secure(from, nonce) {
+// Puts what someone wrote back in the support form, with what was wrong. setInnerContent and setAttribute escape it.
+function again(page, { v = {}, errors = {}, failed }) {
+  const r = new HTMLRewriter().on('[data-failed]', { element: e => { e.removeAttribute('hidden'); e.setInnerContent(failed); } });
+  for (const k of ['message', 'name', 'email']) r.on(`#${k}`, { element: e => {
+    if (k === 'message') e.setInnerContent(`\n${v[k] ?? ''}`); else e.setAttribute('value', v[k] ?? '');
+    if (errors[k]) { e.setAttribute('aria-invalid', 'true'); e.setAttribute('aria-describedby', `${k}-error`); }
+  } }).on(`#${k}-error`, { element: e => { if (errors[k]) { e.removeAttribute('hidden'); e.setInnerContent(errors[k]); } } });
+  return r.transform(page);
+}
+
+function secure(from, nonce, form = "'none'") {
   const r = new Response(from.body, from), h = r.headers;
   // The nonce is for the script that Cloudflare's bot check adds to the page.
-  h.set('Content-Security-Policy', `default-src 'none'; script-src 'self' https://static.cloudflareinsights.com${nonce ? ` 'nonce-${nonce}'` : ''}; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`);
+  h.set('Content-Security-Policy', `default-src 'none'; script-src 'self' https://static.cloudflareinsights.com${nonce ? ` 'nonce-${nonce}'` : ''}; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src 'self'; base-uri 'none'; form-action ${form}; frame-ancestors 'none'`);
   h.set('X-Content-Type-Options', 'nosniff');
   h.set('X-Frame-Options', 'DENY');
   h.set('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -63,6 +74,15 @@ function secure(from, nonce) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (request.method === 'POST' && url.pathname === '/support' && url.hostname !== 'www.molecam.fyi') {
+      const r = await post(request, env);
+      if (r.sent) return secure(new Response(null, { status: 303, headers: { Location: '/sent' } }));
+      const page = again(await env.ASSETS.fetch(new Request(url)), r);
+      const answer = secure(new Response(page.body, { status: r.status, headers: page.headers }), null, "'self'");
+      answer.headers.set('Cache-Control', 'no-store');
+      answer.headers.delete('ETag');
+      return answer;
+    }
     if (request.method !== 'GET' && request.method !== 'HEAD') return secure(new Response('Not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } }));
     if (url.hostname === 'www.molecam.fyi') return secure(new Response(null, { status: 301, headers: { Location: `https://molecam.fyi${url.pathname}${url.search}` } }));
     if (url.pathname === '/.well-known/security.txt') {
@@ -70,8 +90,8 @@ export default {
       return secure(new Response(`Contact: https://github.com/molehome/MoleCam/security/advisories/new\nExpires: ${until}T00:00:00Z\nPreferred-Languages: en\nCanonical: https://molecam.fyi/.well-known/security.txt\nPolicy: https://github.com/molehome/MoleCam/blob/main/SECURITY.md\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } }));
     }
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))));
-    if (url.pathname === '/privacy' || url.pathname === '/support') {
-      const page = secure(await env.ASSETS.fetch(new Request(url, { method: request.method })), nonce);
+    if (['/privacy', '/support', '/sent'].includes(url.pathname)) {
+      const page = secure(await env.ASSETS.fetch(new Request(url, { method: request.method })), nonce, url.pathname === '/support' ? "'self'" : "'none'");
       page.headers.set('Cache-Control', 'no-cache');
       page.headers.delete('ETag');
       return page;

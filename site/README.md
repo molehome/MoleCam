@@ -11,6 +11,7 @@ The website: a page that shows what MoleCam does and where to download it, a sup
 | `public/moon.mjs` | Gives the moon at the top tonight's shape, from the visitor's own clock. Nothing is sent |
 | `public/img/` | Every picture. `art/draw.mjs` draws them all; change that, not the files |
 | `public/fonts/` | Caprasimo and Hanken Grotesk, under the SIL Open Font License |
+| `src/contact.mjs`, `public/sent.html` | The support form, and the page after it |
 | `src/index.js` | The Worker: security headers, `www` to the bare name, `security.txt`, and the newest release |
 
 - **For every release, write its news** at the top of **What's new**, marked `data-from` with its version. The Worker leaves out whatever is marked
@@ -24,7 +25,7 @@ The website: a page that shows what MoleCam does and where to download it, a sup
   warning. GitHub does not answer: the last good answer, for up to a week, or else a link to GitHub and a request to come back before running it.
 - **Nothing to paste.** Fake "verification" pages that have people paste commands into PowerShell are a common way to spread malware. So the check is
   optional, short enough to type, and has no Copy button. Keep it that way, and never tell people to click past a warning without saying what it means.
-- **Tests:** `node --test site/test/release.test.mjs`. GitHub runs them when the site, the key or the signing script changes.
+- **Tests:** `node --test site/test/*.test.mjs`. GitHub runs them when the site, the key or the signing script changes.
 - **Keep it true.** When a gesture, a requirement or anything about privacy or signing changes in the main README, change it here too.
 - **Deploying:** push to `main`. Cloudflare Workers Builds deploys when anything in `site/` changes. A change only here does not build the app.
   This needs the Cloudflare app on GitHub to have access to this repository (GitHub: Settings > Applications).
@@ -33,4 +34,6 @@ The website: a page that shows what MoleCam does and where to download it, a sup
   nonce in the page's security policy is for.
 - **No request logs.** Workers Logs is off in `wrangler.jsonc`, because it keeps each visitor's internet address, browser and rough location.
   To look into a fault, use `npx wrangler tail`, which shows requests live and keeps nothing.
-- The domain sends and receives no mail.
+- **The support form** becomes one email, through Cloudflare Email Service. Nothing is kept or logged. The Worker's secrets `MAIL_TO` and `MAIL_FROM` say where it goes and who
+  it is from, and are set in Cloudflare, never here. `MAIL_FROM` must be on a domain that Cloudflare already sends for. Each internet address gets three messages a minute.
+- The domain itself sends and receives no mail.

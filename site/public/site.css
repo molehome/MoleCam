@@ -133,6 +133,21 @@ ol li p { margin-top: .5rem; }
 .sheet section + section { margin-top: 2.75rem; padding-top: 2.5rem; border-top: 2px solid #17204a22; }
 .sheet h3 { margin-top: 1.5rem; } .sheet p { margin-top: .6rem; }
 .sheet ul { margin-top: .9rem; padding-left: 1.2rem; } .sheet li + li { margin-top: .5rem; }
+/* The support form: a postcard on the lawn */
+.postcard { position: relative; margin-top: -4rem; margin-bottom: 7rem; background: #fffaf0; padding: clamp(1.25rem, 4vw, 2.75rem); border-radius: 6px; box-shadow: 0 2rem 2.5rem -1.6rem #1d254a88; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 4fr); }
+.postcard .stop { grid-column: 1 / -1; margin-bottom: 1.5rem; }
+.postcard .words { display: flex; flex-direction: column; padding-right: clamp(1.25rem, 3.5vw, 2.5rem); border-right: 2px solid #17204a33; }
+.postcard .address { padding-left: clamp(1.25rem, 3.5vw, 2.5rem); }
+.postcard label { display: block; font-weight: 700; } .postcard label span { font-weight: 400; } .postcard .address label { margin-top: 1.1rem; }
+.postcard input, .postcard textarea { font: inherit; color: inherit; width: 100%; background: none; border: 0; border-bottom: 2px solid #5d668c; border-radius: 0; padding: .45rem .1rem; }
+.postcard textarea { flex: 1; border: 0; margin-top: .4rem; padding: 0 .1rem; min-height: 17.6rem; resize: vertical; line-height: 2.2rem; background: repeating-linear-gradient(#0000 0 calc(2.2rem - 2px), #5d668c calc(2.2rem - 2px) 2.2rem) local; }
+.postcard [aria-invalid] { border-bottom-color: #a3271a; } .postcard .wrong { color: #8f1f13; font-weight: 600; }
+.postcard .button { font-family: inherit; border: 0; cursor: pointer; margin-top: 1.75rem; } .postcard .small { margin-top: 1rem; }
+.franked { display: flex; justify-content: flex-end; align-items: center; }
+.franked svg { width: 10.5rem; opacity: .62; transform: rotate(-9deg); margin-right: -3.9rem; position: relative; z-index: 1; }
+.franked img { width: 9.5rem; height: 7.6rem; object-fit: cover; object-position: 46% 60%; background: #fff; padding: .5rem; border: 4px dotted #d9cfb8; transform: rotate(2.5deg); }
+.unseen { position: absolute; left: -99rem; }
+.posted img { border-radius: 1rem; } .posted p { margin-top: 1.5rem; }
 .foot { background: var(--night); color: var(--moon); padding-block: 2.5rem 3rem; font-size: 1rem; }
 .foot .wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem clamp(1.5rem, 5vw, 5rem); }
 
@@ -147,6 +162,7 @@ ol li p { margin-top: .5rem; }
   .signs, .signs:has([data-do=clap]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .signs button:last-child:nth-child(odd) { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; align-content: center; column-gap: .5rem; }
   .signs button:last-child:nth-child(odd) img { grid-row: 1 / 3; } .signs button:last-child:nth-child(odd) strong { align-self: end; }
+  .postcard { grid-template-columns: minmax(0, 1fr); } .postcard .words { padding: 0 0 1.5rem; border: 0; border-bottom: 2px solid #17204a33; } .postcard .address { padding: 1.5rem 0 0; }
   .private, .know ul, .why dl, .foot .wrap, .editions, .sheet section { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 40rem) {
