@@ -43,7 +43,6 @@ Microsoft's lists: [the Store's declaration](https://learn.microsoft.com/windows
 **Today,** up to 0.8.2: MoleCam looks once a day, never during a call. For a newer version it shows one Windows notification, "Click here to install it, or find it in
 Settings later", and a click asks before installing. **Each version is mentioned once, ever.** Whoever misses it, or has notifications off, only finds out by opening Settings.
 
-To do:
 **What it should do** (the owner, 30 December 2026):
 
 | | An ordinary update | One that resolves a security issue |
@@ -55,6 +54,7 @@ To do:
 Nothing installs by itself, and nothing is said during a call. He does not want to annoy people who do not want an update, nor to alarm anyone. For security: "MoleCam 1.0.1 is
 available. This update resolves a security issue, so we recommend installing it when you have a minute."
 
+To do:
 - [ ] **It must be in 1.0.0.** 0.8.2 cannot learn any of this: it goes on mentioning each version once.
 - [ ] **Say which updates are for security in a small signed file of its own,** beside `update.txt`. Never add a line to `update.txt`: 0.8.2 and earlier take exactly five lines, and
       would refuse every update after that. Unsigned, anyone could fake a security notice. `tools/release/sign.ps1` writes it, and [RELEASING.md](RELEASING.md) must say when to change it.
