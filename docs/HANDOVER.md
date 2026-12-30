@@ -22,7 +22,10 @@ The website offers downloads again, and the new privacy policy went up first.
 - It installs and works on the owner's ARM laptop. Installed by hand, so nobody has tried **updating** to 0.8.2 from an older version.
 - [ ] Blur on and off from the menu a dozen times: on 29 December that check failed once in one of several builds of the same code (`blurred from the menu`, ARM), probably
       because the machine was slow.
-- [ ] He submits it to the Store, as an EXE, in progress on 30 December: `https://molecam.fyi/download/0.8.2/MoleCam-setup.exe` was accepted for x64, and `/download/0.8.2/arm64/MoleCam-setup.exe` is for arm64. Every later release goes to the Store too: step 9 of [RELEASING.md](RELEASING.md#each-release). **Never run the release job for v0.8.2 again:** the file at its address must not change.
+- [x] He submitted 0.8.2 to the Store on 30 December, as an EXE, and it is in review. Microsoft allows itself three business days. Its files are at
+      `https://molecam.fyi/download/0.8.2/MoleCam-setup.exe` (x64) and `/download/0.8.2/arm64/MoleCam-setup.exe`: never change or remove them. Every later
+      release goes to the Store too: step 9 of [RELEASING.md](RELEASING.md#each-release).
+- [ ] Once it is in the Store: put its link on the website and in the README, and update the project register.
 
 0.8.2 is for the **Microsoft Store**, which checks that uninstalling leaves nothing. In 0.8.1, if one person uses MoleCam and another's administrator password
 removes it, the first keeps a dead camera in their list, and their settings. Found on 29 December with the signed file (branch `store-exe`, a test only).
