@@ -91,7 +91,7 @@ scanners something new to judge just as 0.8.2 is to calm them down. Fetch it at 
 to 720p. In 19 of them one person claps three times or more, roughly facing the camera: it was noticed in 2. It never went off in 216 clips of people talking, waving,
 eating, drinking and so on. The clips are old and blurred, so a webcam should do better, but how much better is not known.
 
-What was found: the counting is not the main trouble. Both hands were seen in a third of the pictures at best, and in three clips no hand at all, because one hand hides
+What was found: the counting is not the main trouble. In all but one clip, both hands were seen in about a third of the pictures or fewer, and in three no hand at all, because one hand hides
 the other and quick hands blur. Kinder counting rules, chosen on these same clips, reached 5 of 19 with no false alarms.
 
 To do:
