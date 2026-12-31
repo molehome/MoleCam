@@ -79,7 +79,7 @@ What it is given becomes public, so only ever give it files that are public alre
 5. **Check the signed file while it is a pre-release:**
    - **VirusTotal is asked by itself.** The release starts a run of its own, [Virus scan](https://github.com/molehome/MoleCam/actions/workflows/scan.yml), whose page
      ends with a table for all seven signed files. It fails if a scanner objects, or if there is no full answer: at least 40 scanners, and Microsoft among
-     them. The release links to the setup program's report. The website does not, since 31 December 2026: the owner's choice. Report a false alarm to the scanner that raised it.
+     them. Neither the website nor the release's page links to the report, since 31 December 2026: the owner's choice. Report a false alarm to the scanner that raised it.
    - To run the scan again, choose **Run workflow** on that page and give the tag. That is always safe: it signs and publishes nothing, and asks VirusTotal only for
      what is missing, and for a new look at a file that was flagged more than an hour ago. The files inside the setup program are there for 30 days.
    - Each signed program inside the setup program is at the bottom of the run's page as well, for 30 days, under **Artifacts**, to see which one a scanner
