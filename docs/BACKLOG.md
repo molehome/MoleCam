@@ -4,7 +4,7 @@ Things worth doing in a later version, that nobody has started. What is under wa
 here, because this file is public: see [SECURITY.md](../SECURITY.md).
 
 **The next big release is 1.0.0,** perhaps a few weeks after 29 December 2026 (the owner). No date is set. Items 1 to 6 are for it (the owner, 30 December 2026). The Microsoft Store approved 0.8.2 on 31 December, and he confirmed this plan that day, with nothing to be started until he says so.
-Items 7 to 10 were added on 31 December, for after 1.0.0.
+Item 7 was added to it on 31 December (the owner). Items 8 to 11 were added that day too, for after 1.0.0.
 
 When work starts on one, move it to the handover. When it is out, delete it: the website's **What's new** is the record.
 
@@ -16,10 +16,11 @@ When work starts on one, move it to the handover. When it is out, delete it: the
 | 4 | [Five languages](#4-five-languages) | 30 December 2026 | **1.0.0** |
 | 5 | [Inno Setup 7](#5-inno-setup-7) | 29 December 2026 | **1.0.0** |
 | 6 | [Clapping that is noticed more often](#6-clapping-that-is-noticed-more-often) | 30 December 2026 | **1.0.0** |
-| 7 | [A spoken framing guide](#7-a-spoken-framing-guide) | 31 December 2026 | 1.1 |
-| 8 | [A mode for signing](#8-a-mode-for-signing) | 31 December 2026 | 1.2 |
-| 9 | [Message cards](#9-message-cards) | 31 December 2026 | Not decided |
-| 10 | [Quick privacy](#10-quick-privacy) | 31 December 2026 | Not decided |
+| 7 | [Mute and unmute](#7-mute-and-unmute) | 31 December 2026 | **1.0.0** |
+| 8 | [A spoken framing guide](#8-a-spoken-framing-guide) | 31 December 2026 | 1.1 |
+| 9 | [A mode for signing](#9-a-mode-for-signing) | 31 December 2026 | 1.2 |
+| 10 | [Message cards](#10-message-cards) | 31 December 2026 | Not decided |
+| 11 | [Quick privacy](#11-quick-privacy) | 31 December 2026 | Not decided |
 
 ## 1. Accessibility
 **Why:** a blind person may not be told whether others can see them. That matters more in MoleCam than anything else on this list. It would also let us tick the Microsoft
@@ -141,7 +142,31 @@ To do:
 - [ ] Count a clap from one hand that swings to and from where the two last met. Waving must still not count.
 - [ ] Keep the clips out of the repository: they are not ours to share.
 
-## 7. A spoken framing guide
+## 7. Mute and unmute
+**Why:** people who vanish can still be heard, and MoleCam can only tell them to mute themselves. The owner calls it a big gap (31 December 2026). **It must never listen:** no
+sound is opened, read or recorded, and there is no virtual microphone.
+
+**How:** Windows has a mute switch for each microphone, apart from its sound:
+[`IAudioEndpointVolume::SetMute`](https://learn.microsoft.com/windows/win32/api/endpointvolume/nf-endpointvolume-iaudioendpointvolume-setmute). Not Win+Alt+K or a call app's own
+shortcut: those swap between on and off, so they could unmute somebody by mistake. Nothing has been tried yet.
+
+To do:
+- [ ] **Try it first,** on a real laptop, in Teams, Zoom and Meet: does it silence the call, does Windows show the microphone as in use, and does it ask for permission? What does
+      each call app show?
+- [ ] Mute and unmute from the menu and with a shortcut. In Settings, **Also mute me when I vanish**, off until turned on.
+- [ ] **While muted, something on the screen always says so** (the owner), whether or not the person has vanished: "Muted", or "Hidden and muted". Use the label at the top of
+      the screen, and the words by the icon. The call app may still show the person as unmuted. Screen readers announce it too: see 1.
+- [ ] **Follow the real switch.** If something else mutes or unmutes that microphone, the label must change at once. It must never say "Muted" when people can hear.
+- [ ] **Undo only its own mute.** Coming back must not unmute somebody who was muted already.
+- [ ] **The right microphone.** The call may not use Windows' default one, so let people choose it in Settings, and say which one is muted. Decide what happens if it is unplugged.
+- [ ] If muting fails, say so plainly. Never let somebody think that they are muted.
+- [ ] **Never leave it muted by accident,** after a crash, closing MoleCam, an update or uninstalling. The switch belongs to Windows, and silences every app. Decide whether the end
+      of a call unmutes.
+- [ ] **The promise changes, so change the words in the same release:** the README, the website, the support page and the privacy policy say, or may imply, that MoleCam never
+      touches the microphone. Proposed: "MoleCam never listens to your microphone. If you ask it to, it can switch it off and on."
+- [ ] A check in the build that fails if the app contains anything that can record sound, like `tests/no_network.py` for the network.
+
+## 8. A spoken framing guide
 **Why:** a blind or partially sighted person cannot easily check how they look on camera. Other tools help before a call. We found none that keeps watch during one, but did not look
 at everything.
 
@@ -151,7 +176,7 @@ at everything.
 - [ ] Off until turned on. All of it stays on the computer, like the rest.
 - [ ] Have blind and partially sighted people try it before we say that it helps.
 
-## 8. A mode for signing
+## 9. A mode for signing
 **Why:** hands that leave the picture, or are blurred away, take the words with them. This would work in any call app.
 
 - [ ] One switch that protects hands from blur (see 1), keeps the face and both hands in the picture, and turns gestures off, so that signing does not set off confetti.
@@ -159,18 +184,18 @@ at everything.
 - [ ] It does not translate signing, and must never seem to.
 - [ ] Have Deaf people who sign try it before we say that it helps.
 
-## 9. Message cards
+## 10. Message cards
 **Why:** for people who do not speak, or have lost their voice for a while. Type or pick a short message, such as "I'm typing a reply", and it shows on the picture.
 
 - [ ] Look first at what else does this.
 - [ ] It must be readable when the picture is small, and in all five languages: see 4. `common/image.cpp` has only small letters of its own today.
 - [ ] A screen reader in the call cannot read words in a picture. Say so, and suggest the call's own chat as well.
 
-## 10. Quick privacy
+## 11. Quick privacy
 **Why:** tics, seizures, tiredness or personal care can make somebody need to be out of sight at once.
 
 - [ ] One key, which the person chooses (see 1), to vanish at once, as Ctrl+Alt+Shift+V does today, then a card such as "Back in a moment".
-- [ ] Say plainly, on the label too, that **people can still hear you.**
+- [ ] Say plainly, on the label too, whether people can still hear you, and offer to mute as well: see 7.
 
 ## Decided against
 - **Counting updates apart from downloads** (the owner, 30 December 2026): a copy that updates itself counts as a download, as it does today. Nothing to change.
