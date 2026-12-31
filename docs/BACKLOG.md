@@ -4,6 +4,7 @@ Things worth doing in a later version, that nobody has started. What is under wa
 here, because this file is public: see [SECURITY.md](../SECURITY.md).
 
 **The next big release is 1.0.0,** perhaps a few weeks after 29 December 2026 (the owner). No date is set. Items 1 to 6 are for it (the owner, 30 December 2026). The Microsoft Store approved 0.8.2 on 31 December, and he confirmed this plan that day, with nothing to be started until he says so.
+Items 7 to 10 were added on 31 December, for after 1.0.0.
 
 When work starts on one, move it to the handover. When it is out, delete it: the website's **What's new** is the record.
 
@@ -15,6 +16,10 @@ When work starts on one, move it to the handover. When it is out, delete it: the
 | 4 | [Five languages](#4-five-languages) | 30 December 2026 | **1.0.0** |
 | 5 | [Inno Setup 7](#5-inno-setup-7) | 29 December 2026 | **1.0.0** |
 | 6 | [Clapping that is noticed more often](#6-clapping-that-is-noticed-more-often) | 30 December 2026 | **1.0.0** |
+| 7 | [A spoken framing guide](#7-a-spoken-framing-guide) | 31 December 2026 | 1.1 |
+| 8 | [A mode for signing](#8-a-mode-for-signing) | 31 December 2026 | 1.2 |
+| 9 | [Message cards](#9-message-cards) | 31 December 2026 | Not decided |
+| 10 | [Quick privacy](#10-quick-privacy) | 31 December 2026 | Not decided |
 
 ## 1. Accessibility
 **Why:** a blind person may not be told whether others can see them. That matters more in MoleCam than anything else on this list. It would also let us tick the Microsoft
@@ -23,7 +28,14 @@ Store's optional box, "tested to meet accessibility guidelines", which stays unt
 What was found on 29 December 2026 by reading the code of 0.8.2, not by trying it:
 - The label at the top of the screen (`app/label.cpp`) has no name that a screen reader can read, and nothing announces a change.
 - Its colours are fixed, so it ignores high contrast themes. Its contrast is good otherwise: about 14:1, and 7:1 when vanished.
-- Settings uses Windows' own controls, with labels, Tab order and access keys. The tray icon answers to the keyboard. Every gesture's effect is in the menu too.
+- Settings uses Windows' own controls, with labels, Tab order and access keys. The tray icon answers to the keyboard. Every gesture's effect except zoom is in the menu too.
+
+Found on 31 December 2026, also by reading the code of 0.8.2:
+- **Blur may hide hands.** The outline of the person often misses them, so `motion/motion.cpp` adds the hands being tracked. But it tracks only while gestures are on. Blur is
+  on from the start and gestures are off, so as installed nothing protects hands. That matters most to people who sign.
+- **Zoom needs two hands.** Pinching with both is the only way to do it: there is no menu entry or shortcut.
+- **Shortcuts are fixed,** and each needs four keys at once.
+- **How long to hold a gesture, and how exact it must be, are fixed** in `motion/gestures.cpp`.
 
 To do:
 - [ ] Have screen readers announce vanishing, freezing, coming back, and any trouble with the webcam, even when MoleCam is not the window in front.
@@ -31,6 +43,11 @@ To do:
 - [ ] Have Settings announce its status line when that changes.
 - [ ] Measure the flashing in Zap and the other ways to go against WCAG 2.3.1 (three flashes a second). Everyone in the call sees them. Not looked at yet.
 - [ ] Look at whether the effects should be calmer when Windows' animations are turned off.
+- [ ] Track hands whenever blur is on, not only with gestures on, and never act on them while gestures are off. Measure what it costs a slow computer. Fast hands may still be
+      lost: see 6.
+- [ ] Zoom in and out from the menu and with shortcuts.
+- [ ] Let people choose their own shortcuts, a single key included. Say so if another app has it.
+- [ ] A setting for how long to hold a gesture. After that, look at letting people record a gesture of their own.
 - [ ] Add accessibility checks of the settings window and the menu to the build.
 - [ ] By hand, by the owner, on a real laptop: Narrator, Magnifier, the On-Screen Keyboard, a high contrast theme, and 200% scaling.
 - [ ] Only then, tick the Store's box, and say so in the README and on the website.
@@ -123,6 +140,37 @@ To do:
 - [ ] If it is missed there too, look at how `HandFinder` (`motion/vision.cpp`) loses the second hand as they meet, before changing `ClapCounter`.
 - [ ] Count a clap from one hand that swings to and from where the two last met. Waving must still not count.
 - [ ] Keep the clips out of the repository: they are not ours to share.
+
+## 7. A spoken framing guide
+**Why:** a blind or partially sighted person cannot easily check how they look on camera. Other tools help before a call. We found none that keeps watch during one, but did not look
+at everything.
+
+- [ ] Say what to change: "move left", "too dark", "your face is out of the picture". Before a call when asked, and during one only when something goes wrong.
+- [ ] Work out the wording, and how often it may speak, so that it does not talk over the call or a screen reader. Check that a call does not pick it up through the speakers.
+- [ ] `FaceFinder` already finds a face, but runs only when a hand is seen. Measure what it costs to run it more often.
+- [ ] Off until turned on. All of it stays on the computer, like the rest.
+- [ ] Have blind and partially sighted people try it before we say that it helps.
+
+## 8. A mode for signing
+**Why:** hands that leave the picture, or are blurred away, take the words with them. This would work in any call app.
+
+- [ ] One switch that protects hands from blur (see 1), keeps the face and both hands in the picture, and turns gestures off, so that signing does not set off confetti.
+- [ ] Say when hands leave the picture, on the label and not by sound alone.
+- [ ] It does not translate signing, and must never seem to.
+- [ ] Have Deaf people who sign try it before we say that it helps.
+
+## 9. Message cards
+**Why:** for people who do not speak, or have lost their voice for a while. Type or pick a short message, such as "I'm typing a reply", and it shows on the picture.
+
+- [ ] Look first at what else does this.
+- [ ] It must be readable when the picture is small, and in all five languages: see 4. `common/image.cpp` has only small letters of its own today.
+- [ ] A screen reader in the call cannot read words in a picture. Say so, and suggest the call's own chat as well.
+
+## 10. Quick privacy
+**Why:** tics, seizures, tiredness or personal care can make somebody need to be out of sight at once.
+
+- [ ] One key, which the person chooses (see 1), to vanish at once, as Ctrl+Alt+Shift+V does today, then a card such as "Back in a moment".
+- [ ] Say plainly, on the label too, that **people can still hear you.**
 
 ## Decided against
 - **Counting updates apart from downloads** (the owner, 30 December 2026): a copy that updates itself counts as a download, as it does today. Nothing to change.

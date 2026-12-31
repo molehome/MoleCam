@@ -27,7 +27,7 @@ The website offers downloads again, and the new privacy policy went up first.
       `https://molecam.fyi/download/0.8.2/MoleCam-setup.exe` (x64) and `/download/0.8.2/arm64/MoleCam-setup.exe`: never change or remove them. Every later
       release goes to the Store too: step 9 of [RELEASING.md](RELEASING.md#each-release).
       **Never run the release job for v0.8.2 again:** the file at its addresses must not change.
-- [ ] **1.0.0 comes next,** with everything in the backlog. The owner confirmed the plan on 31 December, with nothing to be started for now: wait until he says so.
+- [ ] **1.0.0 comes next,** with items 1 to 6 of the backlog. Items 7 to 10 are for later. The owner confirmed the plan on 31 December, with nothing to be started for now: wait until he says so.
 
 0.8.2 is for the **Microsoft Store**, which checks that uninstalling leaves nothing. In 0.8.1, if one person uses MoleCam and another's administrator password
 removes it, the first keeps a dead camera in their list, and their settings. Found on 29 December with the signed file (branch `store-exe`, a test only).
