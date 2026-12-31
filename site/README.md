@@ -42,8 +42,8 @@ The website: a page that shows what MoleCam does and where to download it, a sup
 - **The copies** are in the private R2 bucket `molecam-releases`, as `<version>/MoleCam-setup.exe`. The first request for a version is passed on from GitHub and makes the copy, which R2 refuses
   unless its SHA-256 is the one in `src/store.mjs`. After that GitHub is not asked, so its count of downloads does not move. If R2 fails, GitHub's file is passed on as before: a download never fails because of this.
 - **Counting them.** The start of each file adds one to `molecam-counts`, as `checker` if the browser calls itself `Firefox/19.0`, which is Microsoft's checker, and as `store` for anything else.
-  `curl`, which is our own testing, is not counted. The name is only looked at, never kept. The checker fetched both addresses about every ten minutes while MoleCam was in review, and still
-  did after it was approved on 31 December 2026. Until that day all of these were part of GitHub's count. Anything passed on from GitHub is counted there, not here. A download is not an install: Partner Center reports those.
+  `curl`, which is our own testing, is not counted. The name is only looked at, never kept. The checker fetched both addresses about every ten minutes while MoleCam was in review. Its last
+  visit seen was at 13:14 UTC on 31 December 2026, the day MoleCam was approved, so expect it back with each new submission. Until that day all of these were part of GitHub's count. Anything passed on from GitHub is counted there, not here. A download is not an install: Partner Center reports those.
 - **The download button** goes to `/get/<version>`, which adds one to the D1 database `molecam-counts` and sends the browser on to GitHub's file. It holds a number for each day, version and
   source (`website`, `store` or `checker`), and nothing about who clicked. A click counts only if the browser says that it came from this website, which leaves out most bots. It is a click, not a finished
   download. If the database fails, the download still works. The privacy policy says this: keep the two in step.
