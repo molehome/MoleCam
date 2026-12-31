@@ -1,6 +1,8 @@
 # MoleCam
 
-**[molecam.fyi](https://molecam.fyi)** shows what it does, and has the download. MoleCam is also in the [Microsoft Store](https://apps.microsoft.com/store/detail/XP8B9WP0XMLQW8).
+**[molecam.fyi](https://molecam.fyi)** shows what it does, and has the download.
+
+<a href="https://apps.microsoft.com/store/detail/XP8B9WP0XMLQW8"><picture><source media="(prefers-color-scheme: dark)" srcset="site/public/img/microsoft-store-light.svg"><img src="site/public/img/microsoft-store-dark.svg" height="52" alt="Download MoleCam from the Microsoft Store"></picture></a>
 
 A camera for Windows 11 that sits between your webcam and your video calls. It blurs your room and answers to your hands.
 You pick **MoleCam** as your camera in Teams, Meet or Zoom.

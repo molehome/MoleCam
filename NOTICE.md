@@ -15,4 +15,7 @@ project. No code was taken from the projects below.
 | [Windows-Camera samples](https://github.com/microsoft/Windows-Camera) by Microsoft, [VCamSample](https://github.com/smourier/VCamSample) by Simon Mourier | MIT | Showed how Windows 11 expects a virtual camera to behave |
 | [Slipring](https://github.com/AhsanAyaz/slipring) by Ahsan Ayaz | GPL 3.0 or later | The idea of vanishing from a call with a gesture. None of its code is here |
 
+The Microsoft Store badges in `site/public/img/` are Microsoft's artwork and trademarks, unaltered, from its [badge page](https://apps.microsoft.com/badge). They are not under this
+project's licence, and are not part of the app: use them only as Microsoft's guidelines there allow.
+
 The full licences ship in the `licences` folder.
