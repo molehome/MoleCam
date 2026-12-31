@@ -12,7 +12,7 @@ The website: a page that shows what MoleCam does and where to download it, a sup
 | `public/img/` | Every picture. `art/draw.mjs` draws them all; change that, not the files. Each arm must start at his shoulder or in front of his body, never at the edge of the picture. `site.js` swings every arm from the shoulder and elbow, so keep the elbows there and in `draw.mjs` the same. Before drawing a pose, look at photographs or video of people doing it |
 | `public/fonts/` | Caprasimo and Hanken Grotesk, under the SIL Open Font License |
 | `src/contact.mjs`, `public/sent.html` | The support form, and the page after it |
-| `src/count.mjs` | Counts clicks on the download button |
+| `src/count.mjs` | Counts clicks on the download button, and downloads for the Microsoft Store |
 | `src/store.mjs` | The setup program at an address that does not redirect, for the Microsoft Store |
 | `src/index.js` | The Worker: security headers, `www` to the bare name, `security.txt`, and the newest release |
 
@@ -37,16 +37,16 @@ The website: a page that shows what MoleCam does and where to download it, a sup
 - **No request logs.** Workers Logs is off in `wrangler.jsonc`, because it keeps each visitor's internet address, browser and rough location.
   To look into a fault, use `npx wrangler tail`, which shows requests live and keeps nothing.
 - **The Store's addresses** are `https://molecam.fyi/download/<version>/MoleCam-setup.exe` for x64 and `/download/<version>/arm64/MoleCam-setup.exe` for arm64. Partner Center
-  refuses GitHub's address, which redirects, and refuses one address for two packages, so there are two for the same file. The Worker passes the file on from the GitHub release.
+  refuses GitHub's address, which redirects, and refuses one address for two packages, so there are two for the same file. The Worker answers from its own copy of the GitHub release's file (next point).
   Every release is added to `src/store.mjs`: step 9 of [RELEASING.md](../docs/RELEASING.md#each-release). A test fails if `RELEASED` is not there. Never take away or change one.
-- **Counting.** These downloads are part of GitHub's count of `MoleCam-setup.exe`, which the owner's dashboards read. GitHub counts every request to a release's address as a whole
-  download, even for the size alone or one piece, and Windows often fetches in pieces. So the Worker asks that address only for the start of the file, and gets the other pieces from
-  GitHub's storage. A download then counts about once: a little more if its pieces go to different Cloudflare locations, take over 20 minutes, or are retried. Downloads for the
-  Store cannot be told apart there. During its review the Store's checker also fetches both addresses about every ten minutes, and each round adds one. Partner Center reports installs from the Store.
+- **The copies** are in the private R2 bucket `molecam-releases`, as `<version>/MoleCam-setup.exe`. The first request for a version is passed on from GitHub and makes the copy, which R2 refuses
+  unless its SHA-256 is the one in `src/store.mjs`. After that GitHub is not asked, so its count of downloads does not move. If R2 fails, GitHub's file is passed on as before: a download never fails because of this.
+- **Counting them.** The start of each file adds one to `molecam-counts`, as `checker` if the browser calls itself `Firefox/19.0`, which is Microsoft's checker, and as `store` for anything else.
+  `curl`, which is our own testing, is not counted. The name is only looked at, never kept. The checker fetched both addresses about every ten minutes while MoleCam was in review, and still
+  did after it was approved on 31 December 2026. Until that day all of these were part of GitHub's count. Anything passed on from GitHub is counted there, not here. A download is not an install: Partner Center reports those.
 - **The download button** goes to `/get/<version>`, which adds one to the D1 database `molecam-counts` and sends the browser on to GitHub's file. It holds a number for each day, version and
-  source (`website`), and nothing about who clicked. A click counts only if the browser says that it came from this website, which leaves out most bots. It is a click, not a finished
+  source (`website`, `store` or `checker`), and nothing about who clicked. A click counts only if the browser says that it came from this website, which leaves out most bots. It is a click, not a finished
   download. If the database fails, the download still works. The privacy policy says this: keep the two in step.
-- **What comes next for the count** once MoleCam is in the Store is item 7 of [BACKLOG.md](../docs/BACKLOG.md#7-store-downloads-counted-apart).
 - **The support form** becomes one email, through Cloudflare Email Service. Nothing is kept or logged. The Worker's secrets `MAIL_TO` and `MAIL_FROM` say where it goes and who
   it is from, and are set in Cloudflare, never here. `MAIL_FROM` must be on a domain that Cloudflare already sends for. Each internet address gets three messages a minute.
 - The domain itself sends and receives no mail.

@@ -105,6 +105,7 @@ What it is given becomes public, so only ever give it files that are public alre
 
    - **Check both addresses** once they are live. Each must give the file straight away, with no redirect and that SHA-256:
      `https://molecam.fyi/download/1.2.3/MoleCam-setup.exe` for x64, and `https://molecam.fyi/download/1.2.3/arm64/MoleCam-setup.exe` for arm64.
+     The first download makes the website's own copy, which it then serves, so fetch the whole file **twice** and check both.
      It is one file, but Partner Center refuses the same address twice, and any address that redirects, as GitHub's do.
    - **Only the owner submits.** In [Partner Center](https://aka.ms/submitwindowsapp), open the app and choose to update the submission. On **Packages**, give each
      of the two packages its new address. The rest stays as it was: EXE, English (en-gb), and
@@ -116,7 +117,7 @@ What it is given becomes public, so only ever give it files that are public alre
 **Do not run the release job again after step 6.** It would make the release a pre-release once more, with a newly signed file. The Store would then have a
 file that is not the one it approved.
 
-To stop a bad release, make it a pre-release, or delete it, or publish a newer one. Then change the number in `_release4` in `site/src/index.js`, so that
+To stop a bad release, make it a pre-release, or delete it, or publish a newer one. Then change the number in `_release5` in `site/src/index.js`, so that
 the website forgets it at once. That stops new offers. MoleCam never goes back to an older version, so whoever has it already needs a newer one.
 
 ## Keeping things up to date

@@ -1,6 +1,6 @@
 # MoleCam
 
-**[molecam.fyi](https://molecam.fyi)** shows what it does, and has the download.
+**[molecam.fyi](https://molecam.fyi)** shows what it does, and has the download. MoleCam is also in the [Microsoft Store](https://apps.microsoft.com/store/detail/XP8B9WP0XMLQW8).
 
 A camera for Windows 11 that sits between your webcam and your video calls. It blurs your room and answers to your hands.
 You pick **MoleCam** as your camera in Teams, Meet or Zoom.
@@ -31,7 +31,8 @@ under the GPL 3.0 or later, and none of its code is used here. If you are on Lin
 You need Windows 11 and administrator rights. From version 0.6.0, the same setup program is for ARM processors, such as Snapdragon, and for
 Intel and AMD. The Intel and AMD version is new, and has not been tried on a real laptop yet, so please say how it goes.
 
-1. Download **MoleCam-setup.exe** from the [newest release](https://github.com/molehome/MoleCam/releases/latest).
+1. Download **MoleCam-setup.exe** from the [newest release](https://github.com/molehome/MoleCam/releases/latest), or get MoleCam from the
+   [Microsoft Store](https://apps.microsoft.com/store/detail/XP8B9WP0XMLQW8), which installs the same program, and go to step 4.
 2. **Check it, if you like.** [molecam.fyi](https://molecam.fyi/#install) links to what dozens of virus scanners say about it, and shows the SHA-256
    of the real file, after checking molehome's signature on it. To see your copy's, type this in PowerShell, in the folder it is in:
 

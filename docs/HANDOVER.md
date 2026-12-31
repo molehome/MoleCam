@@ -1,4 +1,4 @@
-# Handover, 29 December 2026
+# Handover, 31 December 2026
 
 Where MoleCam stands and what comes next. **Start with "Next".** Delete a line once it is done, and this file once it is empty.
 What can wait for a later version is in [BACKLOG.md](BACKLOG.md).
@@ -8,6 +8,7 @@ What can wait for a later version is in [BACKLOG.md](BACKLOG.md).
 |---|---|
 | Newest version | **0.8.2** (29 December), for ARM, Intel and AMD: the first signed for Windows that is offered to everyone |
 | Website | [molecam.fyi](https://molecam.fyi), live, from `site/`, with the download back since 29 December |
+| Microsoft Store | [Live](https://apps.microsoft.com/store/detail/XP8B9WP0XMLQW8) since 31 December, with 0.8.2 |
 | Tried on a real laptop | 0.8.2 on the owner's ARM Dell, which "appears to function as designed" (29 December). In Teams, 0.5.0 or earlier |
 | Not known to be tried on a real laptop yet | Clapping, anything on Intel or AMD, the black start-up picture, and the settings window on a second screen |
 
@@ -22,13 +23,11 @@ The website offers downloads again, and the new privacy policy went up first.
 - It installs and works on the owner's ARM laptop. Installed by hand, so nobody has tried **updating** to 0.8.2 from an older version.
 - [ ] Blur on and off from the menu a dozen times: on 29 December that check failed once in one of several builds of the same code (`blurred from the menu`, ARM), probably
       because the machine was slow.
-- [x] He submitted 0.8.2 to the Store on 30 December, as an EXE, and it is in review. Microsoft allows itself three business days. Its files are at
+- [x] He submitted 0.8.2 to the Store on 30 December, as an EXE, and it was approved on 31 December. Its files are at
       `https://molecam.fyi/download/0.8.2/MoleCam-setup.exe` (x64) and `/download/0.8.2/arm64/MoleCam-setup.exe`: never change or remove them. Every later
       release goes to the Store too: step 9 of [RELEASING.md](RELEASING.md#each-release).
       **Never run the release job for v0.8.2 again:** the file at its addresses must not change.
-- [ ] Once it is in the Store: put its link on the website and in the README, and update the project register.
-- [ ] **Once it is in the Store, also do item 7 of [BACKLOG.md](BACKLOG.md#7-store-downloads-counted-apart),** which counts Store downloads apart. The owner agreed to it on 30 December
-      2026, to start when he says that MoleCam is in the Store. Not before: how the file is served must not change while Microsoft is checking it.
+- [ ] **1.0.0 comes next,** with everything in the backlog. The owner confirmed the plan on 31 December, with nothing to be started for now: wait until he says so.
 
 0.8.2 is for the **Microsoft Store**, which checks that uninstalling leaves nothing. In 0.8.1, if one person uses MoleCam and another's administrator password
 removes it, the first keeps a dead camera in their list, and their settings. Found on 29 December with the signed file (branch `store-exe`, a test only).

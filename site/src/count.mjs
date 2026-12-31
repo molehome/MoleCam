@@ -1,4 +1,4 @@
-// Counts clicks on the website's own download button. What is kept is a number for each day, version and source: nothing about who clicked.
+// Counts clicks on the website's own download button, and downloads for the Microsoft Store (store.mjs). What is kept is a number for each day, version and source: nothing about who.
 const GET = /^\/get\/(\d+\.\d+\.\d+)$/;
 export const wanted = path => path.match(GET)?.[1] ?? null;
 export const link = version => `/get/${version}`;

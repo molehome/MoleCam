@@ -86,7 +86,7 @@ export default {
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') return secure(new Response('Not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } }));
     if (url.hostname === 'www.molecam.fyi') return secure(new Response(null, { status: 301, headers: { Location: `https://molecam.fyi${url.pathname}${url.search}` } }));
-    const program = await setup(request);
+    const program = await setup(request, { bucket: env.RELEASES, count: (v, source) => ctx.waitUntil(count(env.COUNTS, v, source)), wait: p => ctx.waitUntil(p) });
     if (program) return secure(program);
     const version = wanted(url.pathname);
     if (version) {
