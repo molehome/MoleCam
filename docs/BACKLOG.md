@@ -149,7 +149,7 @@ To do:
 
 | | Microphone |
 |---|---|
-| A call starts | Unmuted |
+| A call starts | Unmuted, unless the last one ended while you were vanished: see below |
 | You vanish, or pause the video | Muted |
 | You come back | Unmuted |
 | The call ends | Unmuted |
@@ -162,9 +162,37 @@ a picture: a choice made here, which the owner can change.
 [`IAudioEndpointVolume::SetMute`](https://learn.microsoft.com/windows/win32/api/endpointvolume/nf-endpointvolume-iaudioendpointvolume-setmute). A call app's own mute is separate, so
 somebody who muted themselves in Teams should stay muted there. Nothing has been tried yet.
 
+**If a call ends while you are vanished and muted, the next one starts that way** (the owner, 31 December 2026). Between the two, the microphone is on. As the next one starts, a
+note on the screen says so, with **a single key that brings you back and unmutes you**. The note and the key go after five seconds. Then the usual "Hidden and muted" label stays,
+and Ctrl+Alt+Shift+V or the menu brings you back, as today.
+
+### With Teams
+**Proposed, not agreed yet.** There are two switches, and people hear you only when both are on: Teams' own, which MoleCam never touches, and Windows', which MoleCam turns off only
+while you are vanished or paused in MoleCam. So: to be gone, vanish. To talk unseen, turn the camera off in Teams.
+
+| You | Proposed |
+|---|---|
+| Vanish while your Teams microphone is on | Silent. Teams may still show you as unmuted, so our label has to say it |
+| Mute in Teams, vanish and come back | Still muted in Teams. Our label says that MoleCam has unmuted you, never that people can hear you |
+| Turn the camera off in Teams while on video | MoleCam changes nothing. You can talk |
+| Turn the camera off in Teams **while vanished** | Stay muted. By the plain rule this looks like the end of the call, and would unmute somebody who is hiding |
+| Turn it on again in the same call | As you were: vanished and muted, or on video |
+| Join with the camera off | MoleCam does not see the call, and changes nothing. If you were vanished before, turning the camera on later hides and mutes you, with the note |
+| Wait on the page before joining | Teams shows a preview there, so the five seconds may run out before you join. Show the note each time the camera starts |
+| Vanish, then present | Nobody hears you. Turn the camera off in Teams instead, or turn the setting off |
+
+- [ ] **Know when a call has really ended:** when the camera **and** the microphone are let go, not the camera alone. Windows lists which programs are using a microphone, and whether
+      they are active, without any sound being opened:
+      [`IAudioSessionManager2`](https://learn.microsoft.com/windows/win32/api/audiopolicy/nn-audiopolicy-iaudiosessionmanager2). Other programs, such as Voice access, may hold a
+      microphone all day, and must not count.
+- [ ] Try each row in Teams. We do not know whether it lets go of the microphone when muted, restarts the camera on joining, warns about a microphone that Windows has muted, or
+      changes its own button with a headset.
+- [ ] Then try the same in Zoom and Meet.
+
 To decide (the owner):
-- [ ] **A call that opens in black.** Today, somebody who was black when a call closed starts the next one in black. Muted, because they are off video, or unmuted, because a call
-      is starting? Proposed: muted, with the label saying so.
+- [ ] The table above.
+- [ ] **Which single key.** It works whatever window is in front, so never one that people type with: a stray Space or Enter would put somebody on camera. Proposed: a function key.
+- [ ] **Muting every microphone also silences Voice access and dictation,** so somebody who works by voice could not ask to come back. Turning the setting off avoids it. Is that enough?
 
 To do:
 - [ ] **Try it first,** on a real laptop, in Teams, Zoom and Meet: does it silence the call, does the app's own mute stay as it was, does Windows show the microphone as in use, and
@@ -173,8 +201,6 @@ To do:
       announce it too: see 1. Today the label goes away when the video is paused (`app/main.cpp`): while muted, it must stay. It also says "your mic is not affected", which must change.
 - [ ] **Mute every microphone, not only Windows' default one,** including one plugged in while muted. Then nobody has to choose, and a call that uses another one is silent too.
 - [ ] The label goes by the real switch. It must never say "muted" when people can hear, whether muting failed or something else unmuted them.
-- [ ] **MoleCam sees a call only through the camera.** Turning the camera off in Teams looks to it like the end of the call, so it unmutes. See whether it can tell the two
-      apart without touching any sound. If not, say so in the README.
 - [ ] **Never leave it muted by accident:** unmute when MoleCam closes, updates or is uninstalled, and when it starts again after a crash.
 - [ ] Unmuting also undoes a mute that somebody set in Windows, or perhaps with a key on the laptop. Say so beside the setting.
 - [ ] **The promise changes, so change the words in the same release:** the README, the website, the support page and the privacy policy say, or may imply, that MoleCam never
