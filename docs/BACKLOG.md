@@ -156,6 +156,8 @@ To do:
 - [ ] Mute and unmute from the menu and with a shortcut. In Settings, **Also mute me when I vanish**, off until turned on.
 - [ ] **While muted, something on the screen always says so** (the owner), whether or not the person has vanished: "Muted", or "Hidden and muted". Use the label at the top of
       the screen, and the words by the icon. The call app may still show the person as unmuted. Screen readers announce it too: see 1.
+      Today the label goes away when the video is paused or no app is using the camera (`app/main.cpp`): while muted, it must stay. It also says "your mic is not affected", which
+      must change.
 - [ ] **Follow the real switch.** If something else mutes or unmutes that microphone, the label must change at once. It must never say "Muted" when people can hear.
 - [ ] **Undo only its own mute.** Coming back must not unmute somebody who was muted already.
 - [ ] **The right microphone.** The call may not use Windows' default one, so let people choose it in Settings, and say which one is muted. Decide what happens if it is unplugged.
