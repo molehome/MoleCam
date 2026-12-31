@@ -146,8 +146,7 @@
       <li data-check>
         <h3>Check the file, if you’d like to</h3>
         <div data-ready hidden>
-          <p>This is optional. See <a data-scan rel="noopener" href="https://www.virustotal.com/">what dozens of virus scanners make of it</a> on VirusTotal. New, little-known programs sometimes set off a false alarm, so look at what each one says.</p>
-          <p>To make sure your copy is the same file, open PowerShell in your Downloads folder and type <code>Get-FileHash .\MoleCam-setup.exe</code>. That only reads the file. The answer should match this exactly:</p>
+          <p>This is optional. To make sure your copy is the file we released, open PowerShell in your Downloads folder and type <code>Get-FileHash .\MoleCam-setup.exe</code>. That only reads the file. The answer should match this exactly:</p>
           <div class="command"><code data-hash></code></div>
           <p>If it doesn’t, delete the file and <a href="/support">tell us</a>.</p>
         </div>
@@ -155,7 +154,7 @@
       </li>
       <li data-check>
         <h3>Close your calls and run it</h3>
-        <p><span data-until="0.8.1"><strong>Windows will probably warn you.</strong> MoleCam doesn’t have a Windows signing certificate yet, so Windows can’t say who made it.</span><span data-from="0.8.1"><strong>Windows may warn you.</strong> MoleCam is signed, and the publisher should be <strong>Open Source Developer Oliver Bell</strong>. If Windows shows another one, or none, don’t run it. The certificate is new, so Windows may not trust it yet.</span> A warning doesn’t mean it found a virus, and it doesn’t mean the file is safe. If you’re happy with what you’ve read here, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+        <p><span data-until="0.8.1"><strong>Windows will probably warn you.</strong> MoleCam doesn’t have a Windows signing certificate yet, so Windows can’t say who made it.</span><span data-from="0.8.1"><strong>Windows may warn you.</strong> MoleCam is signed, and the publisher should be <strong>Open Source Developer Oliver Bell</strong>. If Windows shows another one, or none, don’t run it. MoleCam is new, so Windows is still learning to trust it. That comes as more people install it.</span> A warning doesn’t mean it found a virus, and it doesn’t mean the file is safe. If you’re happy with what you’ve read here, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
         <p>If Windows or your antivirus names a threat, stop and <a href="/support">tell us</a>. If you’re not sure, don’t install it. On a work computer, ask your IT team first.</p>
         <p><strong>It asks for administrator rights</strong> because it copies files to Program Files, adds a camera to Windows, <span data-until="0.7.1">adds a firewall rule that keeps MoleCam’s camera app offline,</span> and restarts Windows’ camera services. <span data-from="0.7.1">It doesn’t change your firewall, but <a href="https://github.com/molehome/MoleCam#block-it-in-your-firewall">you can</a>, as a second lock.</span> Uninstalling undoes all of it.</p>
       </li>

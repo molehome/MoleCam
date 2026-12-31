@@ -35,8 +35,7 @@ Intel and AMD. The Intel and AMD version is new, and has not been tried on a rea
 
 1. Download **MoleCam-setup.exe** from the [newest release](https://github.com/molehome/MoleCam/releases/latest), or get MoleCam from the
    [Microsoft Store](https://apps.microsoft.com/store/detail/XP8B9WP0XMLQW8), which installs the same program, and go to step 4.
-2. **Check it, if you like.** [molecam.fyi](https://molecam.fyi/#install) links to what dozens of virus scanners say about it, and shows the SHA-256
-   of the real file, after checking molehome's signature on it. To see your copy's, type this in PowerShell, in the folder it is in:
+2. **Check it, if you like.** [molecam.fyi](https://molecam.fyi/#install) shows the SHA-256 of the real file, after checking molehome's signature on it. To see your copy's, type this in PowerShell, in the folder it is in:
 
        Get-FileHash .\MoleCam-setup.exe
 
@@ -45,7 +44,7 @@ Intel and AMD. The Intel and AMD version is new, and has not been tried on a rea
 3. Close your calls, then double-click **MoleCam-setup.exe**.
    - **Windows may warn you.** Versions up to 0.7.0 are not signed for Windows, so Windows cannot say who made them. From 0.8.1, MoleCam is
      [signed](CODE_SIGNING.md), and the publisher should be **Open Source Developer Oliver Bell**. If Windows shows another one for those, or none, do
-     not run it. Windows may still warn you about a signed version while the certificate is new. A warning does not mean it found a virus, and
+     not run it. MoleCam is new, so Windows is still learning to trust it, and may warn you about a signed version too. A warning does not mean it found a virus, and
      it does not mean the file is safe. If you are happy with what you have read here, choose **More info**, then **Run anyway**. If Windows or
      your antivirus names a threat, stop and [tell us](https://github.com/molehome/MoleCam/issues). If you are not sure, do not install it. On a
      work computer, ask your IT team first.

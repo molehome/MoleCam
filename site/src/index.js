@@ -46,7 +46,6 @@ function fill(page, r) {
     .on('[data-wait]', remove)
     .on('[data-ready]', show)
     .on('[data-hash]', text(r.sha256))
-    .on('[data-scan]', { element: e => { e.setAttribute('href', `https://www.virustotal.com/gui/file/${r.sha256.toLowerCase()}`); } })
     .transform(page);
 }
 
