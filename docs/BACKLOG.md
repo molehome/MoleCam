@@ -163,14 +163,14 @@ a picture: a choice made here, which the owner can change.
 somebody who muted themselves in Teams should stay muted there. Nothing has been tried yet.
 
 **If a call ends while you are vanished and muted, the next one starts that way** (the owner, 31 December 2026). Between the two, the microphone is on. As the next one starts, a
-note on the screen says so, with **a single key that brings you back and unmutes you**. The note and the key go after five seconds. Then the usual "Hidden and muted" label stays,
+note on the screen says so, with **a single key, Space, that brings you back and unmutes you**. The note and the key go after five seconds. Then the usual "Hidden and muted" label stays,
 and Ctrl+Alt+Shift+V or the menu brings you back, as today.
 
 ### With Teams
-**Proposed, not agreed yet.** There are two switches, and people hear you only when both are on: Teams' own, which MoleCam never touches, and Windows', which MoleCam turns off only
+**Agreed by the owner, 31 December 2026.** There are two switches, and people hear you only when both are on: Teams' own, which MoleCam never touches, and Windows', which MoleCam turns off only
 while you are vanished or paused in MoleCam. So: to be gone, vanish. To talk unseen, turn the camera off in Teams.
 
-| You | Proposed |
+| You | What happens |
 |---|---|
 | Vanish while your Teams microphone is on | Silent. Teams may still show you as unmuted, so our label has to say it |
 | Mute in Teams, vanish and come back | Still muted in Teams. Our label says that MoleCam has unmuted you, never that people can hear you |
@@ -189,16 +189,18 @@ while you are vanished or paused in MoleCam. So: to be gone, vanish. To talk uns
       changes its own button with a headset.
 - [ ] Then try the same in Zoom and Meet.
 
-To decide (the owner):
-- [ ] The table above.
-- [ ] **Which single key.** It works whatever window is in front, so never one that people type with: a stray Space or Enter would put somebody on camera. Proposed: a function key.
-- [ ] **Muting every microphone also silences Voice access and dictation,** so somebody who works by voice could not ask to come back. Turning the setting off avoids it. Is that enough?
+Also decided by the owner that day:
+- **The single key is Space.** It works whatever window is in front, so somebody typing as a call starts could appear by accident, and for those five seconds Space does not reach
+  the window they are typing in.
+- **People who work by voice turn the setting off.** Muting every microphone also silences Voice access and dictation, so they could not ask to come back. Say so beside the setting.
 
 To do:
 - [ ] **Try it first,** on a real laptop, in Teams, Zoom and Meet: does it silence the call, does the app's own mute stay as it was, does Windows show the microphone as in use, and
       does it ask for permission?
 - [ ] **While muted, something on the screen always says so** (the owner): "Hidden and muted", on the label at the top of the screen and in the words by the icon. Screen readers
       announce it too: see 1. Today the label goes away when the video is paused (`app/main.cpp`): while muted, it must stay. It also says "your mic is not affected", which must change.
+- [ ] **Guard Space against accidents:** take it only while the note is up, ignore a key that is already held down, and look at waiting for a short pause in typing first. Windows can
+      say when a key was last pressed, but not which. Try it while typing in Teams' chat, and on the page before joining.
 - [ ] **Mute every microphone, not only Windows' default one,** including one plugged in while muted. Then nobody has to choose, and a call that uses another one is silent too.
 - [ ] The label goes by the real switch. It must never say "muted" when people can hear, whether muting failed or something else unmuted them.
 - [ ] **Never leave it muted by accident:** unmute when MoleCam closes, updates or is uninstalled, and when it starts again after a crash.
