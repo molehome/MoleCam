@@ -6,7 +6,7 @@ The website: a page that shows what MoleCam does and where to download it, a sup
 |---|---|
 | `public/index.html`, `site.css` | The page |
 | `public/privacy.html` | The privacy policy, for the app and the site. Change its date whenever it changes |
-| `public/support.html` | How to get help. The Microsoft Store listing links to it, so keep its address. Its answers repeat the main README's "If something goes wrong" |
+| `public/support.html` | How to get help. Every "tell us" on the site links here, not to GitHub issues. The Microsoft Store listing links to it, so keep its address. Its answers repeat the main README's "If something goes wrong" |
 | `public/site.js` | The television: a drawing of a call that acts out each signal. It never uses the visitor's camera |
 | `public/moon.mjs` | Gives the moon at the top tonight's shape, from the visitor's own clock. Nothing is sent |
 | `public/img/` | Every picture. `art/draw.mjs` draws them all; change that, not the files. Each arm must start at his shoulder or in front of his body, never at the edge of the picture. `site.js` swings every arm from the shoulder and elbow, so keep the elbows there and in `draw.mjs` the same. Before drawing a pose, look at photographs or video of people doing it |

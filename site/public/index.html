@@ -119,9 +119,9 @@
     <h2>Install it</h2>
     <div class="paused" data-held hidden>
       <p><strong>We’ve paused downloads from this site for now.</strong> Something MoleCam does is setting off a couple of virus scanners. We’re confident it’s a false alarm, and we want to be open about it while we work out the right fix.</p>
-      <p><a href="https://github.com/molehome/MoleCam">All the code is there</a> to review, with <a href="https://github.com/molehome/MoleCam#install">instructions</a> for checking the file and installing it. If your antivirus stops it, please leave it at that and <a href="https://github.com/molehome/MoleCam/issues">let us know</a>. If you already have MoleCam, there’s nothing you need to do.</p>
+      <p><a href="https://github.com/molehome/MoleCam">All the code is there</a> to review, with <a href="https://github.com/molehome/MoleCam#install">instructions</a> for checking the file and installing it. If your antivirus stops it, please leave it at that and <a href="/support">let us know</a>. If you already have MoleCam, there’s nothing you need to do.</p>
     </div>
-    <p id="which">You need Windows 11. The same setup program is for every computer, whether its processor is ARM, such as a Snapdragon, or from Intel or AMD. The Intel and AMD version is new, so <a href="https://github.com/molehome/MoleCam/issues">tell us</a> if something’s wrong.</p>
+    <p id="which">You need Windows 11. The same setup program is for every computer, whether its processor is ARM, such as a Snapdragon, or from Intel or AMD. The Intel and AMD version is new, so <a href="/support">tell us</a> if something’s wrong.</p>
     <div class="why">
       <h3>It’s going to see your webcam, so why trust it?</h3>
       <dl>
@@ -148,14 +148,14 @@
           <p>This is optional. See <a data-scan rel="noopener" href="https://www.virustotal.com/">what dozens of virus scanners make of it</a> on VirusTotal. New, little-known programs sometimes set off a false alarm, so look at what each one says.</p>
           <p>To make sure your copy is the same file, open PowerShell in your Downloads folder and type <code>Get-FileHash .\MoleCam-setup.exe</code>. That only reads the file. The answer should match this exactly:</p>
           <div class="command"><code data-hash></code></div>
-          <p>If it doesn’t, delete the file and <a href="https://github.com/molehome/MoleCam/issues">tell us</a>.</p>
+          <p>If it doesn’t, delete the file and <a href="/support">tell us</a>.</p>
         </div>
         <p data-wait>The file’s fingerprint will be here once we’ve checked the newest release.</p>
       </li>
       <li data-check>
         <h3>Close your calls and run it</h3>
         <p><span data-until="0.8.1"><strong>Windows will probably warn you.</strong> MoleCam doesn’t have a Windows signing certificate yet, so Windows can’t say who made it.</span><span data-from="0.8.1"><strong>Windows may warn you.</strong> MoleCam is signed, and the publisher should be <strong>Open Source Developer Oliver Bell</strong>. If Windows shows another one, or none, don’t run it. The certificate is new, so Windows may not trust it yet.</span> A warning doesn’t mean it found a virus, and it doesn’t mean the file is safe. If you’re happy with what you’ve read here, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
-        <p>If Windows or your antivirus names a threat, stop and <a href="https://github.com/molehome/MoleCam/issues">tell us</a>. If you’re not sure, don’t install it. On a work computer, ask your IT team first.</p>
+        <p>If Windows or your antivirus names a threat, stop and <a href="/support">tell us</a>. If you’re not sure, don’t install it. On a work computer, ask your IT team first.</p>
         <p><strong>It asks for administrator rights</strong> because it copies files to Program Files, adds a camera to Windows, <span data-until="0.7.1">adds a firewall rule that keeps MoleCam’s camera app offline,</span> and restarts Windows’ camera services. <span data-from="0.7.1">It doesn’t change your firewall, but <a href="https://github.com/molehome/MoleCam#block-it-in-your-firewall">you can</a>, as a second lock.</span> Uninstalling undoes all of it.</p>
       </li>
       <li data-check>
@@ -239,7 +239,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <p>MoleCam is free and open source under the <a href="https://github.com/molehome/MoleCam/blob/main/LICENSE">Apache License 2.0</a>, with no warranty. <a href="https://github.com/molehome/MoleCam/issues">Report a problem</a> or <a href="https://github.com/molehome/MoleCam/security/advisories/new">report a security problem privately</a>. <a href="https://github.com/molehome/MoleCam/blob/main/CODE_SIGNING.md">Code signing policy</a>.</p>
+    <p>MoleCam is free and open source under the <a href="https://github.com/molehome/MoleCam/blob/main/LICENSE">Apache License 2.0</a>, with no warranty. <a href="/support">Report a problem</a> or <a href="https://github.com/molehome/MoleCam/security/advisories/new">report a security problem privately</a>. <a href="https://github.com/molehome/MoleCam/blob/main/CODE_SIGNING.md">Code signing policy</a>.</p>
     <p><a href="/support">Support</a>. <a href="/privacy">Privacy policy</a>.</p>
   </div>
 </footer>
