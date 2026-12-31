@@ -143,29 +143,42 @@ To do:
 - [ ] Keep the clips out of the repository: they are not ours to share.
 
 ## 7. Mute and unmute
-**Why:** people who vanish can still be heard, and MoleCam can only tell them to mute themselves. The owner calls it a big gap (31 December 2026). **It must never listen:** no
-sound is opened, read or recorded, and there is no virtual microphone.
+**Why:** people who vanish can still be heard, and MoleCam can only tell them to mute themselves. The owner calls it a big gap (31 December 2026).
 
-**How:** Windows has a mute switch for each microphone, apart from its sound:
-[`IAudioEndpointVolume::SetMute`](https://learn.microsoft.com/windows/win32/api/endpointvolume/nf-endpointvolume-iaudioendpointvolume-setmute). Not Win+Alt+K or a call app's own
-shortcut: those swap between on and off, so they could unmute somebody by mistake. Nothing has been tried yet.
+**The rule** (the owner, 31 December 2026, in place of a longer plan from earlier that day): **on video, you are not muted. Off video, you are.**
+
+| | Microphone |
+|---|---|
+| A call starts | Unmuted |
+| You vanish, or pause the video | Muted |
+| You come back | Unmuted |
+| The call ends | Unmuted |
+| The setting is off | MoleCam never changes it |
+
+One setting: **Mute me when I'm off video**, on from the start. There is no mute of its own in the menu, and no shortcut for it. Frozen counts as on video, because others still see
+a picture: a choice made here, which the owner can change.
+
+**It must never listen:** no sound is opened, read or recorded, and there is no virtual microphone. Windows has a mute switch for each microphone, apart from its sound:
+[`IAudioEndpointVolume::SetMute`](https://learn.microsoft.com/windows/win32/api/endpointvolume/nf-endpointvolume-iaudioendpointvolume-setmute). A call app's own mute is separate, so
+somebody who muted themselves in Teams should stay muted there. Nothing has been tried yet.
+
+To decide (the owner):
+- [ ] **A call that opens in black.** Today, somebody who was black when a call closed starts the next one in black. Muted, because they are off video, or unmuted, because a call
+      is starting? Proposed: muted, with the label saying so.
 
 To do:
-- [ ] **Try it first,** on a real laptop, in Teams, Zoom and Meet: does it silence the call, does Windows show the microphone as in use, and does it ask for permission? What does
-      each call app show?
-- [ ] Mute and unmute from the menu and with a shortcut. In Settings, **Also mute me when I vanish**, off until turned on.
-- [ ] **While muted, something on the screen always says so** (the owner), whether or not the person has vanished: "Muted", or "Hidden and muted". Use the label at the top of
-      the screen, and the words by the icon. The call app may still show the person as unmuted. Screen readers announce it too: see 1.
-      Today the label goes away when the video is paused or no app is using the camera (`app/main.cpp`): while muted, it must stay. It also says "your mic is not affected", which
-      must change.
-- [ ] **Follow the real switch.** If something else mutes or unmutes that microphone, the label must change at once. It must never say "Muted" when people can hear.
-- [ ] **Undo only its own mute.** Coming back must not unmute somebody who was muted already.
-- [ ] **The right microphone.** The call may not use Windows' default one, so let people choose it in Settings, and say which one is muted. Decide what happens if it is unplugged.
-- [ ] If muting fails, say so plainly. Never let somebody think that they are muted.
-- [ ] **Never leave it muted by accident,** after a crash, closing MoleCam, an update or uninstalling. The switch belongs to Windows, and silences every app. Decide whether the end
-      of a call unmutes.
+- [ ] **Try it first,** on a real laptop, in Teams, Zoom and Meet: does it silence the call, does the app's own mute stay as it was, does Windows show the microphone as in use, and
+      does it ask for permission?
+- [ ] **While muted, something on the screen always says so** (the owner): "Hidden and muted", on the label at the top of the screen and in the words by the icon. Screen readers
+      announce it too: see 1. Today the label goes away when the video is paused (`app/main.cpp`): while muted, it must stay. It also says "your mic is not affected", which must change.
+- [ ] **Mute every microphone, not only Windows' default one,** including one plugged in while muted. Then nobody has to choose, and a call that uses another one is silent too.
+- [ ] The label goes by the real switch. It must never say "muted" when people can hear, whether muting failed or something else unmuted them.
+- [ ] **MoleCam sees a call only through the camera.** Turning the camera off in Teams looks to it like the end of the call, so it unmutes. See whether it can tell the two
+      apart without touching any sound. If not, say so in the README.
+- [ ] **Never leave it muted by accident:** unmute when MoleCam closes, updates or is uninstalled, and when it starts again after a crash.
+- [ ] Unmuting also undoes a mute that somebody set in Windows, or perhaps with a key on the laptop. Say so beside the setting.
 - [ ] **The promise changes, so change the words in the same release:** the README, the website, the support page and the privacy policy say, or may imply, that MoleCam never
-      touches the microphone. Proposed: "MoleCam never listens to your microphone. If you ask it to, it can switch it off and on."
+      touches the microphone. Proposed: "MoleCam never listens to your microphone. It only switches it off while you are off video, and you can turn that off."
 - [ ] A check in the build that fails if the app contains anything that can record sound, like `tests/no_network.py` for the network.
 
 ## 8. A spoken framing guide
@@ -197,7 +210,7 @@ at everything.
 **Why:** tics, seizures, tiredness or personal care can make somebody need to be out of sight at once.
 
 - [ ] One key, which the person chooses (see 1), to vanish at once, as Ctrl+Alt+Shift+V does today, then a card such as "Back in a moment".
-- [ ] Say plainly, on the label too, whether people can still hear you, and offer to mute as well: see 7.
+- [ ] Say plainly, on the label too, whether people can still hear you: see 7.
 
 ## Decided against
 - **Counting updates apart from downloads** (the owner, 30 December 2026): a copy that updates itself counts as a download, as it does today. Nothing to change.
