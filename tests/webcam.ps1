@@ -362,7 +362,6 @@ try {
     Step 'Uninstall while it is in use'
     Start-Watch; Expect 'pattern' 8
     Copy-Item $log "$lab\log.txt"
-    Menu 101; Start-Sleep 1   # start with Windows, which must go too
     Uninstall-MoleCam
     $left = @(Get-Leftovers); Check "nothing left behind $left" (-not $left)
     & "$Build\molecam-probe.exe" pattern 8 'name=Test Webcam A' | Out-Host; Check 'the real webcam still works' ($LASTEXITCODE -eq 0)

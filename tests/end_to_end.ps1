@@ -14,7 +14,7 @@ function Look($want) {
 function Get-Startup { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).MoleCam }
 try {
     Invoke-Setup $Setup
-    if (Get-Startup) { throw 'A silent install made MoleCam start with Windows without asking' }
+    if ((Get-Startup) -ne "`"$to\MoleCam.exe`"") { throw "MoleCam does not start with Windows: $(Get-Startup)" }
     if (@(Get-NetFirewallRule | Where-Object DisplayName -Match 'MoleCam')) { throw 'Installing changed the firewall' }
     New-Item 'HKCU:\Software\MoleCam' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\MoleCam' Blur 0 -Type DWord   # the colour bars must arrive untouched
     $app = Start-Process "$to\MoleCam.exe" '--test-pattern', '--quiet' -PassThru
@@ -44,7 +44,7 @@ try {
     Invoke-Setup $Setup; Look card
     Write-Host '--- removing it'
     $there = @(Get-Leftovers); Write-Host "  there before: $($there -join ', ')"
-    foreach ($thing in 'the program', 'the log', 'the settings', 'the camera registration', 'the entry in Settings', 'the Start menu entry', "the camera in Windows' list") {
+    foreach ($thing in 'the program', 'the log', 'the settings', 'the camera registration', 'the entry in Settings', 'the Start menu entry', 'starting with Windows', "the camera in Windows' list") {
         if ($there -notcontains $thing) { throw "The check for leftovers cannot see $thing" }
     }
 } finally {
@@ -55,19 +55,17 @@ $left = @(Get-Leftovers)
 if ($left) { throw "Left behind: $($left -join ', ')" }
 Write-Host '--- nothing left behind'
 
-# The box is ticked from the start, and a silent install needs to be told that it counts. Nobody can look at the box itself here.
-Invoke-Setup $Setup '/STARTWITHWINDOWS'
-if ((Get-Startup) -ne "`"$to\MoleCam.exe`"") { throw "MoleCam does not start with Windows: $(Get-Startup)" }
+# It starts with Windows from the first install, unless that is unticked or turned off. Nobody can look at the box itself here.
+Invoke-Setup $Setup
 Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' MoleCam   # as its settings do
-Invoke-Setup $Setup '/STARTWITHWINDOWS'
+Invoke-Setup $Setup
 if (Get-Startup) { throw 'Installing over the top turned it on again, after it was turned off' }
 Uninstall-MoleCam
-Invoke-Setup $Setup '/STARTWITHWINDOWS', '/TASKS='
+Invoke-Setup $Setup '/MERGETASKS=!startup'
 if (Get-Startup) { throw 'It starts with Windows although the box was not ticked' }
-Invoke-Setup $Setup
 Uninstall-MoleCam
-Invoke-Setup $Setup '/STARTWITHWINDOWS'
-if (-not (Get-Startup)) { throw 'The box is not ticked from the start' }
+Invoke-Setup $Setup
+if (-not (Get-Startup)) { throw 'The box stays unticked after MoleCam was removed' }
 Uninstall-MoleCam
 $left = @(Get-Leftovers)
 if ($left) { throw "Left behind: $($left -join ', ')" }

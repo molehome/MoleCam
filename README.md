@@ -50,7 +50,8 @@ Intel and AMD. The Intel and AMD version is new, and has not been tried on a rea
      work computer, ask your IT team first.
    - **It asks for administrator rights** because it copies files to Program Files, adds a camera to Windows, and restarts Windows'
      camera services. It does not change your firewall, but [you can](#block-it-in-your-firewall). [Uninstalling](#remove) undoes all of it.
-   - **It offers to start MoleCam when you sign in to Windows,** ticked from the start, so that the camera is ready and updates are noticed. You can change it later in Settings.
+   - **MoleCam starts when you sign in to Windows,** so that its camera is ready and it can look for updates. Untick the box in setup if you would rather it did not, or turn it off later in Settings.
+     Copies from the Microsoft Store do the same, without showing the box. An update never changes what you chose.
 4. In your call, choose the camera **MoleCam (Windows Virtual Camera)**. Restart the call app if it was already open.
    Using your webcam's microphone? Keep it selected in your call app. MoleCam only replaces the picture.
 
@@ -135,7 +136,7 @@ if you like: closing it leaves MoleCam running. It is an ordinary window, so peo
 | Gestures | Turn them on, and choose which |
 | When I vanish | [How you go, and what others see](#how-you-vanish) while you are gone |
 | Shortcuts | What they are, and whether another app has taken one |
-| MoleCam | Start with Windows, which setup offers the first time, and look for updates now or once a day. **Install** appears here when there is a newer version |
+| MoleCam | Start with Windows, and look for updates now or once a day. Both are on from the start. **Install** appears here when there is a newer version |
 
 | Shortcut | |
 |---|---|

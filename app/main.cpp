@@ -628,7 +628,7 @@ HRESULT Forget() {
 int Main(HINSTANCE instance) {
     const bool quiet = Has(L"--quiet");
     if (Has(L"--forget")) return FAILED(Forget()) ? 1 : 0;  // logs nothing, or there would be a log again
-    if (Has(L"--start-with-windows")) {  // from Setup, if that was left ticked. Setup runs as an administrator, who may be another person, so it asks us
+    if (Has(L"--start-with-windows")) {  // from Setup, unless that was unticked. Setup runs as an administrator, who may be another person, so it asks us
         WriteSetting(kRun, L"MoleCam", StartupCommand());
         return 0;
     }
@@ -660,6 +660,9 @@ int Main(HINSTANCE instance) {
     if (const std::wstring before = ReadSetting(kSettings, L"Version"); before != MOLECAM_VERSION_WIDE) {
         WriteSetting(kSettings, L"Version", MOLECAM_VERSION_WIDE);
         if (!before.empty() && !quiet && !failed) Tell(FindWindowW(kTrayWindow, nullptr), L"MoleCam", L"This is now MoleCam " MOLECAM_VERSION_WIDE L".");
+        // The Microsoft Store installs without showing anything, so this is where those people hear of it
+        if (before.empty() && !quiet && !failed && !ReadSetting(kRun, L"MoleCam").empty())
+            Tell(FindWindowW(kTrayWindow, nullptr), L"MoleCam is ready", L"It starts with Windows, and looks for updates once a day. You can turn either off in Settings.");
     }
     MSG message;
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {

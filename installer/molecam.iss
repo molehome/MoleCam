@@ -71,12 +71,13 @@ Type: filesandordirs; Name: "{app}\update"
 Name: "{autoprograms}\MoleCam"; Filename: "{app}\MoleCam.exe"
 
 [Tasks]
-; Only the first time. After that the choice is in MoleCam's settings, and Setup leaves it alone.
+; On unless it is unticked, in a silent install too, such as the Microsoft Store's. Only the first time: after that the choice is in MoleCam's settings,
+; and neither Setup nor an update touches it. To leave it off in a silent install: /MERGETASKS="!startup"
 Name: "startup"; Description: "Start MoleCam when I sign in to Windows"; GroupDescription: "So that its camera is ready for your calls, and it can look for updates:"; Check: FirstTime
 
 [Run]
 ; As you, not as administrator
-Filename: "{app}\MoleCam.exe"; Parameters: "--start-with-windows"; Flags: runasoriginaluser; Tasks: startup; Check: Asked
+Filename: "{app}\MoleCam.exe"; Parameters: "--start-with-windows"; Flags: runasoriginaluser; Tasks: startup
 Filename: "{app}\MoleCam.exe"; Description: "Start MoleCam"; Flags: postinstall nowait skipifsilent runasoriginaluser
 ; After an update, which runs as administrator from the start, so the way back to you is through your own desktop
 Filename: "{win}\explorer.exe"; Parameters: """{app}\MoleCam.exe"""; Flags: nowait; Check: Relaunch
@@ -104,12 +105,6 @@ end;
 function FirstTime: Boolean;
 begin
   Result := not FileExists(ExpandConstant('{autopf}\MoleCam\MoleCam.exe'));
-end;
-
-{ A silent install, such as the Microsoft Store's, shows the question to nobody, so it changes nothing unless it is told to. }
-function Asked: Boolean;
-begin
-  Result := not WizardSilent or Told('/STARTWITHWINDOWS');
 end;
 
 function RunQuietly(const Name, Parameters: String): Boolean;
