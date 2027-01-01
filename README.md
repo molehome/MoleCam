@@ -272,6 +272,8 @@ been tried only on moving pictures made from a photograph of a hand, not on a fi
 ## Reporting a problem
 Open an issue, with the log if you can, or see [molecam.fyi/support](https://molecam.fyi/support) for other ways to get help. For anything to do with security or privacy, see [SECURITY.md](SECURITY.md) instead.
 
+Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md), which also says [how people are credited](CONTRIBUTING.md#credit).
+
 ## Code signing policy
 MoleCam is signed for Windows from version 0.8.1. [CODE_SIGNING.md](CODE_SIGNING.md) says what is signed, who approves it, and what the app does with your data.
 
