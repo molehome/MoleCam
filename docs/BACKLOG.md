@@ -253,11 +253,15 @@ Done on the branch `sure-updates`, for 1.0.0:
 - [x] If it did not finish, MoleCam says so, in a notification and in Settings, and offers to try again.
 - [x] Updating **from 0.8.2 or earlier,** whose updater cannot be changed: Setup opens MoleCam again if it fails, and says so if it has to be opened by hand. If Setup itself is ended
       from outside, nothing can be done there.
+- [x] **Setup offers to start MoleCam with Windows, ticked** (the owner, 1 January 2027). Today it is off until somebody ticks it in Settings, so after a restart MoleCam is closed: no camera,
+      and no look for updates. It is asked only on a first install, so people who already have MoleCam keep what they have.
 - [x] Tests: a file in use, Setup ended from outside, an older updater, and another person.
 
 Still to do:
 - [ ] Merge it when work on 1.0.0 starts. Its messages are in all five languages: see 4. Its wording must fit the reminders: see 2.
 - [ ] By hand, by the owner, on a real laptop: one update with another account's administrator password. The tests cannot type one.
+- [ ] **Copies from the Microsoft Store, and from 0.8.2, are not asked,** because the Store installs silently and updates never ask. MoleCam could ask them itself, once. Not decided.
+- [ ] By hand: look at the page in Setup with the box, and restart once with it ticked.
 - [ ] Virus scanners look again at `MoleCamUpdate.exe`, because it now renames itself and waits. Microsoft flagged it once before: see [HANDOVER.md](HANDOVER.md).
 - [ ] Say it in 1.0.0's news. The website says nothing about it until then.
 
@@ -266,7 +270,6 @@ Found on 1 January 2027. None of it is decided.
 
 - [ ] **The count of update checks is mostly our own builds.** Each full build looks at the real `update.txt` about six times (`tests/update.ps1`, `tests/webcam.ps1`, `tests/memory.ps1`), and
       GitHub counts each look. From 27 to 31 December about 290 of 300 were ours. Have the tests look somewhere that is not counted. Until then a day with a build tells nothing.
-- [ ] **MoleCam does not start with Windows unless somebody ticks it in Settings,** so after a restart it is closed: no camera, and no look for updates. Offer it in Setup.
 - [ ] Test that it looks again after 24 hours. The code was run on its own across the New Year and through three years of minutes, and was right, but no build tests it.
 - [ ] The first check in `tests/update.ps1` also passes if GitHub does not answer.
 
