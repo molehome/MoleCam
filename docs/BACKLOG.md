@@ -253,14 +253,16 @@ Done on the branch `sure-updates`, for 1.0.0:
 - [x] If it did not finish, MoleCam says so, in a notification and in Settings, and offers to try again.
 - [x] Updating **from 0.8.2 or earlier,** whose updater cannot be changed: Setup opens MoleCam again if it fails, and says so if it has to be opened by hand. If Setup itself is ended
       from outside, nothing can be done there.
-- [x] **Setup offers to start MoleCam with Windows, ticked** (the owner, 1 January 2027). Today it is off until somebody ticks it in Settings, so after a restart MoleCam is closed: no camera,
-      and no look for updates. It is asked only on a first install, so people who already have MoleCam keep what they have.
+- [x] **MoleCam starts with Windows from the first install, and looks for updates, unless the person turns either off** (the owner, 1 January 2027). Up to 0.8.2 it does not start until somebody
+      ticks that in Settings, so after a restart MoleCam is closed: no camera, and no look for updates. Setup has a box, ticked. From the Microsoft Store it is on without a box, and MoleCam says so
+      the first time it opens. Looking for updates was already on. An update still installs only when the person says so.
 - [x] Tests: a file in use, Setup ended from outside, an older updater, and another person.
 
 Still to do:
 - [ ] Merge it when work on 1.0.0 starts. Its messages are in all five languages: see 4. Its wording must fit the reminders: see 2.
 - [ ] By hand, by the owner, on a real laptop: one update with another account's administrator password. The tests cannot type one.
-- [ ] **Copies from the Microsoft Store, and from 0.8.2, are not asked,** because the Store installs silently and updates never ask. MoleCam could ask them itself, once. Not decided.
+- [ ] **People who update from 0.8.2 keep what they have,** which for most is off, because an update never changes a setting. Not decided whether to turn it on for them.
+- [ ] Say in the Store's listing that MoleCam starts with Windows, when 1.0.0 is submitted.
 - [ ] By hand: look at the page in Setup with the box, and restart once with it ticked.
 - [ ] Virus scanners look again at `MoleCamUpdate.exe`, because it now renames itself and waits. Microsoft flagged it once before: see [HANDOVER.md](HANDOVER.md).
 - [ ] Say it in 1.0.0's news. The website says nothing about it until then.
