@@ -1,9 +1,9 @@
 # Installs and removes MoleCam the way a person would, but silently. Used by the other tests.
 $entry = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{7C0E8B52-3B0E-4B0D-9C4B-5E0B7A1D6F24}_is1'
 
-function Invoke-Setup([string]$File) {
+function Invoke-Setup([string]$File, [string[]]$Also = @()) {
     $log = Join-Path $env:TEMP 'molecam-setup.log'
-    $p = Start-Process $File '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"" -Wait -PassThru
+    $p = Start-Process $File (@('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"") + $Also) -Wait -PassThru
     if ($p.ExitCode) { Get-Content $log -Tail 40 -ErrorAction SilentlyContinue | Out-Host; throw "$(Split-Path $File -Leaf) returned $($p.ExitCode)" }
     foreach ($name in 'MoleCam.exe', 'MoleCamUpdate.exe', 'MoleCamSource.dll', 'onnxruntime.dll') {
         $path = Join-Path $env:ProgramFiles "MoleCam\$name"

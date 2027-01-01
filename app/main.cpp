@@ -628,6 +628,10 @@ HRESULT Forget() {
 int Main(HINSTANCE instance) {
     const bool quiet = Has(L"--quiet");
     if (Has(L"--forget")) return FAILED(Forget()) ? 1 : 0;  // logs nothing, or there would be a log again
+    if (Has(L"--start-with-windows")) {  // from Setup, if that was left ticked. Setup runs as an administrator, who may be another person, so it asks us
+        WriteSetting(kRun, L"MoleCam", StartupCommand());
+        return 0;
+    }
     const HANDLE only = CreateMutexW(nullptr, FALSE, L"MoleCam.Running");
     if (!only || GetLastError() == ERROR_ALREADY_EXISTS) return 0;
 

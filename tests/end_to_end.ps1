@@ -11,8 +11,10 @@ function Look($want) {
     & $probe $want 5 | Out-Host
     if ($LASTEXITCODE) { throw "Expected the camera to show: $want" }
 }
+function Get-Startup { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).MoleCam }
 try {
     Invoke-Setup $Setup
+    if (Get-Startup) { throw 'A silent install made MoleCam start with Windows without asking' }
     if (@(Get-NetFirewallRule | Where-Object DisplayName -Match 'MoleCam')) { throw 'Installing changed the firewall' }
     New-Item 'HKCU:\Software\MoleCam' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\MoleCam' Blur 0 -Type DWord   # the colour bars must arrive untouched
     $app = Start-Process "$to\MoleCam.exe" '--test-pattern', '--quiet' -PassThru
@@ -52,5 +54,23 @@ Uninstall-MoleCam
 $left = @(Get-Leftovers)
 if ($left) { throw "Left behind: $($left -join ', ')" }
 Write-Host '--- nothing left behind'
+
+# The box is ticked from the start, and a silent install needs to be told that it counts. Nobody can look at the box itself here.
+Invoke-Setup $Setup '/STARTWITHWINDOWS'
+if ((Get-Startup) -ne "`"$to\MoleCam.exe`"") { throw "MoleCam does not start with Windows: $(Get-Startup)" }
+Remove-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' MoleCam   # as its settings do
+Invoke-Setup $Setup '/STARTWITHWINDOWS'
+if (Get-Startup) { throw 'Installing over the top turned it on again, after it was turned off' }
+Uninstall-MoleCam
+Invoke-Setup $Setup '/STARTWITHWINDOWS', '/TASKS='
+if (Get-Startup) { throw 'It starts with Windows although the box was not ticked' }
+Invoke-Setup $Setup
+Uninstall-MoleCam
+Invoke-Setup $Setup '/STARTWITHWINDOWS'
+if (-not (Get-Startup)) { throw 'The box is not ticked from the start' }
+Uninstall-MoleCam
+$left = @(Get-Leftovers)
+if ($left) { throw "Left behind: $($left -join ', ')" }
+Write-Host '--- starting with Windows: as chosen, and gone with MoleCam'
 Write-Host 'End to end: passed'
 exit 0   # not the exit code of the last look for the camera, which rightly found nothing
