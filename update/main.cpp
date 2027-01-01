@@ -2,7 +2,7 @@
 //
 //   MoleCamUpdate check                 is there one?
 //   MoleCamUpdate install               fetches it, checks it, and asks Windows for permission to go on
-//   MoleCamUpdate apply <folder> <who>  the part that runs as administrator, and has no use for the network
+//   MoleCamUpdate apply <folder>        the part that runs as administrator, and has no use for the network
 //   MoleCamUpdate uninstall [quiet]     what Settings > Apps runs. It is here because the app may not start other programs. No network either
 //
 // A release has three files: the setup program, update.txt, which gives its version, size and SHA-256, and update.sig, which signs
@@ -11,7 +11,6 @@
 #include "update.h"
 
 #include <bcrypt.h>
-#include <sddl.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <winhttp.h>
@@ -33,6 +32,7 @@ using Bytes = std::vector<unsigned char>;
 constexpr wchar_t kManifest[] = L"update.txt", kSignature[] = L"update.sig", kSetup[] = L"MoleCam-setup.exe";
 constexpr size_t kMostManifest = 4096, kSignatureSize = 64;
 constexpr unsigned long long kMostSetup = 400ull << 20;
+constexpr DWORD kPatience = 20 * 60'000;  // for Setup, which takes about a minute
 
 struct Version {
     unsigned a = 0, b = 0, c = 0;
@@ -210,19 +210,6 @@ bool Load(const std::wstring& path, size_t most, Bytes& data) {
     return true;
 }
 
-std::wstring Me() {
-    HANDLE token = nullptr;
-    if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &token)) return {};
-    const Handle close(token);
-    alignas(TOKEN_USER) unsigned char room[256];
-    DWORD size = 0;
-    LPWSTR text = nullptr;
-    if (!GetTokenInformation(token, TokenUser, room, sizeof room, &size) || !ConvertSidToStringSidW(reinterpret_cast<TOKEN_USER*>(room)->User.Sid, &text)) return {};
-    const std::wstring me = text;
-    LocalFree(text);
-    return me;
-}
-
 bool InCall() {
     const HWND app = FindWindowW(kTrayWindow, nullptr);
     DWORD_PTR yes = 0;
@@ -243,6 +230,28 @@ int Check() {
     if (result == kUpdateFound || result == kUpToDate)
         RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\MoleCam", L"UpdateFound", REG_SZ, version, DWORD((wcslen(version) + 1) * sizeof(wchar_t)));
     return result;
+}
+
+// Setup closed MoleCam. This part runs as the person who uses it, so it opens it again, whoever the administrator was and however it went.
+int ComeBack(int result, const std::wstring& version) {
+    if (FindWindowW(kTrayWindow, nullptr)) return result;  // it was never closed, so it hears the result itself
+    if (result != kUpToDate)
+        RegSetKeyValueW(HKEY_CURRENT_USER, L"Software\\MoleCam", kUpdateFailed, REG_SZ, version.c_str(), DWORD((version.size() + 1) * sizeof(wchar_t)));
+    const std::wstring folder = OwnFolder(), app = folder + L"\\MoleCam.exe";
+    std::wstring line = L"\"" + app + L"\"";
+    STARTUPINFOW start{};
+    start.cb = sizeof start;
+    PROCESS_INFORMATION process{};
+    if (CreateProcessW(app.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &start, &process)) {
+        CloseHandle(process.hThread);
+        CloseHandle(process.hProcess);
+        return result;
+    }
+#ifndef MOLECAM_UPDATE_TEST  // nobody is there to close it
+    MessageBoxW(nullptr, L"The update did not finish, and MoleCam cannot be opened.\n\nPlease install it again from molecam.fyi. Your settings are still there.",
+                L"MoleCam", MB_OK | MB_ICONWARNING | MB_SETFOREGROUND);
+#endif
+    return kNotFinished;
 }
 
 int Install() {
@@ -283,7 +292,7 @@ int Install() {
     if (!Save(folder + L"\\" + kManifest, text) || !Save(folder + L"\\" + kSignature, signature)) { tidy(); return kFailed; }
     if (InCall()) { tidy(); return kInCall; }
 
-    const std::wstring self = OwnFolder() + L"\\MoleCamUpdate.exe", arguments = L"apply \"" + folder + L"\" " + Me();
+    const std::wstring self = OwnFolder() + L"\\MoleCamUpdate.exe", arguments = L"apply \"" + folder + L"\"";
     SHELLEXECUTEINFOW go{};
     go.cbSize = sizeof go;
     go.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
@@ -296,16 +305,36 @@ int Install() {
         if (GetLastError() == ERROR_CANCELLED) result = kNotAllowed;
     } else if (go.hProcess) {
         const Handle process(go.hProcess);
-        WaitForSingleObject(process.h, 120000);
+        WaitForSingleObject(process.h, kPatience + 5 * 60'000);
         DWORD code = kFailed;
         if (GetExitCodeProcess(process.h, &code) && code <= kUpdateFound) result = int(code);
+        tidy();
+        wchar_t version[32];
+        swprintf_s(version, L"%u.%u.%u", r.version.a, r.version.b, r.version.c);
+        return ComeBack(result, version);
     }
     tidy();
     return result;
 }
 
+// Windows will not replace a program while it runs, but lets it be renamed. So the one that is running, twice by now, moves aside, and leaves a copy in
+// its place for Setup to replace. Then both can stay until Setup is done. All of it is in Program Files, where only an administrator can write.
+bool StepAside(const std::wstring& own, const std::wstring& folder) {
+    const std::wstring self = own + L"\\MoleCamUpdate.exe", copy = folder + L"\\copy.exe", old = folder + L"\\old.exe";
+    if (!CopyFileW(self.c_str(), copy.c_str(), FALSE)) return false;
+    if (MoveFileExW(self.c_str(), old.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+        if (MoveFileExW(copy.c_str(), self.c_str(), 0)) {
+            MoveFileExW(old.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
+            return true;
+        }
+        MoveFileExW(old.c_str(), self.c_str(), 0);
+    }
+    DeleteFileW(copy.c_str());
+    return false;
+}
+
 // As administrator. The folder belongs to the person, so nothing in it can be trusted until it has been checked here.
-int Apply(const std::wstring& from, const std::wstring& who) {
+int Apply(const std::wstring& from) {
     Bytes text, signature;
     Release r;
     if (!Load(from + L"\\" + kManifest, kMostManifest, text) || !Load(from + L"\\" + kSignature, kSignatureSize, signature)) return kFailed;
@@ -339,18 +368,20 @@ int Apply(const std::wstring& from, const std::wstring& who) {
     }
     if (InCall()) { DeleteFileW(setup.c_str()); return kInCall; }
 
-    // Setup replaces this very program, so do not wait for it. It starts MoleCam again, unless another person's password was typed
-    // to get here: then it would start as them.
-    std::wstring line = L"\"" + setup + L"\" /SILENT /SUPPRESSMSGBOXES /NORESTART";
-    if (!who.empty() && who == Me()) line += L" /RELAUNCH";
+    if (!StepAside(own, folder)) { DeleteFileW(setup.c_str()); return kFailed; }
+
+    // /WATCHED: ComeBack opens MoleCam again, so Setup need not. See installer/molecam.iss.
+    std::wstring line = L"\"" + setup + L"\" /SILENT /SUPPRESSMSGBOXES /NORESTART /WATCHED";
     STARTUPINFOW start{};
     start.cb = sizeof start;
     PROCESS_INFORMATION process{};
     if (!CreateProcessW(setup.c_str(), line.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &start, &process)) { const int why = Lost(GetLastError()); DeleteFileW(setup.c_str()); return why; }
     CloseHandle(process.hThread);
+    DWORD code = 1;
+    const bool done = WaitForSingleObject(process.hProcess, kPatience) == WAIT_OBJECT_0 && GetExitCodeProcess(process.hProcess, &code) && code == 0;
     CloseHandle(process.hProcess);
-    MoveFileExW(setup.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);  // it cannot be deleted while it runs
-    return kUpToDate;
+    if (!DeleteFileW(setup.c_str())) MoveFileExW(setup.c_str(), nullptr, MOVEFILE_DELAY_UNTIL_REBOOT);
+    return done ? kUpToDate : kNotFinished;
 }
 
 struct Leaving {
@@ -438,7 +469,10 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     const std::wstring what = args && count > 1 ? args[1] : L"";
     if (what == L"check" && count == 2) return Check();
     if (what == L"install" && count == 2) { (void)CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE); return Install(); }
-    if (what == L"apply" && count == 4) return Apply(args[2], args[3]);
+    if (what == L"apply" && count == 3) return Apply(args[2]);
+#ifdef MOLECAM_UPDATE_TEST
+    if (what == L"back" && count == 4) return ComeBack(_wtoi(args[2]), args[3]);  // the tests cannot type another person's password
+#endif
     if (what == L"uninstall") {
         const std::wstring how = count > 2 ? args[2] : L"";
 #ifdef MOLECAM_UPDATE_TEST

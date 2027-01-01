@@ -192,7 +192,9 @@ installed until you say so and Windows has asked for permission, and never while
 
 - `MoleCamUpdate.exe` does this. The app that sees your camera still cannot use the network. See the [privacy policy](https://molecam.fyi/privacy).
 - Every update must carry molehome's signature. Anything else is deleted, and so is an older version.
-- **If an administrator's password for another account was used**, start MoleCam from the Start menu afterwards.
+- Setup closes MoleCam for about a minute, and then it opens again by itself, even if somebody else's administrator password was typed.
+- **If the update does not finish,** MoleCam opens again and says so, and you can try again from Settings. Updating *from* 0.8.2 or earlier, it opens again
+  but cannot always say why.
 
 ## If something goes wrong
 | You see | Do this |
@@ -202,6 +204,7 @@ installed until you say so and Windows has asked for permission, and never while
 | CAMERA IS IN USE | Close the other app that is using your real webcam |
 | CAMERA ACCESS IS BLOCKED | Turn on camera access, and access for desktop apps, in Settings > Privacy & security > Camera |
 | An update that was not installed | If MoleCam says that antivirus may have removed it, please leave it at that and [let us know](https://github.com/molehome/MoleCam/issues). Nothing was changed |
+| The update did not finish | Try again from Settings. If it happens twice, install the newest version over the top. Your settings stay |
 | The wrong camera | Pick another under **Webcam** in MoleCam's settings |
 | Blur you cannot turn off, or gestures that rarely work | Turn off background blur in your webcam's own settings, such as Logitech's app for a Brio. It blurs your hands before MoleCam sees them |
 | A gesture is not noticed | Keep the whole hand in the picture, hold it still, and add light. **Show what it sees**, in Settings, gives the live measurements against what is needed. The menu and shortcuts do not need your hands to be seen |

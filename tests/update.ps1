@@ -57,14 +57,14 @@ try {
     # Swapped after it was checked, just before the administrator's part begins
     $evil = Join-Path $env:TEMP 'molecam-evil'; Remove-Item $evil -Recurse -Force -ErrorAction SilentlyContinue; New-Item $evil -ItemType Directory | Out-Null
     Copy-Item "$www\update.txt", "$www\update.sig" $evil; [IO.File]::WriteAllBytes("$evil\MoleCam-setup.exe", $bytes)
-    Check 'swapped behind its back: refused' ((Ask apply "`"$evil`"" x) -eq 2)
+    Check 'swapped behind its back: refused' ((Ask apply "`"$evil`"") -eq 2)
     Check 'and no copy is left in Program Files' (-not (Test-Path "$to\update\MoleCam-setup.exe"))
     Copy-Item $Newer "$evil\MoleCam-setup.exe" -Force; Publish $theirs; Copy-Item "$www\update.txt", "$www\update.sig" $evil -Force
-    Check 'a genuine setup program with a forged signature: refused' ((Ask apply "`"$evil`"" x) -eq 2)
+    Check 'a genuine setup program with a forged signature: refused' ((Ask apply "`"$evil`"") -eq 2)
     Publish $ours '0.0.1'; Copy-Item "$www\update.txt", "$www\update.sig" $evil -Force
-    Check 'going back to an older version: refused' ((Ask apply "`"$evil`"" x) -eq 2)
+    Check 'going back to an older version: refused' ((Ask apply "`"$evil`"") -eq 2)
     Publish $ours; Copy-Item "$www\update.txt", "$www\update.sig" $evil -Force; Remove-Item "$evil\MoleCam-setup.exe"
-    Check 'taken away, as antivirus would: it says so, and does not call it a forgery' ((Ask apply "`"$evil`"" x) -eq 6)
+    Check 'taken away, as antivirus would: it says so, and does not call it a forgery' ((Ask apply "`"$evil`"") -eq 6)
     Check 'nothing was installed' ((Installed) -eq $before)
     Copy-Item $Newer "$tag\MoleCam-setup.exe" -Force; Publish $ours
 
@@ -77,14 +77,51 @@ try {
     Check 'it waits' ((Ask install) -eq 3 -and (Installed) -eq $before -and (Get-Process -Id $old))
     Stop-Process $call; Start-Sleep 6
 
+    Write-Host '--- Setup does not finish'
+    $log = Join-Path $env:LOCALAPPDATA 'MoleCam\log.txt'; $ourUpdater = (Get-FileHash "$to\MoleCamUpdate.exe").Hash
+    function Opened($before) { Until 60 { $p = Get-Process MoleCam -ErrorAction SilentlyContinue; $p -and $p.Id -ne $before } }
+    function Told { @(Select-String -Path $log -Pattern 'did not finish' -ErrorAction SilentlyContinue).Count }
+    function Left { (Get-ItemProperty 'HKCU:\Software\MoleCam').UpdateFailed }
+    $held = [IO.File]::Open("$to\README.md", 'Open', 'Read', 'Read')   # Setup cannot replace a file that somebody is reading
+    try {
+        $said = Ask install; Check "a file is in use: it says that it did not finish ($said)" ($said -eq 7)
+        Check 'the version is the old one' ((Installed) -eq $before)
+        Check 'MoleCam was closed, and is open again' (Opened $old)
+        Check 'it knows, and forgets it once said' (Until 20 { (Told) -eq 1 -and -not (Left) })
+        Check 'the updater is still there' ((Get-FileHash "$to\MoleCamUpdate.exe").Hash -eq $ourUpdater)
+        # Ended from outside, as antivirus would
+        $old = (Get-Process MoleCam).Id
+        $p = Start-Process "$to\MoleCamUpdate.exe" install -PassThru; $null = $p.Handle
+        Check 'Setup has closed MoleCam' (Until 90 { (Get-Process 'MoleCam-setup*' -ErrorAction SilentlyContinue) -and -not (Get-Process -Id $old -ErrorAction SilentlyContinue) })
+        Get-Process 'MoleCam-setup*' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Check 'Setup is ended: the updater notices' ($p.WaitForExit(60000) -and $p.ExitCode -eq 7)
+        Check 'MoleCam is open again' (Opened $old)
+        Check 'and knows' (Until 20 { (Told) -eq 2 -and -not (Left) })
+        # As the updater of 0.8.2 and earlier starts Setup, without waiting
+        $old = (Get-Process MoleCam).Id
+        New-Item "$to\update" -ItemType Directory -Force | Out-Null; Copy-Item $Newer "$to\update\MoleCam-setup.exe" -Force
+        $p = Start-Process "$to\update\MoleCam-setup.exe" '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/RELAUNCH' -PassThru -Wait
+        Check "started by an older updater, Setup fails ($($p.ExitCode))" ($p.ExitCode -ne 0 -and (Installed) -eq $before)
+        Check 'and opens MoleCam again' (Opened $old)
+    } finally { $held.Close() }
+    $old = (Get-Process MoleCam).Id
+
     Write-Host '--- a real update'
-    Check 'it is fetched, checked and handed to Setup' ((Ask install) -eq 0)
+    Check 'it is fetched, checked and installed' ((Ask install) -eq 0)
     Check "version $NewerVersion is installed" (Until 120 { (Installed) -eq $NewerVersion })
     Check 'the old app is closed, and MoleCam starts again by itself' (Until 60 { $p = Get-Process MoleCam -ErrorAction SilentlyContinue; $p -and $p.Id -ne $old })
     Check 'the updater was replaced too' (Until 30 { (Get-FileHash "$to\MoleCamUpdate.exe").Hash -eq (Get-FileHash "$Build\MoleCamUpdate.exe").Hash })
     Check 'the download was deleted' (-not (Test-Path $mine))
     Check 'settings are kept' ((Get-ItemProperty 'HKCU:\Software\MoleCam').LookForUpdates -eq 0)
+    Check 'nothing is said to have failed' ((Told) -eq 2 -and -not (Left))
     & $probe '' 3 | Out-Host
+
+    Write-Host '--- from an older updater, with another person''s password'
+    New-Item "$to\update" -ItemType Directory -Force | Out-Null; Copy-Item $Newer "$to\update\MoleCam-setup.exe" -Force
+    $p = Start-Process "$to\update\MoleCam-setup.exe" '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+    Check 'Setup closes MoleCam' (Until 60 { -not (Get-Process MoleCam -ErrorAction SilentlyContinue) })
+    Check 'and stays to say that it must be opened again' (-not $p.WaitForExit(90000))
+    Get-Process 'MoleCam-setup*' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 } finally {
     Stop-Process $server -Force -ErrorAction SilentlyContinue
     Get-Process molecam-probe, MoleCam -ErrorAction SilentlyContinue | Stop-Process -Force

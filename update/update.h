@@ -13,8 +13,12 @@ enum UpdateResult : int {
     kNotAllowed = 4,     // the person said no to Windows' question
     kFailed = 5,
     kRemoved = 6,        // the download is gone or locked away, which is what antivirus does
+    kNotFinished = 7,    // Setup was started, and failed or was ended before it was done
     kUpdateFound = 10,   // and its version is in HKCU\Software\MoleCam, UpdateFound
 };
+
+// Setup closes MoleCam, so nobody may be there to hear of kNotFinished. Then the version that was not installed is left here, in HKCU\Software\MoleCam.
+constexpr wchar_t kUpdateFailed[] = L"UpdateFailed";
 
 constexpr wchar_t kTrayWindow[] = L"MoleCamTray";
 constexpr UINT kAskInCall = WM_APP + 2;  // to the tray window: 1 while an app is using the camera

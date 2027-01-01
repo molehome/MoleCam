@@ -77,13 +77,23 @@ Filename: "{app}\MoleCam.exe"; Description: "Start MoleCam"; Flags: postinstall 
 Filename: "{win}\explorer.exe"; Parameters: """{app}\MoleCam.exe"""; Flags: nowait; Check: Relaunch
 
 [Code]
-function Relaunch: Boolean;
+var
+  Closed, Finished, Ours: Boolean;  { MoleCam was open and we closed it; Setup got to its end; MoleCam's own updater started it }
+
+function Told(const Option: String): Boolean;
 var
   I: Integer;
 begin
   Result := False;
   for I := 1 to ParamCount do
-    if CompareText(ParamStr(I), '/RELAUNCH') = 0 then Result := True;
+    if CompareText(ParamStr(I), Option) = 0 then Result := True;
+end;
+
+{ From the updater of 0.8.2 and earlier, unless another person's password was typed: then MoleCam would start as them. Later ones say /WATCHED, and open
+  MoleCam again themselves. }
+function Relaunch: Boolean;
+begin
+  Result := Told('/RELAUNCH');
 end;
 
 function RunQuietly(const Name, Parameters: String): Boolean;
@@ -100,6 +110,7 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   Key, Command: String;
 begin
+  if CurStep = ssDone then Finished := True;
   if CurStep <> ssPostInstall then exit;
   Key := 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7C0E8B52-3B0E-4B0D-9C4B-5E0B7A1D6F24}_is1';
   Command := '"' + ExpandConstant('{app}\MoleCamUpdate.exe') + '" uninstall';
@@ -181,9 +192,26 @@ end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  Closed := FindWindowByClassName('MoleCamTray') <> 0;
+  Ours := CompareText(ExpandConstant('{srcexe}'), ExpandConstant('{app}\update\MoleCam-setup.exe')) = 0;
   StopApp;
   if FileExists(ExpandConstant('{app}\MoleCamSource.dll')) then StopCameraServices;
   Result := '';
+end;
+
+{ The updater of 0.8.2 and earlier does not wait for Setup, so only Setup can put right what it cannot see: that Setup failed, or that nobody opens
+  MoleCam again. This is for the update from those versions. }
+procedure DeinitializeSetup;
+var
+  Code: Integer;
+begin
+  if not Closed or not Ours or Told('/WATCHED') then exit;
+  if Relaunch then begin
+    if not Finished then Exec(ExpandConstant('{win}\explorer.exe'), '"' + ExpandConstant('{app}\MoleCam.exe') + '"', '', SW_SHOWNORMAL, ewNoWait, Code);
+  end else if Finished then
+    MsgBox('MoleCam is up to date, and closed.' + #13#10#13#10 + 'To use its camera again, open MoleCam from the Start menu.', mbInformation, MB_OK)
+  else
+    MsgBox('The update did not finish, and MoleCam is closed.' + #13#10#13#10 + 'Open MoleCam from the Start menu, then try again from its settings.', mbError, MB_OK);
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

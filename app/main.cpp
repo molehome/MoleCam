@@ -248,17 +248,18 @@ void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
     const bool answered = result == kUpToDate || result == kUpdateFound;
     if (ask != Updates::kInstall) Updates::Looked(answered);
     if (ask == Updates::kInstall) {
-        if (result == kUpToDate) return;  // Setup is on its way, and will close this program
+        if (result == kUpToDate) return;  // Setup will have closed this program by then
         Log(L"The update was not installed: %d", result);
         looked = result == kNoAnswer ? L"The download stopped." : result == kNotGenuine ? L"Not genuine, so refused." :
                  result == kInCall ? L"Try again after your call." : result == kNotAllowed ? L"Permission was refused." :
-                 result == kRemoved ? L"Antivirus may have removed it." : L"That did not work.";
+                 result == kRemoved ? L"Antivirus may have removed it." : result == kNotFinished ? L"The update did not finish." : L"That did not work.";
         Tell(window, L"MoleCam was not updated",
              result == kNoAnswer ? L"GitHub could not be reached, or the download stopped. Nothing was changed." :
              result == kNotGenuine ? L"The download was not genuine, so it was deleted. Nothing was changed." :
              result == kInCall ? L"An app is using the camera. Try again after your call." :
              result == kNotAllowed ? L"Windows was not given permission. Nothing was changed." :
-             result == kRemoved ? L"The download disappeared before it could be installed. Your antivirus may have removed it. Nothing was changed." : L"Something went wrong. Nothing was changed.");
+             result == kRemoved ? L"The download disappeared before it could be installed. Your antivirus may have removed it. Nothing was changed." :
+             result == kNotFinished ? L"The update did not finish. Try again from Settings." : L"Something went wrong. Nothing was changed.");
         return;
     }
     if (!answered) Log(L"Looking for updates failed: %d", result);
@@ -274,6 +275,19 @@ void UpdaterSaid(HWND window, int result, Updates::Ask ask) {
         Tell(window, L"MoleCam", result == kUpToDate ? L"You have the newest version, " + std::wstring(MOLECAM_VERSION_WIDE) + L"." :
                                  result == kNotGenuine ? std::wstring(L"The answer from GitHub was not genuine, so it was ignored.") : std::wstring(L"The newest release could not be checked. Try again later."));
     }
+}
+
+// An update closed MoleCam and then did not finish. The updater opened it again, and left word of it. True if there was any.
+bool SayUpdateFailed(HWND window) {
+    const std::wstring version = ReadSetting(kSettings, kUpdateFailed);
+    if (version.empty()) return false;
+    WriteSetting(kSettings, kUpdateFailed, L"");
+    Log(L"The update to %ls did not finish", version.c_str());
+    looked = L"The update did not finish.";
+    const bool again = !Updates::Found().empty();  // not if the app itself was replaced before it stopped
+    Tell(window, L"MoleCam was not updated", again ? L"The update to MoleCam " + version + L" did not finish. Click here to try again, or find it in Settings later." :
+         L"The update to MoleCam " + version + L" did not finish. Please install it again from molecam.fyi.", again);
+    return true;
 }
 
 void ShowMenu(HWND window, POINT at) {
@@ -638,9 +652,10 @@ int Main(HINSTANCE instance) {
     RegisterClassW(&type);
     if (!CreateWindowW(kTrayWindow, L"MoleCam", 0, 0, 0, 0, 0, nullptr, nullptr, instance, nullptr))
         return Fail(L"MoleCam could not start.", HRESULT_FROM_WIN32(GetLastError()), quiet);
+    const bool failed = SayUpdateFailed(FindWindowW(kTrayWindow, nullptr));
     if (const std::wstring before = ReadSetting(kSettings, L"Version"); before != MOLECAM_VERSION_WIDE) {
         WriteSetting(kSettings, L"Version", MOLECAM_VERSION_WIDE);
-        if (!before.empty() && !quiet) Tell(FindWindowW(kTrayWindow, nullptr), L"MoleCam", L"This is now MoleCam " MOLECAM_VERSION_WIDE L".");
+        if (!before.empty() && !quiet && !failed) Tell(FindWindowW(kTrayWindow, nullptr), L"MoleCam", L"This is now MoleCam " MOLECAM_VERSION_WIDE L".");
     }
     MSG message;
     while (GetMessageW(&message, nullptr, 0, 0) > 0) {

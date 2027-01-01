@@ -71,6 +71,20 @@ try {
     $left = @(Theirs); Check "nothing of theirs is left $($left -join ', ')" (-not $left)
     $left = @(Get-Leftovers); Check "nor of the administrator's $($left -join ', ')" (-not $left)
 
+    Write-Host "`n=== An administrator's password is typed to update it"
+    Install; $app = Use; Stop-Process $app -Force; Start-Sleep 1   # which Setup would have closed
+    Copy-Item (Join-Path $Build 'MoleCamUpdateTest.exe') "$to\MoleCamUpdate.exe" -Force
+    function Whose { "$((Get-Process MoleCam -IncludeUserName -ErrorAction SilentlyContinue).UserName)" }
+    $code = As "$to\MoleCamUpdate.exe" 'back', '0', '99.0.0'; Start-Sleep 6
+    Check "after it, MoleCam opens as the person who uses it: $(Whose)" ($code -eq 0 -and (Whose) -match '\\standard$')
+    Get-Process MoleCam | Stop-Process -Force; Start-Sleep 1
+    $code = As "$to\MoleCamUpdate.exe" 'back', '7', '99.0.0'; Start-Sleep 6
+    Check "and if it did not finish: $(Whose)" ($code -eq 7 -and (Whose) -match '\\standard$')
+    Check 'it says so to them' ((Get-Content "$folder\AppData\Local\MoleCam\log.txt" -Raw) -match 'The update to 99\.0\.0 did not finish')
+    Start-Process "$to\unins000.exe" '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait; Wait-Uninstalled
+    $left = @(Theirs); Check "nothing of theirs is left $($left -join ', ')" (-not $left)
+    $left = @(Get-Leftovers); Check "nor of the administrator's $($left -join ', ')" (-not $left)
+
     Write-Host "`n=== The administrator says no"
     Install; $app = Use; Stop-Process $app -Force; Start-Sleep 1
     Copy-Item (Join-Path $Build 'MoleCamUpdateTest.exe') "$to\MoleCamUpdate.exe" -Force
