@@ -34,6 +34,7 @@ Made on 1 January 2027, at the owner's request: see item 12 of [BACKLOG.md](BACK
 so never tag it as it is.
 - **How it waits:** Windows will not replace a program that runs, but lets it be renamed. So `MoleCamUpdate.exe apply` moves itself to `update\old.exe` in Program Files, leaves a copy in its place, and waits
   for Setup. The part that runs as the person waits for that, and opens MoleCam again (`ComeBack` in `update/main.cpp`).
+- **The updater must use nothing from MoleCam's folder but itself.** It is there while Setup replaces the rest, and a file in use makes Setup fail. `tests/update.ps1` checks it.
 - **Setup is told `/WATCHED`** by this updater, so it leaves opening MoleCam to it. Without that it was started by 0.8.2 or earlier, and does what it can (`DeinitializeSetup`).
 
 0.8.2 is for the **Microsoft Store**, which checks that uninstalling leaves nothing. In 0.8.1, if one person uses MoleCam and another's administrator password

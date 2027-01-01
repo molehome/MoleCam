@@ -258,7 +258,7 @@ Every push that changes more than `site/` does this on GitHub for both kinds of 
 - `tests/end_to_end.ps1` runs the setup program, looks at the camera through Windows and Microsoft Edge, then uninstalls it and checks
   that nothing is left
 - `tests/another_person.ps1` uses MoleCam as somebody who is not an administrator, has one uninstall it, and checks that nothing is left for either
-- `tests/update.ps1` tries forged, damaged, swapped, missing and older updates, then installs a real one
+- `tests/update.ps1` tries forged, damaged, swapped, missing and older updates, makes Setup fail and ends it half way, then installs a real one
 - `tests/webcam.ps1` puts it through a rough day with fake webcams: unplugged, frozen, busy and refusing to start; pause, blur,
   black, freeze and a thumbs up; two apps at once; the camera service restarting; 40 quick openings; and a long watch for leaks. It also looks for reports that
   [the AI engine](#the-ai-engine-and-microsoft) may have saved to send later

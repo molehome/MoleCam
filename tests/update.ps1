@@ -30,7 +30,11 @@ Invoke-Setup $setupPath
 $before = Installed; Write-Host "Installed: $before"
 Check 'the real updater accepts nothing while there is no key, or no release' ((Ask check) -in 0, 1, 10)
 Copy-Item "$($Checked ? $Checked : $Build)\MoleCamUpdateTest.exe" "$to\MoleCamUpdate.exe" -Force
-if ($Checked) { Copy-Item "$Checked\clang_rt.asan_dynamic-x86_64.dll" $to }
+if ($Checked) {
+    Copy-Item "$Checked\clang_rt.asan_dynamic-x86_64.dll" $to
+    # The checker uses these, and would take MoleCam's. Setup could not replace them while the updater waits for it. Windows has its own on this machine.
+    Remove-Item "$to\vcruntime140*.dll", "$to\msvcp140*.dll"
+}
 Remove-Item $www -Recurse -Force -ErrorAction SilentlyContinue; New-Item $tag -ItemType Directory -Force | Out-Null
 $ours = NewKey; $theirs = NewKey
 "http://127.0.0.1:$port/ $($ours.Public)" | Set-Content "$to\update-test.txt" -Encoding ascii
@@ -95,6 +99,8 @@ try {
         $old = (Get-Process MoleCam).Id
         $p = Start-Process "$to\MoleCamUpdate.exe" install -PassThru; $null = $p.Handle
         Check 'Setup has closed MoleCam' (Until 90 { (Get-Process 'MoleCam-setup*' -ErrorAction SilentlyContinue) -and -not (Get-Process -Id $old -ErrorAction SilentlyContinue) })
+        $uses = @((Get-Process MoleCamUpdate).Modules.FileName | Where-Object { $_ -like "$to\*" -and $_ -notmatch '\\(MoleCamUpdate|old)\.exe$|clang_rt' } | Sort-Object -Unique)
+        Check "while it waits, the updater uses nothing that Setup has to replace $($uses -join ', ')" (-not $uses)
         Get-Process 'MoleCam-setup*' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
         Check 'Setup is ended: the updater notices' ($p.WaitForExit(60000) -and $p.ExitCode -eq 7)
         Check 'MoleCam is open again' (Opened $old)
