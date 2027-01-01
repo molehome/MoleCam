@@ -9,7 +9,9 @@ $www = Join-Path $env:TEMP 'molecam-www'; $tag = "$www\v$NewerVersion"; $port = 
 $failed = [Collections.Generic.List[string]]::new()
 function Check($what, [bool]$ok) { Write-Host ("  {0}  {1}" -f ($ok ? 'ok    ' : 'FAILED'), $what); if (-not $ok) { $failed.Add($what) } }
 function Until($seconds, [scriptblock]$test) { for ($i = 0; $i -lt $seconds * 2; $i++) { if (& $test) { return $true }; Start-Sleep -Milliseconds 500 }; $false }
-function Ask { $p = Start-Process "$to\MoleCamUpdate.exe" $args -PassThru -Wait; $p.ExitCode }
+# Not -Wait: that waits for MoleCam too, which the updater opens again and leaves open
+function Ended($p, $seconds = 300) { $null = $p.Handle; if ($p.WaitForExit($seconds * 1000)) { $p.ExitCode } else { $p.Kill(); "still running after $seconds seconds" } }
+function Ask { Ended (Start-Process "$to\MoleCamUpdate.exe" $args -PassThru) }
 function Installed { (Get-ItemProperty $entry).DisplayVersion }
 function NewKey {
     $how = New-Object Security.Cryptography.CngKeyCreationParameters; $how.ExportPolicy = 'AllowPlaintextExport'
@@ -100,8 +102,8 @@ try {
         # As the updater of 0.8.2 and earlier starts Setup, without waiting
         $old = (Get-Process MoleCam).Id
         New-Item "$to\update" -ItemType Directory -Force | Out-Null; Copy-Item $Newer "$to\update\MoleCam-setup.exe" -Force
-        $p = Start-Process "$to\update\MoleCam-setup.exe" '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/RELAUNCH' -PassThru -Wait
-        Check "started by an older updater, Setup fails ($($p.ExitCode))" ($p.ExitCode -ne 0 -and (Installed) -eq $before)
+        $p = Start-Process "$to\update\MoleCam-setup.exe" '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/RELAUNCH' -PassThru
+        $said = Ended $p; Check "started by an older updater, Setup fails ($said)" ($said -is [int] -and $said -ne 0 -and (Installed) -eq $before)
         Check 'and opens MoleCam again' (Opened $old)
     } finally { $held.Close() }
     $old = (Get-Process MoleCam).Id
