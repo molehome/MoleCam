@@ -5,6 +5,7 @@ here, because this file is public: see [SECURITY.md](../SECURITY.md).
 
 **The next big release is 1.0.0,** perhaps a few weeks after 29 December 2026 (the owner). No date is set. Items 1 to 6 are for it (the owner, 30 December 2026). The Microsoft Store approved 0.8.2 on 31 December, and he confirmed this plan that day, with nothing to be started until he says so.
 Item 7 was added to it on 31 December (the owner). Items 8 to 11 were added that day too, for after 1.0.0.
+Item 12 was added to it on 1 January 2027 (the owner), and is written, on a branch. Item 13 holds what was found that day and is not decided.
 
 When work starts on one, move it to the handover. When it is out, delete it: the website's **What's new** is the record.
 
@@ -21,6 +22,8 @@ When work starts on one, move it to the handover. When it is out, delete it: the
 | 9 | [A mode for signing](#9-a-mode-for-signing) | 31 December 2026 | 1.2 |
 | 10 | [Message cards](#10-message-cards) | 31 December 2026 | Not decided |
 | 11 | [Quick privacy](#11-quick-privacy) | 31 December 2026 | Not decided |
+| 12 | [Updates that are never lost](#12-updates-that-are-never-lost) | 1 January 2027 | **1.0.0**: written, on the branch `sure-updates` |
+| 13 | [Knowing who still uses it](#13-knowing-who-still-uses-it) | 1 January 2027 | Not decided |
 
 ## 1. Accessibility
 **Why:** a blind person may not be told whether others can see them. That matters more in MoleCam than anything else on this list. It would also let us tick the Microsoft
@@ -239,6 +242,33 @@ at everything.
 
 - [ ] One key, which the person chooses (see 1), to vanish at once, as Ctrl+Alt+Shift+V does today, then a card such as "Back in a moment".
 - [ ] Say plainly, on the label too, whether people can still hear you: see 7.
+
+## 12. Updates that are never lost
+**Why:** "a lost upgrade is a lost install" (the owner, 1 January 2027). Found that day by reading the code of 0.8.2, not from a report:
+- **The updater said that all was well once Setup had *started*.** Setup closes MoleCam first. If it then failed, or antivirus ended it, MoleCam stayed closed and nothing said so.
+- **With another person's administrator password,** the update went in, but MoleCam stayed closed, and only the README said that it would.
+
+Done on the branch `sure-updates`, for 1.0.0:
+- [x] The updater waits for Setup, then opens MoleCam again as the person who uses it, whether it worked or not and whoever the administrator was.
+- [x] If it did not finish, MoleCam says so, in a notification and in Settings, and offers to try again.
+- [x] Updating **from 0.8.2 or earlier,** whose updater cannot be changed: Setup opens MoleCam again if it fails, and says so if it has to be opened by hand. If Setup itself is ended
+      from outside, nothing can be done there.
+- [x] Tests: a file in use, Setup ended from outside, an older updater, and another person.
+
+Still to do:
+- [ ] Merge it when work on 1.0.0 starts. Its messages are in all five languages: see 4. Its wording must fit the reminders: see 2.
+- [ ] By hand, by the owner, on a real laptop: one update with another account's administrator password. The tests cannot type one.
+- [ ] Virus scanners look again at `MoleCamUpdate.exe`, because it now renames itself and waits. Microsoft flagged it once before: see [HANDOVER.md](HANDOVER.md).
+- [ ] Say it in 1.0.0's news. The website says nothing about it until then.
+
+## 13. Knowing who still uses it
+Found on 1 January 2027. None of it is decided.
+
+- [ ] **The count of update checks is mostly our own builds.** Each full build looks at the real `update.txt` about six times (`tests/update.ps1`, `tests/webcam.ps1`, `tests/memory.ps1`), and
+      GitHub counts each look. From 27 to 31 December about 290 of 300 were ours. Have the tests look somewhere that is not counted. Until then a day with a build tells nothing.
+- [ ] **MoleCam does not start with Windows unless somebody ticks it in Settings,** so after a restart it is closed: no camera, and no look for updates. Offer it in Setup.
+- [ ] Test that it looks again after 24 hours. The code was run on its own across the New Year and through three years of minutes, and was right, but no build tests it.
+- [ ] The first check in `tests/update.ps1` also passes if GitHub does not answer.
 
 ## Decided against
 - **Counting updates apart from downloads** (the owner, 30 December 2026): a copy that updates itself counts as a download, as it does today. Nothing to change.

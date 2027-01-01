@@ -1,4 +1,4 @@
-# Handover, 31 December 2026
+# Handover, 1 January 2027
 
 Where MoleCam stands and what comes next. **Start with "Next".** Delete a line once it is done, and this file once it is empty.
 What can wait for a later version is in [BACKLOG.md](BACKLOG.md).
@@ -28,6 +28,13 @@ The website offers downloads again, and the new privacy policy went up first.
       release goes to the Store too: step 9 of [RELEASING.md](RELEASING.md#each-release).
       **Never run the release job for v0.8.2 again:** the file at its addresses must not change.
 - [ ] **1.0.0 comes next,** with items 1 to 7 of the backlog. Items 8 to 11 are for later. The owner confirmed the plan on 31 December, with nothing to be started for now: wait until he says so.
+
+### The branch `sure-updates`: ready for 1.0.0, not on `main`
+Made on 1 January 2027, at the owner's request: see item 12 of [BACKLOG.md](BACKLOG.md). Merge it when work on 1.0.0 starts. Nothing has been released from it, and the version is still 0.8.2,
+so never tag it as it is.
+- **How it waits:** Windows will not replace a program that runs, but lets it be renamed. So `MoleCamUpdate.exe apply` moves itself to `update\old.exe` in Program Files, leaves a copy in its place, and waits
+  for Setup. The part that runs as the person waits for that, and opens MoleCam again (`ComeBack` in `update/main.cpp`).
+- **Setup is told `/WATCHED`** by this updater, so it leaves opening MoleCam to it. Without that it was started by 0.8.2 or earlier, and does what it can (`DeinitializeSetup`).
 
 0.8.2 is for the **Microsoft Store**, which checks that uninstalling leaves nothing. In 0.8.1, if one person uses MoleCam and another's administrator password
 removes it, the first keeps a dead camera in their list, and their settings. Found on 29 December with the signed file (branch `store-exe`, a test only).
